@@ -163,8 +163,8 @@ namespace WordRPG.UI
         // --- 입력 대기용 ---
         private SkillData pickedSkill;
         private ItemData pickedItem;
-        private BattleUnit pickedItemTarget;   // 상처약을 먹일 아군 (#294 — null이면 지금 차례인 아군)
-        private ItemData itemTargeting;        // 상처약을 누구에게 먹일지 고르는 중 (#294)
+        private BattleUnit pickedItemTarget;   // 상처약을 사용할 아군 (#294 — null이면 지금 차례인 아군)
+        private ItemData itemTargeting;        // 상처약을 누구에게 사용할지 고르는 중 (#294)
         private BattleUnit pickedTarget;
         private int pickedIntensity = 1;
         private SkillData targetingSkill;

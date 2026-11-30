@@ -13,7 +13,7 @@ namespace WordRPG.Battle
         Damage,       // Actor, Target, Amount(HP 피해), Absorbed(보호막 흡수), IsCritical, ShieldBonus(보호막 추가 피해 — #239)
         Heal,         // Actor, Target, Amount, IsCritical
         Shield,       // Actor, Target, Amount, IsCritical, Turns(버틸 상대 차례 수 — #294)
-        ItemUsed,     // Actor(쓴 아군), Target(먹은 아군 — #294 고를 수 있음), Item, Amount(회복한 HP)
+        ItemUsed,     // Actor(쓴 아군), Target(받은 아군 — #294 고를 수 있음), Item, Amount(회복한 HP)
         Defeated,     // Target
         MinionsGrown, // Actor, Summoned(자라난 덩굴들) — 말줄임덩굴 기믹 (#246)
         RoundStarted, // Round

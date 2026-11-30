@@ -61,7 +61,7 @@ namespace WordRPG.UI
         private HeroInfoPage heroPage;
         private RelicPage relicPage;
         private SkillLearnView learnView; // 기술문서 [배우기] · 성유물 [기술 넣기]
-        private ConfirmDialog potionDialog; // 상처약을 누구에게 먹일지 (#294 — 주인공·동료 둘 다 먹일 수 있을 때)
+        private ConfirmDialog potionDialog; // 상처약을 누구에게 사용할지 (#294 — 주인공·동료 둘 다 사용할 수 있을 때)
         private Button useButton;
         private Action onChanged;
         private int selectedMaterial;
@@ -455,7 +455,7 @@ namespace WordRPG.UI
             ((RectTransform)usageBox.transform).anchorMax = new Vector2(0.68f, 0.34f);
         }
 
-        // 상처약: 쓰는 곳 + [사용하기] (먹일 아군이 없으면 잠금). 동료와 함께면 둘의 HP를 보여 주고 누구에게 먹일지 고름 (#294)
+        // 상처약: 쓰는 곳 + [사용하기] (사용할 아군이 없으면 잠금). 동료와 함께면 둘의 HP를 보여 주고 누구에게 사용할지 고름 (#294)
         private void ShowPotion(ItemData item)
         {
             var hero = session.Hero;
@@ -472,7 +472,7 @@ namespace WordRPG.UI
             ((RectTransform)usageBox.transform).anchorMax = new Vector2(0.68f, 0.34f);
         }
 
-        // 상처약을 먹일 수 있는 아군 (주인공 → 함께 다니는 동료)
+        // 상처약을 사용할 수 있는 아군 (주인공 → 함께 다니는 동료)
         private List<ICombatant> PotionTakers()
         {
             var list = new List<ICombatant>();
@@ -527,10 +527,10 @@ namespace WordRPG.UI
                 return;
             }
             var takers = PotionTakers();
-            if (takers.Count == 2) // 둘 다 먹을 수 있으면 누구에게 (#294 사용자)
+            if (takers.Count == 2) // 둘 다 사용할 수 있으면 누구에게 (#294 사용자)
             {
                 ICombatant hero = takers[0], friend = takers[1];
-                potionDialog.ShowChoice($"{item.DisplayName} — 누구에게 먹일까요?",
+                potionDialog.ShowChoice($"{item.DisplayName} — 누구에게 사용할까요?",
                     $"{hero.DisplayName} HP {hero.CurrentHp}/{hero.Stats.MaxHp}\n{friend.DisplayName} HP {friend.CurrentHp}/{friend.Stats.MaxHp}",
                     hero.DisplayName, () => GivePotion(item, hero), friend.DisplayName, () => GivePotion(item, friend));
                 return;

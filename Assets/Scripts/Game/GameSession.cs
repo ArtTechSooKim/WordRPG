@@ -152,7 +152,7 @@ namespace WordRPG.Game
             return true;
         }
 
-        // 회복 아이템(상처약)을 필드에서 쓴다. target = 먹일 아군 (#294 사용자: 누구에게 먹일지 고름 — 주인공 또는 함께 다니는 동료, null이면 주인공).
+        // 회복 아이템(상처약)을 필드에서 쓴다. target = 사용할 아군 (#294 사용자: 누구에게 사용할지 고름 — 주인공 또는 함께 다니는 동료, null이면 주인공).
         // 쓰러졌거나 HP가 가득이거나 아이템이 없으면 쓰지 않고 0
         public int UseHealingItem(ItemData item, ICombatant target = null)
         {
@@ -163,7 +163,7 @@ namespace WordRPG.Game
             return target.Heal(item.HealAmount);
         }
 
-        // 상처약을 먹일 수 있는 아군인지: 파티(주인공·함께 다니는 동료)에 있고, 쓰러지지 않았고, HP가 가득이 아님
+        // 상처약을 사용할 수 있는 아군인지: 파티(주인공·함께 다니는 동료)에 있고, 쓰러지지 않았고, HP가 가득이 아님
         public bool CanTakePotion(ICombatant member)
         {
             if (member == null || (member != Hero && member != PartyCompanion)) return false;

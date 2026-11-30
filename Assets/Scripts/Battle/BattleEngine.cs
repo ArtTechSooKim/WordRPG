@@ -201,14 +201,14 @@ namespace WordRPG.Battle
         }
 
         // 기술 대신 회복 아이템(상처약)을 쓴다: 문제 없이 아군 하나를 회복하고 차례를 넘긴다.
-        // target = 먹일 아군 (#294 사용자: 누구에게 먹일지 고름 — 쓰러진 아군은 안 됨). null이면 지금 차례인 아군
+        // target = 사용할 아군 (#294 사용자: 누구에게 사용할지 고름 — 쓰러진 아군은 안 됨). null이면 지금 차례인 아군
         public IReadOnlyList<BattleEvent> UseItem(ItemData item, Inventory inventory, BattleUnit target = null)
         {
             RequirePhase(BattlePhase.ChoosingSkill);
             if (item == null || !item.IsHealingItem) throw new ArgumentException("전투에서 쓸 수 있는 회복 아이템이 아닙니다", nameof(item));
             if (inventory == null) throw new ArgumentNullException(nameof(inventory));
             target = target ?? CurrentActor;
-            if (!party.Contains(target) || target.IsDefeated) throw new ArgumentException($"{item.DisplayName}을(를) 먹일 수 없는 대상입니다", nameof(target));
+            if (!party.Contains(target) || target.IsDefeated) throw new ArgumentException($"{item.DisplayName}을(를) 사용할 수 없는 대상입니다", nameof(target));
             if (!inventory.TryRemove(item)) throw new InvalidOperationException($"{item.DisplayName}이(가) 없습니다");
 
             var events = new List<BattleEvent>();

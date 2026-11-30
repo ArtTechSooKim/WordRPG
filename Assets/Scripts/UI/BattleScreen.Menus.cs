@@ -46,7 +46,7 @@ namespace WordRPG.UI
                 skillButtons[i].onClick.AddListener(() => OnSkillClicked(skill));
             }
 
-            // 상처약: 가진 개수. 먹일 아군(쓰러지지 않고 HP가 가득이 아닌)이 없으면 잠금 — 누구에게 먹일지는 고름 (#294, 그 전엔 차례인 아군에게만 #77)
+            // 상처약: 가진 개수. 사용할 아군(쓰러지지 않고 HP가 가득이 아닌)이 없으면 잠금 — 누구에게 사용할지는 고름 (#294, 그 전엔 차례인 아군에게만 #77)
             bool isPlayer = actor.IsPlayerSide;
             itemButton.gameObject.SetActive(isPlayer && !training);
             fleeButton.gameObject.SetActive(isPlayer && !training);
@@ -61,7 +61,7 @@ namespace WordRPG.UI
             }
         }
 
-        // 상처약을 먹일 수 있는 아군: 쓰러지지 않았고 HP가 가득이 아님 (#294)
+        // 상처약을 사용할 수 있는 아군: 쓰러지지 않았고 HP가 가득이 아님 (#294)
         private List<BattleUnit> PotionTargets()
         {
             var list = new List<BattleUnit>();
@@ -70,7 +70,7 @@ namespace WordRPG.UI
             return list;
         }
 
-        // 상처약을 골랐다: 먹일 아군이 하나면 바로, 둘 이상이면 아군 카드를 눌러 고름 (#294 사용자: 누구한테 먹일지)
+        // 상처약을 골랐다: 사용할 아군이 하나면 바로, 둘 이상이면 아군 카드를 눌러 고름 (#294 사용자: 누구에게 사용할지)
         private void OnItemPicked(ItemData item)
         {
             var targets = PotionTargets();
@@ -81,7 +81,7 @@ namespace WordRPG.UI
                 return;
             }
             itemTargeting = item;
-            skillTitle.text = $"{item.DisplayName} — 누구에게 먹일까요?";
+            skillTitle.text = $"{item.DisplayName} — 누구에게 사용할까요?";
             foreach (var button in skillButtons) button.gameObject.SetActive(false);
             cancelButton.gameObject.SetActive(true);
             foreach (var unit in targets)
@@ -361,7 +361,7 @@ namespace WordRPG.UI
 
         private void OnCancelTargeting()
         {
-            if (itemTargeting != null) // 먹일 아군 고르기 → 상처약 고르기로 (#294)
+            if (itemTargeting != null) // 사용할 아군 고르기 → 상처약 고르기로 (#294)
             {
                 ClearSelectable();
                 ShowItemMenu();

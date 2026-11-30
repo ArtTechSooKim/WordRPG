@@ -98,7 +98,7 @@ namespace WordRPG.Tests
             Assert.AreEqual(companion.Stats.MaxHp, companion.CurrentHp, "샘·패배 뒤 회복은 동료도 — 다시 따라다님");
         }
 
-        // #294 사용자: 상처약을 누구에게 먹일지 고름 (필드 가방) — 주인공·함께 다니는 동료. 쓰러진 동료·HP가 가득한 쪽은 안 됨
+        // #294 사용자: 상처약을 누구에게 사용할지 고름 (필드 가방) — 주인공·함께 다니는 동료. 쓰러진 동료·HP가 가득한 쪽은 안 됨
         [Test]
         public void AFieldPotionCanBeGivenToTheCompanion()
         {

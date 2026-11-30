@@ -54,7 +54,7 @@
    - 동료 (#77, 1.1): 데이터 = `CompanionData` SO(companionId — 출시 뒤 바꾸지 말 것, 얼굴 = Art/NinjaAdventure/Companions/{id}.png). 세이브 칸 companions·partyCompanionId.
      전투는 `GameSession.PartyMembers`(주인공 → 동료 차례), 경험치는 둘 다(`BattleRewardCalculator.ApplyTo`), 이긴 뒤에도 쓰러진 동료는 쓰러진 채 HP 0(#294 사용자 — 예전 #77은 HP 1)
      → 필드에서 따라다니지 않음(`FieldScreen.FollowingCompanion`, 동굴 횃불도 없음, HUD 얼굴 어둡게), 샘·패배 회복(`RestoreHero`)으로 다시 따라다님.
-     상처약은 누구에게 먹일지 고름 (#294): 전투 = 둘 다 먹일 수 있으면 아군 카드를 눌러(`BattleEngine.UseItem` target), 가방 = `ConfirmDialog.ShowChoice`(`GameSession.UseHealingItem(item, target)`·`CanTakePotion`) — 쓰러진 아군은 안 됨(샘에서). 얻기 = `FieldScreen.MeetCompanion`(조우 연출) — 동료를 새로 만들면 Refresh Game Database (CompanionDataTests)
+     상처약은 누구에게 사용할지 고름 (#294): 전투 = 둘 다 사용할 수 있으면 아군 카드를 눌러(`BattleEngine.UseItem` target), 가방 = `ConfirmDialog.ShowChoice`(`GameSession.UseHealingItem(item, target)`·`CanTakePotion`) — 쓰러진 아군은 안 됨(샘에서). 얻기 = `FieldScreen.MeetCompanion`(조우 연출) — 동료를 새로 만들면 Refresh Game Database (CompanionDataTests)
    - 세션을 쓰기 시작하는 화면(필드·전투)은 `MarkPlaying()`을 불러야 저장된다 (타이틀에서 시작 전엔 저장 안 함)
    - 주인공 이름·모습 (#124, 1.1): 모습 = HeroData `looks`(`HeroLook` lookId — 출시 뒤 바꾸지 말 것, 그림 Art/NinjaAdventure/Player/{id}_sheet·{id}_face,
      import_ninja_art.py HERO_LOOKS) — 모습만 다르고 능력은 같음. 세이브 칸 heroName·heroLook (빈 값 = 아직 안 정함 → 필드에서 한 번 고르는 화면

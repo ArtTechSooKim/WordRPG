@@ -243,7 +243,7 @@ namespace WordRPG.Tests
             Assert.AreEqual(0, hero.Shield);
         }
 
-        // #294 사용자: 상처약을 누구에게 먹일지 고름 — 동료에게도, 쓰러진 아군에겐 안 됨
+        // #294 사용자: 상처약을 누구에게 사용할지 고름 — 동료에게도, 쓰러진 아군에겐 안 됨
         [Test]
         public void APotionCanBeGivenToAnotherAlly()
         {
@@ -255,7 +255,7 @@ namespace WordRPG.Tests
             var events = battle.UseItem(potion, bag, friend);
             var used = events.Single(e => e.Type == BattleEventType.ItemUsed);
             Assert.AreSame(battle.Party[0], used.Actor, "쓴 쪽은 차례인 주인공");
-            Assert.AreSame(friend, used.Target, "먹은 쪽은 고른 동료");
+            Assert.AreSame(friend, used.Target, "받은 쪽은 고른 동료");
             Assert.AreEqual(20, used.Amount);
             Assert.AreEqual(30, friend.Hp);
             Assert.AreEqual(1, bag.GetCount(potion));

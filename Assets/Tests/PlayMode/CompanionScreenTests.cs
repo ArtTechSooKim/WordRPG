@@ -150,7 +150,7 @@ namespace WordRPG.Tests
             Object.Destroy(field.gameObject);
         }
 
-        // #294 사용자: 상처약을 누구에게 먹일지 고름 — 둘 다 다쳤으면 아군 카드를 눌러 고름, 고른 쪽만 회복
+        // #294 사용자: 상처약을 누구에게 사용할지 고름 — 둘 다 다쳤으면 아군 카드를 눌러 고름, 고른 쪽만 회복
         [UnityTest]
         public IEnumerator ThePotionGoesToTheAllyYouPick()
         {
@@ -175,8 +175,8 @@ namespace WordRPG.Tests
             yield return null;
             ActiveButton(root, "SkillButton_0").onClick.Invoke(); // 상처약
             yield return null;
-            Assert.IsTrue(field.Battle.IsChoosingPotionTarget, "둘 다 다쳤으면 누구에게 먹일지 고름");
-            StringAssert.Contains("누구에게 먹일까요", field.Battle.SkillTitle);
+            Assert.IsTrue(field.Battle.IsChoosingPotionTarget, "둘 다 다쳤으면 누구에게 사용할지 고름");
+            StringAssert.Contains("누구에게 사용할까요", field.Battle.SkillTitle);
             Assert.IsNotNull(ActiveButton(root, "CancelButton"), "[취소]로 되돌림");
             System.Array.Find(root.GetComponentsInChildren<UnityEngine.UI.Button>(true), b => b.name == "Party_1").onClick.Invoke(); // 아라 카드
             yield return WaitFor(() => friend.CurrentHp > friendHp, 5f);
@@ -184,7 +184,7 @@ namespace WordRPG.Tests
             Assert.AreEqual(heroHp, session.Hero.CurrentHp, "주인공은 그대로");
             Assert.AreEqual(1, session.Inventory.GetCount(potion));
 
-            // 다음(아라) 차례: 아라는 가득 → 먹일 수 있는 건 주인공뿐이라 고르지 않고 바로
+            // 다음(아라) 차례: 아라는 가득 → 사용할 수 있는 건 주인공뿐이라 고르지 않고 바로
             yield return WaitFor(() => field.Battle.SkillTitle.StartsWith("아라의 차례"), 5f);
             friend.Heal(999);
             ActiveButton(root, "ItemButton").onClick.Invoke();

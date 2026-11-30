@@ -184,7 +184,7 @@ namespace WordRPG.UI
             ShowRecovery(e.Target, e.Amount, SkillLooks.Of(SkillFx.HealLight)); // 상처약 = 빛 회복과 같은 모습·소리
             Log(e.Actor == null || e.Target == e.Actor
                 ? $"{UiKit.WithJosa(e.Item.DisplayName, "을", "를")} 썼다! HP +{e.Amount}"
-                : $"{e.Target.DisplayName}에게 {UiKit.WithJosa(e.Item.DisplayName, "을", "를")} 먹였다! HP +{e.Amount}"); // #294 고른 아군에게
+                : $"{e.Target.DisplayName}에게 {UiKit.WithJosa(e.Item.DisplayName, "을", "를")} 사용했다! HP +{e.Amount}"); // #294 고른 아군에게
             return 0.6f;
         }
 
