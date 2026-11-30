@@ -122,10 +122,10 @@ namespace WordRPG.Game
             foreach (var companion in companions) companion.RestoreFully();
         }
 
-        // 전투가 끝난 뒤(이김·도망): 쓰러졌던 동료는 HP 1로 일어난다 (#77 기본값)
+        // 전투가 끝난 뒤(이김·도망): 쓰러진 동료는 쓰러진 채(HP 0)로 남는다 — 필드에서 따라다니지 않아 쓰러진 걸 알 수 있음,
+        // 샘·패배 회복(RestoreHero)으로 다시 일어나 따라다님 (#294 사용자. 예전 #77은 HP 1로 일어났음)
         public void AfterBattle()
         {
-            foreach (var companion in companions) companion.ReviveIfFainted();
         }
 
         public Companion FindCompanion(CompanionData data) => companions.Find(c => c.Data == data);
@@ -152,13 +152,22 @@ namespace WordRPG.Game
             return true;
         }
 
-        // 회복 아이템(상처약)을 필드에서 쓴다. HP가 가득이거나 아이템이 없으면 쓰지 않고 0
-        public int UseHealingItem(ItemData item)
+        // 회복 아이템(상처약)을 필드에서 쓴다. target = 먹일 아군 (#294 사용자: 누구에게 먹일지 고름 — 주인공 또는 함께 다니는 동료, null이면 주인공).
+        // 쓰러졌거나 HP가 가득이거나 아이템이 없으면 쓰지 않고 0
+        public int UseHealingItem(ItemData item, ICombatant target = null)
         {
-            if (item == null || !item.IsHealingItem || Hero.IsFainted) return 0;
-            if (Hero.CurrentHp >= Hero.Stats.MaxHp || Inventory.GetCount(item) <= 0) return 0;
+            target = target ?? Hero;
+            if (item == null || !item.IsHealingItem || !CanTakePotion(target)) return 0;
+            if (Inventory.GetCount(item) <= 0) return 0;
             Inventory.TryRemove(item);
-            return Hero.Heal(item.HealAmount);
+            return target.Heal(item.HealAmount);
+        }
+
+        // 상처약을 먹일 수 있는 아군인지: 파티(주인공·함께 다니는 동료)에 있고, 쓰러지지 않았고, HP가 가득이 아님
+        public bool CanTakePotion(ICombatant member)
+        {
+            if (member == null || (member != Hero && member != PartyCompanion)) return false;
+            return !member.IsFainted && member.CurrentHp < member.Stats.MaxHp;
         }
 
         // 효과 물약을 쓴다 (#146). 없으면 쓰지 않고 false

@@ -17,9 +17,10 @@ MonoBehaviour:
   description: "\uAC00\uB290\uB2E4\uB780 \uB369\uAD74\uB85C \uD1A1 \uB54C\uB9B0\uB2E4."
   kind: 0
   target: 0
-  power: 30
+  power: 90
   chargeTurns: 0
   shattersShields: 0
   shieldBonusDamage: 0
+  shieldTurns: 0
   quizDirection: 0
   fx: 7

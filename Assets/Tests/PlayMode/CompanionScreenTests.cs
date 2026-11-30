@@ -19,7 +19,7 @@ namespace WordRPG.Tests
     {
         private const string Map = "#######\n#.....#\n#..P..#\n#######";
 
-        private static (FieldScreen field, GameSession session, CompanionData ara) Create()
+        private static (FieldScreen field, GameSession session, CompanionData ara) Create(Items.ItemData potion = null)
         {
             var words = ScriptableObject.CreateInstance<WordDatabase>();
             words.ReplaceWords(TestData.SampleWords());
@@ -40,8 +40,14 @@ namespace WordRPG.Tests
             var strike = TestData.Skill("strike", SkillKind.Damage, SkillTarget.SingleEnemy, 30).Set("displayName", "휘두르기");
             var session = GameSession.NewGame(TestData.Hero(new MonsterStats(100, 30, 10)).Set("basicSkill", strike), 5);
             session.Record.RecordBattle(true, 1, 0);
+            GameDatabase database = null;
+            if (potion != null) // 전투의 [가방]은 GameDatabase로 상처약을 찾음
+            {
+                database = ScriptableObject.CreateInstance<GameDatabase>();
+                database.ReplaceContents(new MonsterSpecies[0], new[] { potion }, new[] { area });
+            }
             var field = new GameObject("CompanionField").AddComponent<FieldScreen>();
-            field.Configure(area, session, step: 0.05f, animScale: 0.01f);
+            field.Configure(area, session, step: 0.05f, animScale: 0.01f, gameDatabase: database);
             return (field, session, ara);
         }
 
@@ -129,10 +135,63 @@ namespace WordRPG.Tests
             Assert.Less(field.Follower.Position.x, hero.x, "지나온 쪽(왼쪽)에");
             Assert.AreEqual(Direction.Right, field.Follower.Facing, "같은 쪽을 보며 걸어옴");
 
+            // #294 사용자: 쓰러진(HP 0) 동료는 따라다니지 않음 → 쓰러진 걸 알 수 있게. 샘 등에서 회복하면 다시
+            session.PartyCompanion.TakeDamage(9999);
+            yield return null;
+            Assert.IsFalse(field.Follower.Visible, "쓰러진 동료는 안 따라옴");
+            session.RestoreHero();
+            yield return null;
+            Assert.IsTrue(field.Follower.Visible, "회복하면 다시 따라옴");
+
             // 쉬게 하면 사라짐
             session.SetPartyCompanion(null);
             yield return null;
             Assert.IsFalse(field.Follower.Visible, "쉬는 동료는 안 보임");
+            Object.Destroy(field.gameObject);
+        }
+
+        // #294 사용자: 상처약을 누구에게 먹일지 고름 — 둘 다 다쳤으면 아군 카드를 눌러 고름, 고른 쪽만 회복
+        [UnityTest]
+        public IEnumerator ThePotionGoesToTheAllyYouPick()
+        {
+            var potion = TestData.Potion("potion", 20).Set("displayName", "상처약");
+            var (field, session, ara) = Create(potion);
+            var friend = session.AddCompanion(ara);
+            session.Inventory.Add(potion, 2);
+            session.Hero.TakeDamage(50);
+            friend.TakeDamage(30);
+            yield return null;
+            yield return null;
+            var enemies = new List<MonsterInstance> { new MonsterInstance(TestData.Species("dummy", new MonsterStats(500, 1, 10),
+                new MonsterStats(0, 0, 0), TestData.Skill("tap", SkillKind.Damage, SkillTarget.SingleEnemy, 1)).Set("displayName", "허수아비"), 1) };
+            var words = ScriptableObject.CreateInstance<WordDatabase>();
+            words.ReplaceWords(TestData.SampleWords());
+            field.Battle.BeginBattle(enemies, words, _ => { }, null, FieldTheme.Meadow);
+            var root = field.Battle.transform;
+            yield return WaitFor(() => field.Battle.Engine != null && field.Battle.Engine.Phase == BattlePhase.ChoosingSkill, 5f);
+            int heroHp = session.Hero.CurrentHp, friendHp = friend.CurrentHp;
+
+            ActiveButton(root, "ItemButton").onClick.Invoke();
+            yield return null;
+            ActiveButton(root, "SkillButton_0").onClick.Invoke(); // 상처약
+            yield return null;
+            Assert.IsTrue(field.Battle.IsChoosingPotionTarget, "둘 다 다쳤으면 누구에게 먹일지 고름");
+            StringAssert.Contains("누구에게 먹일까요", field.Battle.SkillTitle);
+            Assert.IsNotNull(ActiveButton(root, "CancelButton"), "[취소]로 되돌림");
+            System.Array.Find(root.GetComponentsInChildren<UnityEngine.UI.Button>(true), b => b.name == "Party_1").onClick.Invoke(); // 아라 카드
+            yield return WaitFor(() => friend.CurrentHp > friendHp, 5f);
+            Assert.AreEqual(friendHp + 20, friend.CurrentHp, "고른 동료만 회복");
+            Assert.AreEqual(heroHp, session.Hero.CurrentHp, "주인공은 그대로");
+            Assert.AreEqual(1, session.Inventory.GetCount(potion));
+
+            // 다음(아라) 차례: 아라는 가득 → 먹일 수 있는 건 주인공뿐이라 고르지 않고 바로
+            yield return WaitFor(() => field.Battle.SkillTitle.StartsWith("아라의 차례"), 5f);
+            friend.Heal(999);
+            ActiveButton(root, "ItemButton").onClick.Invoke();
+            yield return null;
+            ActiveButton(root, "SkillButton_0").onClick.Invoke();
+            yield return WaitFor(() => session.Hero.CurrentHp > heroHp, 5f);
+            Assert.AreEqual(heroHp + 20, session.Hero.CurrentHp, "아라 차례에 주인공에게");
             Object.Destroy(field.gameObject);
         }
 

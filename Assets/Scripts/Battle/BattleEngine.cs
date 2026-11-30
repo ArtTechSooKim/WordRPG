@@ -200,17 +200,20 @@ namespace WordRPG.Battle
             return events;
         }
 
-        // 기술 대신 회복 아이템(상처약)을 쓴다: 문제 없이 지금 차례인 아군을 회복하고 차례를 넘긴다
-        public IReadOnlyList<BattleEvent> UseItem(ItemData item, Inventory inventory)
+        // 기술 대신 회복 아이템(상처약)을 쓴다: 문제 없이 아군 하나를 회복하고 차례를 넘긴다.
+        // target = 먹일 아군 (#294 사용자: 누구에게 먹일지 고름 — 쓰러진 아군은 안 됨). null이면 지금 차례인 아군
+        public IReadOnlyList<BattleEvent> UseItem(ItemData item, Inventory inventory, BattleUnit target = null)
         {
             RequirePhase(BattlePhase.ChoosingSkill);
             if (item == null || !item.IsHealingItem) throw new ArgumentException("전투에서 쓸 수 있는 회복 아이템이 아닙니다", nameof(item));
             if (inventory == null) throw new ArgumentNullException(nameof(inventory));
+            target = target ?? CurrentActor;
+            if (!party.Contains(target) || target.IsDefeated) throw new ArgumentException($"{item.DisplayName}을(를) 먹일 수 없는 대상입니다", nameof(target));
             if (!inventory.TryRemove(item)) throw new InvalidOperationException($"{item.DisplayName}이(가) 없습니다");
 
             var events = new List<BattleEvent>();
-            int healed = CurrentActor.ReceiveHeal(item.HealAmount);
-            events.Add(BattleEvent.ItemUsed(CurrentActor, item, healed));
+            int healed = target.ReceiveHeal(item.HealAmount);
+            events.Add(BattleEvent.ItemUsed(CurrentActor, item, healed, target));
             if (!CheckBattleEnd(events)) AdvanceTurn(events);
             Summary.Record(events);
             return events;
@@ -308,7 +311,8 @@ namespace WordRPG.Battle
             RunEnemyPhase(events);
             if (CheckBattleEnd(events)) return;
 
-            // 아군 보호막은 다 깎일 때까지 그 전투 내내 남는다 (#120 사용자: 한 번 쓰고 사라지면 쓸 이유가 적음 — 큰 한 방에 대비해 미리 쳐 둠)
+            // 아군 보호막은 기술마다 정한 턴(상대 차례 수)만큼 남는다 (#294 사용자: 보호막마다 다르게 — 그 전엔 다 깎일 때까지 #120)
+            TickShields(party, events);
             Round++;
             events.Add(BattleEvent.RoundStarted(Round));
             CurrentActor = FirstAlive(party);
@@ -317,7 +321,7 @@ namespace WordRPG.Battle
 
         private void RunEnemyPhase(List<BattleEvent> events)
         {
-            foreach (var enemy in enemies) enemy.ClearShield();
+            TickShields(enemies, events); // 적 보호막도 아군 차례가 끝나면 한 턴 줄어듦 (적 기술은 1턴 — 예전처럼 아군 차례 한 번만 막음)
 
             var acting = new List<BattleUnit>(enemies); // 이번에 자란 덩굴은 다음 차례부터
             GrowMinions(events);
@@ -349,6 +353,17 @@ namespace WordRPG.Battle
                 }
                 if (skill.Kind == SkillKind.Heal) enemyHeals[enemy] = HealsUsed(enemy) + 1;
                 ExecuteSkill(enemy, skill, ChooseEnemyTarget(enemy, skill), false, events);
+            }
+        }
+
+        // 상대 차례가 하나 끝남: 그 편의 보호막이 한 턴씩 줄고 다 된 겹은 사라짐 (#294). 보호막이 있던 쪽만 사건으로
+        private static void TickShields(List<BattleUnit> side, List<BattleEvent> events)
+        {
+            foreach (var unit in side)
+            {
+                if (unit.Shield <= 0) continue;
+                int faded = unit.TickShields();
+                events.Add(BattleEvent.ShieldTicked(unit, unit.Shield, unit.ShieldTurnsLeft, faded));
             }
         }
 
@@ -456,8 +471,8 @@ namespace WordRPG.Battle
 
                     case SkillKind.Guard:
                         int shield = BattleFormulas.Shield(skill.Power, user.Defense, critical, config, rng);
-                        target.AddShield(shield);
-                        events.Add(BattleEvent.Shield(user, target, skill, shield, critical));
+                        target.AddShield(shield, skill.ShieldTurns);
+                        events.Add(BattleEvent.Shield(user, target, skill, shield, critical, skill.ShieldTurns));
                         break;
                 }
             }

@@ -65,7 +65,7 @@ namespace WordRPG.UI
             relayoutResult = null;
 
             // 패배 후 재도전, 또는 '회복' 선택 시 완전 회복 (도망치면 줄어든 HP 그대로).
-            // 이기거나 도망쳤으면 쓰러졌던 동료는 HP 1로 일어난다 (#77)
+            // 이기거나 도망쳤으면 쓰러진 동료는 쓰러진 채로 (#294 — 필드에서 안 따라다님, 샘에서 회복. 예전 #77은 HP 1)
             if (phase == BattlePhase.Defeat || resultChoice == 1) session.RestoreHero();
             else session.AfterBattle();
             saveProgress?.Invoke();

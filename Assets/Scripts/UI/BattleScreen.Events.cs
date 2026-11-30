@@ -61,6 +61,7 @@ namespace WordRPG.UI
                 case BattleEventType.RoundStarted: return ShowRoundStarted(e);
                 case BattleEventType.Charging: return ShowCharging(e);
                 case BattleEventType.ShieldShattered: return ShowShieldShattered(e);
+                case BattleEventType.ShieldTicked: return ShowShieldTicked(e);
                 default: return 0f; // Victory · Defeat · FleeBlocked
             }
         }
@@ -181,7 +182,9 @@ namespace WordRPG.UI
         private float ShowItemUsed(BattleEvent e)
         {
             ShowRecovery(e.Target, e.Amount, SkillLooks.Of(SkillFx.HealLight)); // 상처약 = 빛 회복과 같은 모습·소리
-            Log($"{UiKit.WithJosa(e.Item.DisplayName, "을", "를")} 썼다! HP +{e.Amount}");
+            Log(e.Actor == null || e.Target == e.Actor
+                ? $"{UiKit.WithJosa(e.Item.DisplayName, "을", "를")} 썼다! HP +{e.Amount}"
+                : $"{e.Target.DisplayName}에게 {UiKit.WithJosa(e.Item.DisplayName, "을", "를")} 먹였다! HP +{e.Amount}"); // #294 고른 아군에게
             return 0.6f;
         }
 
@@ -201,13 +204,14 @@ namespace WordRPG.UI
         {
             var s = shown[e.Target];
             shown[e.Target] = (s.hp, s.shield + e.Amount);
+            shownTurns[e.Target] = Mathf.Max(TurnsShown(e.Target), e.Turns); // 태그 '12·2턴' (#294)
             var look = SkillLooks.Of(e.Skill, e.Actor == null || e.Actor.IsPlayerSide);
             PlayShield(e.Target, look); // 테두리 색을 먼저 정하고 Sync가 테두리를 켬
             Sync(e.Target);
-            Float(e.Target, $"보호막 +{e.Amount}", Palette.Info, 40);
+            Float(e.Target, $"보호막 +{e.Amount} ({e.Turns}턴)", Palette.Info, 40);
             Sound.Play(look.Sound);
             PlayFx(e.Target, look.Hit, 1f, 1f, look.Tint);
-            Log($"{e.Target.DisplayName} 보호막 +{e.Amount}");
+            Log($"{e.Target.DisplayName} 보호막 +{e.Amount} — {e.Turns}턴 동안");
             return 0.6f;
         }
 
@@ -265,7 +269,7 @@ namespace WordRPG.UI
             PlayFx(e.Target, Fx.Smoke, 2.5f, 1.4f);
         }
 
-        // 아군 보호막은 전투 내내 남음 (#120) — 화면도 실제 값 그대로. 수련은 라운드 대신 '수련'
+        // 라운드가 바뀌면 화면을 실제 값 그대로 (보호막 턴 #294 포함). 수련은 라운드 대신 '수련'
         private float ShowRoundStarted(BattleEvent e)
         {
             roundLabel.text = training ? "수련" : $"라운드 {e.Round}";
@@ -286,6 +290,20 @@ namespace WordRPG.UI
             Float(e.Target, "보호막이 깨졌다!", Palette.Bad, 44);
             Log($"{e.Target.DisplayName}의 보호막이 깨졌다!");
             return 0.5f;
+        }
+
+        // 상대 차례가 끝나 보호막이 한 턴 줄어듦 (#294): 태그의 턴 수만 바뀌면 기다리지 않음, 다 된 보호막이 사라지면 '보호막이 사라졌다'
+        private float ShowShieldTicked(BattleEvent e)
+        {
+            var s = shown[e.Target];
+            shown[e.Target] = (s.hp, e.Amount);
+            shownTurns[e.Target] = e.Turns;
+            Sync(e.Target);
+            if (e.Absorbed <= 0) return 0f;
+            Cue($"보호막 사라짐 {e.Target.DisplayName}");
+            Float(e.Target, "보호막이 사라졌다", Palette.TextDim, 36);
+            Log(e.Amount > 0 ? $"{e.Target.DisplayName}의 보호막 하나가 사라졌다 (남은 보호막 {e.Amount})" : $"{e.Target.DisplayName}의 보호막이 사라졌다");
+            return 0.4f;
         }
 
         private float ShowCharging(BattleEvent e)

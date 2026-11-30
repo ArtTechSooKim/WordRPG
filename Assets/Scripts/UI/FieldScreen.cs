@@ -615,6 +615,7 @@ namespace WordRPG.UI
             else if (springWarpView.IsOpen) springWarpView.Hide();
             else if (learnView.IsOpen) learnView.Cancel();
             else if (inventoryView.LearnView.IsOpen) inventoryView.LearnView.Cancel();
+            else if (inventoryView.PotionDialog.IsOpen) inventoryView.PotionDialog.Hide(); // 상처약을 누구에게 — 그만두기 (#294)
             else if (altarView.IsOpen)
             {
                 if (!altarView.Cutscene.IsPlaying) altarView.Hide(); // 각성 연출 중에는 끝까지 보기
@@ -832,6 +833,10 @@ namespace WordRPG.UI
         }
 
         // 동료 그림은 보이기만 한다 — 순간이동 뒤 '주인공 뒤 한 칸'이 벽이면 주인공 자리에서 나오게 할 때만 칸을 본다
+        // 따라다니는 동료: 함께 다니는 동료 중 쓰러지지 않은 쪽 (#294 사용자: HP 0이면 따라다니지 않아 쓰러진 걸 알 수 있게 — 회복하면 다시)
+        private Companion FollowingCompanion =>
+            session?.PartyCompanion != null && !session.PartyCompanion.IsFainted ? session.PartyCompanion : null;
+
         private bool CanFollowerStand(Vector3 world) =>
             walker != null && walker.CanStand(new Vector2Int(Mathf.FloorToInt(world.x), Mathf.FloorToInt(world.y)));
 
@@ -840,7 +845,7 @@ namespace WordRPG.UI
         {
             if (initialized) TickBubble();
             if (follower == null || walker == null || session == null || springJumping) return; // 샘으로 뛰어드는 동안은 연출이 직접 움직임
-            follower.SetCompanion(session.PartyCompanion?.Data, player.position, walker.Facing, CanFollowerStand); // 바뀌었을 때만
+            follower.SetCompanion(FollowingCompanion?.Data, player.position, walker.Facing, CanFollowerStand); // 바뀌었을 때만
             if (walker.Rafting)
             {
                 UpdateRaft();

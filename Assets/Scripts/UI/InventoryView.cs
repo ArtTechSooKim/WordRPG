@@ -61,6 +61,7 @@ namespace WordRPG.UI
         private HeroInfoPage heroPage;
         private RelicPage relicPage;
         private SkillLearnView learnView; // 기술문서 [배우기] · 성유물 [기술 넣기]
+        private ConfirmDialog potionDialog; // 상처약을 누구에게 먹일지 (#294 — 주인공·동료 둘 다 먹일 수 있을 때)
         private Button useButton;
         private Action onChanged;
         private int selectedMaterial;
@@ -121,6 +122,7 @@ namespace WordRPG.UI
             close.onClick.AddListener(view.Hide);
 
             view.learnView = SkillLearnView.Create(root); // 가방 위에 덮는다
+            view.potionDialog = ConfirmDialog.Create(root);
             view.heroPage.PutBasicSkill = () => view.learnView.ShowBasicSkill(view.session, learned =>
             {
                 if (learned) view.onChanged?.Invoke();
@@ -349,6 +351,7 @@ namespace WordRPG.UI
         public bool CancelRelicChoosing() => relicPage.Root.activeSelf && relicPage.CancelChoosing();
 
         public SkillLearnView LearnView => learnView;
+        public ConfirmDialog PotionDialog => potionDialog; // 뒤로가기로 닫음 (#294)
         public RelicPage Relics => relicPage;                                      // 안내가 가리킬 곳 (#142)
         public RectTransform RelicsTabRect => (RectTransform)relicsTab.transform;
         public RectTransform HeroTabRect => (RectTransform)heroTab.transform;
@@ -452,18 +455,30 @@ namespace WordRPG.UI
             ((RectTransform)usageBox.transform).anchorMax = new Vector2(0.68f, 0.34f);
         }
 
-        // 상처약: 쓰는 곳 + [사용하기] (HP가 가득이면 잠금)
+        // 상처약: 쓰는 곳 + [사용하기] (먹일 아군이 없으면 잠금). 동료와 함께면 둘의 HP를 보여 주고 누구에게 먹일지 고름 (#294)
         private void ShowPotion(ItemData item)
         {
             var hero = session.Hero;
-            bool full = hero.CurrentHp >= hero.Stats.MaxHp;
+            var friend = session.PartyCompanion;
+            bool full = PotionTakers().Count == 0;
+            string now = friend == null ? $"지금 HP {hero.CurrentHp} / {hero.Stats.MaxHp}"
+                : $"{hero.DisplayName} {hero.CurrentHp}/{hero.Stats.MaxHp} · {friend.DisplayName} " + (friend.IsFainted ? "쓰러짐 — 샘에서 회복" : $"{friend.CurrentHp}/{friend.Stats.MaxHp}");
             SetUsage(UiKit.Icon("skill_heal"), $"쓰는 곳  필드·전투 — HP {item.HealAmount} 회복",
-                full ? "HP가 가득해서 지금은 쓸 필요가 없어요" : $"지금 HP {hero.CurrentHp} / {hero.Stats.MaxHp}", Palette.TextDim);
+                full && (friend == null || !friend.IsFainted) ? "HP가 가득해서 지금은 쓸 필요가 없어요" : now, Palette.TextDim);
             UiKit.LabelOf(useButton).text = "사용하기";
             UiKit.SetColor(useButton, Palette.Heal);
             useButton.gameObject.SetActive(true);
             useButton.interactable = !full && session.Inventory.GetCount(item) > 0;
             ((RectTransform)usageBox.transform).anchorMax = new Vector2(0.68f, 0.34f);
+        }
+
+        // 상처약을 먹일 수 있는 아군 (주인공 → 함께 다니는 동료)
+        private List<ICombatant> PotionTakers()
+        {
+            var list = new List<ICombatant>();
+            if (session.CanTakePotion(session.Hero)) list.Add(session.Hero);
+            if (session.CanTakePotion(session.PartyCompanion)) list.Add(session.PartyCompanion);
+            return list;
         }
 
         // 효과 물약 (#146): 쓰는 곳 + 지금 남은 효과 + [사용하기]. 또 쓰면 더해짐
@@ -511,13 +526,28 @@ namespace WordRPG.UI
                 });
                 return;
             }
-            int healed = session.UseHealingItem(item);
+            var takers = PotionTakers();
+            if (takers.Count == 2) // 둘 다 먹을 수 있으면 누구에게 (#294 사용자)
+            {
+                ICombatant hero = takers[0], friend = takers[1];
+                potionDialog.ShowChoice($"{item.DisplayName} — 누구에게 먹일까요?",
+                    $"{hero.DisplayName} HP {hero.CurrentHp}/{hero.Stats.MaxHp}\n{friend.DisplayName} HP {friend.CurrentHp}/{friend.Stats.MaxHp}",
+                    hero.DisplayName, () => GivePotion(item, hero), friend.DisplayName, () => GivePotion(item, friend));
+                return;
+            }
+            if (takers.Count == 1) GivePotion(item, takers[0]);
+        }
+
+        private void GivePotion(ItemData item, ICombatant target)
+        {
+            int healed = session.UseHealingItem(item, target);
             if (healed <= 0) return;
             Sound.Play(Sfx.Heal);
             onChanged?.Invoke();
             CollectItems();
             ShowMaterial(Mathf.Min(selectedMaterial, Mathf.Max(0, materials.Count - 1)));
-            detailMeta.text = $"HP +{healed} 회복했어요   (남은 개수 {session.Inventory.GetCount(item)}개)";
+            string who = session.PartyCompanion != null ? $"{target.DisplayName} " : "";
+            detailMeta.text = $"{who}HP +{healed} 회복했어요   (남은 개수 {session.Inventory.GetCount(item)}개)";
             detailMeta.color = Palette.Good;
         }
 

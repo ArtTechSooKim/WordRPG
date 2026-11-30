@@ -416,9 +416,9 @@ namespace WordRPG.EditorTools
                 enemyExp: 90, enemyGold: 120,
                 drops: new[] { new ItemDrop(glowMoss, 1f, 3), new ItemDrop(vineFiber, 1f, 2), new ItemDrop(shinyInk, 1f, 2), new ItemDrop(hardCover, 1f, 2), new ItemDrop(sparkleDust, 1f, 2) });
             // 말줄임덩굴이 키우는 덩굴 (#246 사용자: Lv5 · HP 50 · 약함 — 광역에 한 번에). 경험치·골드 없음
-            var vineTap = Skill("vine_minion_tap", "덩굴 톡", "가느다란 덩굴로 톡 때린다.", SkillKind.Damage, SkillTarget.SingleEnemy, 30, QuizDirection.EnglishToMeaning);
+            var vineTap = Skill("vine_minion_tap", "덩굴 톡", "가느다란 덩굴로 톡 때린다.", SkillKind.Damage, SkillTarget.SingleEnemy, 90, QuizDirection.EnglishToMeaning); // #294 위력 30 → 90
             Monster("vine_minion", "덩굴", "말줄임덩굴이 순식간에 뻗어 낸 가는 덩굴. 약하지만 금세 다시 자란다.", MonsterRole.Attacker,
-                new Color(0.45f, 0.7f, 0.4f), new MonsterStats(50, 6, 1), new MonsterStats(0, 0, 0), new[] { vineTap }, enemyExp: 0, enemyGold: 0);
+                new Color(0.45f, 0.7f, 0.4f), new MonsterStats(50, 120, 1), new MonsterStats(0, 0, 0), new[] { vineTap }, enemyExp: 0, enemyGold: 0); // #294 공격력 6 → 120
             var caveEncounters = Encounters("cave_field", 1, 2,
                 new EncounterTable.Entry(blinkGhost, 15, 17, 10),
                 new EncounterTable.Entry(chewLarva, 15, 18, 8),
@@ -515,6 +515,12 @@ namespace WordRPG.EditorTools
             // 말줄임덩굴 (#246 사용자): 매 차례 덩굴이 없으면 양옆에 덩굴
             SetGimmick("boss_ellipsis_vine", BossGimmick.Overgrow, "덩굴은 쓰러뜨려도 다시 자라! 광역 공격으로 한 번에 쓸어 버리자");
             SetMinion("boss_ellipsis_vine", "vine_minion", 5);
+            // #294 사용자: 덩굴이 유의미한 피해를 주게 (평타 60) — 공격력 6·위력 30으로는 한 대에 3쯤이었음.
+            // 공격력 120 · 위력 90 = 동굴 보스 앞 주인공(Lv23~27, 방어 57~66)에게 한 대 약 60
+            SetSkillPower("vine_minion_tap", 90);
+            SetMonsterStats("vine_minion", new MonsterStats(50, 120, 1));
+            // #294 사용자: 보호막마다 지속 턴이 다르게 (상대 차례를 버티는 수). 센 보호막은 짧고, 약하거나 단단한 보호막은 길게
+            foreach (var pair in ShieldTurnsById) SetShieldTurns(pair.Key, pair.Value);
             // 헷갈너구리 (#238 사용자 아이디어 1): 보기가 2초마다 자리를 섞음
             SetGimmick("boss_muddle_raccoon", BossGimmick.Shuffle, "헷갈너구리는 2초마다 보기 자리를 바꿔! 흔들리면 잠깐 기다렸다 고르자");
             // #239 사용자: 보호막 깨기('흡수')는 너무 일찍 나옴 → 3장 사막에서. 대신 보호막이 있으면 피해 40 더
@@ -1353,6 +1359,51 @@ namespace WordRPG.EditorTools
             boss.FindPropertyRelative("bossLine").stringValue = bossLine;
             boss.FindPropertyRelative("heroLine").stringValue = heroLine;
             boss.FindPropertyRelative("afterLine").stringValue = afterLine;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 보호막 기술의 지속 턴 (#294) — 표가 기준, 새 보호막 기술을 만들면 여기에 (SkillDataTests가 빠진 것을 잡음)
+        private static readonly Dictionary<string, int> ShieldTurnsById = new Dictionary<string, int>
+        {
+            ["shell_book_shield"] = 3,      // 책 방패 (백과사전, 약함) — 오래
+            ["tortoise_encyclo_wall"] = 4,  // 백과 방벽 (백과사전 각성) — 가장 오래 (방어형)
+            ["doc_pencilcase_guard"] = 2,   // 필통 방패 (기술문서)
+            ["ara_echo"] = 2,               // 메아리 방패 (아라)
+            ["flute_echo_veil"] = 2,        // 메아리 장막 (피리)
+            ["flute_echo_wall"] = 3,        // 겹메아리 방벽 (피리 각성)
+            ["hourglass_pause"] = 1,        // 멈춘 시간 (모래시계) — 잠깐
+            ["hourglass_rewind"] = 2,       // 되감은 시간 (모래시계 각성)
+            ["seed_full_stop"] = 1,         // 마침표 찍기 (마침표 씨앗) — 세지만 한 번
+            ["seed_period_grove"] = 2,      // 마침표 울타리 (마침표 씨앗 각성) — 가장 세고 짧게
+        };
+
+        private static void SetShieldTurns(string skillId, int turns)
+        {
+            var skill = AssetDatabase.LoadAssetAtPath<SkillData>($"{Root}/Skills/{skillId}.asset");
+            if (skill == null) return;
+            var so = new SerializedObject(skill);
+            Prop(so, "shieldTurns").intValue = turns;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetSkillPower(string skillId, int power)
+        {
+            var skill = AssetDatabase.LoadAssetAtPath<SkillData>($"{Root}/Skills/{skillId}.asset");
+            if (skill == null) return;
+            var so = new SerializedObject(skill);
+            Prop(so, "power").intValue = power;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetMonsterStats(string speciesId, MonsterStats stats)
+        {
+            var species = AssetDatabase.LoadAssetAtPath<MonsterSpecies>($"{Root}/Monsters/{speciesId}.asset");
+            if (species == null) return;
+            var so = new SerializedObject(species);
+            var stat = Prop(so, "baseStats");
+            stat.FindPropertyRelative("maxHp").intValue = stats.MaxHp;
+            stat.FindPropertyRelative("attack").intValue = stats.Attack;
+            stat.FindPropertyRelative("defense").intValue = stats.Defense;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

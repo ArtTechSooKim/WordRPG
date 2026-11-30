@@ -92,9 +92,32 @@ namespace WordRPG.Tests
             var companion = session.AddCompanion(Ara());
             companion.TakeDamage(999);
             session.AfterBattle();
-            Assert.AreEqual(1, companion.CurrentHp, "전투가 끝나면 쓰러진 동료는 HP 1");
+            Assert.AreEqual(0, companion.CurrentHp, "#294 사용자: 전투가 끝나도 쓰러진 동료는 쓰러진 채 (필드에서 안 따라다님)");
+            Assert.IsTrue(companion.IsFainted);
             session.RestoreHero();
-            Assert.AreEqual(companion.Stats.MaxHp, companion.CurrentHp, "샘·패배 뒤 회복은 동료도");
+            Assert.AreEqual(companion.Stats.MaxHp, companion.CurrentHp, "샘·패배 뒤 회복은 동료도 — 다시 따라다님");
+        }
+
+        // #294 사용자: 상처약을 누구에게 먹일지 고름 (필드 가방) — 주인공·함께 다니는 동료. 쓰러진 동료·HP가 가득한 쪽은 안 됨
+        [Test]
+        public void AFieldPotionCanBeGivenToTheCompanion()
+        {
+            var session = Session();
+            var companion = session.AddCompanion(Ara());
+            var potion = TestData.Potion("potion", 20);
+            session.Inventory.Add(potion, 3);
+            Assert.IsFalse(session.CanTakePotion(session.Hero), "HP 가득");
+            Assert.IsFalse(session.CanTakePotion(companion));
+            companion.TakeDamage(30);
+            Assert.IsTrue(session.CanTakePotion(companion));
+            Assert.AreEqual(20, session.UseHealingItem(potion, companion));
+            Assert.AreEqual(companion.Stats.MaxHp - 10, companion.CurrentHp);
+            Assert.AreEqual(0, session.UseHealingItem(potion), "주인공은 가득 — 쓰지 않음");
+            companion.TakeDamage(999);
+            Assert.IsFalse(session.CanTakePotion(companion), "쓰러진 동료는 샘에서");
+            Assert.AreEqual(0, session.UseHealingItem(potion, companion));
+            Assert.AreEqual(2, session.Inventory.GetCount(potion));
+            Assert.IsFalse(session.CanTakePotion(new Companion(Ara(), 3)), "파티에 없는 동료는 안 됨");
         }
 
         [Test]

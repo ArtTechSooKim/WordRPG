@@ -46,7 +46,7 @@ namespace WordRPG.UI
                 skillButtons[i].onClick.AddListener(() => OnSkillClicked(skill));
             }
 
-            // 상처약: 가진 개수, HP가 가득이면 잠금 (동료 차례에도 — 그 차례인 아군에게, #77)
+            // 상처약: 가진 개수. 먹일 아군(쓰러지지 않고 HP가 가득이 아닌)이 없으면 잠금 — 누구에게 먹일지는 고름 (#294, 그 전엔 차례인 아군에게만 #77)
             bool isPlayer = actor.IsPlayerSide;
             itemButton.gameObject.SetActive(isPlayer && !training);
             fleeButton.gameObject.SetActive(isPlayer && !training);
@@ -55,11 +55,50 @@ namespace WordRPG.UI
             {
                 int potions = 0;
                 foreach (var item in HealingItems()) potions += session.Inventory.GetCount(item);
-                bool full = actor.Hp >= actor.MaxHp;
+                bool full = PotionTargets().Count == 0;
                 itemButton.interactable = potions > 0 && !full;
                 UiKit.LabelOf(itemButton).text = potions == 0 ? "가방 — 상처약이 없어요" : full ? "가방 — HP가 가득해요" : $"가방 — 상처약 쓰기 ({potions}개)";
             }
         }
+
+        // 상처약을 먹일 수 있는 아군: 쓰러지지 않았고 HP가 가득이 아님 (#294)
+        private List<BattleUnit> PotionTargets()
+        {
+            var list = new List<BattleUnit>();
+            foreach (var unit in engine.Party)
+                if (!unit.IsDefeated && unit.Hp < unit.MaxHp) list.Add(unit);
+            return list;
+        }
+
+        // 상처약을 골랐다: 먹일 아군이 하나면 바로, 둘 이상이면 아군 카드를 눌러 고름 (#294 사용자: 누구한테 먹일지)
+        private void OnItemPicked(ItemData item)
+        {
+            var targets = PotionTargets();
+            if (targets.Count <= 1)
+            {
+                pickedItemTarget = targets.Count == 1 ? targets[0] : null;
+                pickedItem = item;
+                return;
+            }
+            itemTargeting = item;
+            skillTitle.text = $"{item.DisplayName} — 누구에게 먹일까요?";
+            foreach (var button in skillButtons) button.gameObject.SetActive(false);
+            cancelButton.gameObject.SetActive(true);
+            foreach (var unit in targets)
+            {
+                var target = unit;
+                var view = viewOf[unit];
+                view.SetSelectable(true, () =>
+                {
+                    ClearSelectable();
+                    pickedItemTarget = target;
+                    pickedItem = item;
+                });
+                view.SetFrame(Palette.Heal);
+            }
+        }
+
+        public bool IsChoosingPotionTarget => itemTargeting != null && pickedItem == null; // 테스트용
 
         private static string TurnTitle(BattleUnit actor) => $"{actor.DisplayName}의 차례 — 기술을 고르세요";
 
@@ -129,6 +168,7 @@ namespace WordRPG.UI
         private void ShowItemMenu()
         {
             itemMode = true;
+            itemTargeting = null;
             skillTitle.text = "어떤 아이템을 쓸까요? (한 턴을 쓰고, 문제는 없어요)";
             itemButton.gameObject.SetActive(false);
             fleeButton.gameObject.SetActive(false);
@@ -146,7 +186,7 @@ namespace WordRPG.UI
                 UiKit.SetColor(skillButtons[i], Palette.Heal);
                 skillButtons[i].interactable = true;
                 skillButtons[i].onClick.RemoveAllListeners();
-                skillButtons[i].onClick.AddListener(() => pickedItem = item);
+                skillButtons[i].onClick.AddListener(() => OnItemPicked(item));
             }
         }
 
@@ -321,6 +361,12 @@ namespace WordRPG.UI
 
         private void OnCancelTargeting()
         {
+            if (itemTargeting != null) // 먹일 아군 고르기 → 상처약 고르기로 (#294)
+            {
+                ClearSelectable();
+                ShowItemMenu();
+                return;
+            }
             if (itemMode || intensityMode)
             {
                 ShowSkillMenu(engine.CurrentActor);
@@ -351,7 +397,7 @@ namespace WordRPG.UI
 
         internal static string SkillDetail(SkillData skill) => $"{SkillEffect(skill)}  |  문제 {QuizText(skill)}";
 
-        // "공격 20 · 적 1체"
+        // "공격 20 · 적 1체" / "보호막 10 · 아군 전체 · 2턴"
         internal static string SkillEffect(SkillData skill)
         {
             string kind = skill.Kind == SkillKind.Damage ? "공격" : skill.Kind == SkillKind.Heal ? "회복" : "보호막";
@@ -364,7 +410,7 @@ namespace WordRPG.UI
                 case SkillTarget.AllAllies: target = "아군 전체"; break;
                 default: target = "자신"; break;
             }
-            return $"{kind} {skill.Power} · {target}";
+            return $"{kind} {skill.Power} · {target}" + (skill.Kind == SkillKind.Guard ? $" · {skill.ShieldTurns}턴" : ""); // 보호막은 지속 턴 (#294)
         }
 
         internal static bool IsHardQuiz(SkillData skill) => skill.QuizDirection != QuizDirection.EnglishToMeaning;

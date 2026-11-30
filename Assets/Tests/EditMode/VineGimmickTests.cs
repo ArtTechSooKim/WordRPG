@@ -95,7 +95,8 @@ namespace WordRPG.Tests
             Assert.AreEqual(5, boss.MinionLevel);
             var stats = boss.Minion.GetStats(boss.MinionLevel);
             Assert.AreEqual(50, stats.MaxHp, "체력 50");
-            Assert.Less(stats.Attack, boss.GetStats(20).Attack / 4, "공격력은 약하게");
+            // 공격력: #246엔 약하게였다가 #294 사용자 '유의미한 피해(평타 60)'로 바꿈 — 한 대 약 60은 ShieldAndVineDataTests
+            Assert.Less(stats.Attack, boss.GetStats(20).Attack, "보스보다는 약하게");
             Assert.AreEqual(0, boss.Minion.ExpReward);
             Assert.AreEqual(0, boss.Minion.GoldReward);
         }

@@ -23,7 +23,7 @@ namespace WordRPG.Tests
         private static BattleEngine Start(SkillData bossSkill, out SkillData guard)
         {
             var strike = TestData.Skill("strike", SkillKind.Damage, SkillTarget.SingleEnemy, 1);
-            guard = TestData.Skill("guard", SkillKind.Guard, SkillTarget.Self, 40);
+            guard = TestData.Skill("guard", SkillKind.Guard, SkillTarget.Self, 40).Set("shieldTurns", 2); // 모으는 차례 + 발동 차례 (#294)
             var hero = TestData.Species("hero", new MonsterStats(500, 10, 10), new MonsterStats(0, 0, 0), strike, guard);
             var boss = TestData.Species("boss", new MonsterStats(999, 30, 10), new MonsterStats(0, 0, 0), bossSkill).Set("displayName", "까먹대왕");
             return new BattleEngine(new List<MonsterInstance> { new MonsterInstance(hero, 1) }, new List<MonsterInstance> { new MonsterInstance(boss, 1) },

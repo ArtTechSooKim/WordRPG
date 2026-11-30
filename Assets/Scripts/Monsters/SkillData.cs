@@ -7,7 +7,7 @@ namespace WordRPG.Monsters
     {
         Damage, // 공격
         Heal,   // 회복
-        Guard   // 보호막 (적 공격을 흡수 — 다 깎일 때까지 그 전투 내내 남음, #120)
+        Guard   // 보호막 (적 공격을 흡수 — 기술마다 정한 턴 수만큼 남음 SkillData.ShieldTurns, #294. 그 전엔 다 깎일 때까지 #120)
     }
 
     // 사용자 기준 대상. 적이 쓰면 'Enemy'는 주인공 쪽을 가리킨다
@@ -68,6 +68,8 @@ namespace WordRPG.Monsters
         [SerializeField] private bool shattersShields;
         [Tooltip("대상에게 보호막이 있으면 피해를 이만큼 더 줌 (#239 사용자: 빈칸 울음 40). 보호막은 그대로 먼저 막음")]
         [SerializeField] private int shieldBonusDamage;
+        [Tooltip("보호막 기술 (#294 사용자: 보호막마다 다르게): 상대 차례를 이만큼 버티고 사라짐. 1 = 바로 다음 상대 차례만. 0이면 1로 봄")]
+        [SerializeField] private int shieldTurns;
 
         [Tooltip("이 스킬을 쓸 때 나오는 문제 유형. 강한 스킬일수록 어려운 '한→영'")]
         [SerializeField] private QuizDirection quizDirection = QuizDirection.EnglishToMeaning;
@@ -84,6 +86,7 @@ namespace WordRPG.Monsters
         public int ChargeTurns => chargeTurns;
         public bool ShattersShields => shattersShields;
         public int ShieldBonusDamage => shieldBonusDamage;
+        public int ShieldTurns => shieldTurns > 0 ? shieldTurns : 1;
         public QuizDirection QuizDirection => quizDirection;
         public SkillFx Fx => fx;
 

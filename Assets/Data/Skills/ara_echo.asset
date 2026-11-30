@@ -18,5 +18,9 @@ MonoBehaviour:
   kind: 2
   target: 3
   power: 8
+  chargeTurns: 0
+  shattersShields: 0
+  shieldBonusDamage: 0
+  shieldTurns: 2
   quizDirection: 0
   fx: 21

@@ -24,6 +24,7 @@ namespace WordRPG.UI
         private Text hpText;
         private GameObject shieldTag;
         private Text shieldText;
+        private int shieldTurns; // 보호막이 남은 상대 차례 수 (#294 — 태그에 '12·2턴')
         private Image shieldAura;
         private Color shieldColor = new Color(0.6f, 0.85f, 1f);
         private Color baseColor;
@@ -67,11 +68,11 @@ namespace WordRPG.UI
             view.hpText = UiKit.Label("HpText", card.transform, "", 26, Palette.TextDim, 0, 0.03f, 1, 0.17f,
                 TextAnchor.MiddleCenter, FontStyle.Normal, true, 16);
 
-            // 보호막 태그 (그림 칸 오른쪽 위)
-            var tag = UiKit.Pill(UiKit.Panel("ShieldTag", card.transform, Palette.Guard, 0.56f, 0.82f, 0.95f, 0.93f));
+            // 보호막 태그 (그림 칸 오른쪽 위): 방패 + 양 · 남은 턴 (#294 — 보호막마다 지속 턴이 다름)
+            var tag = UiKit.Pill(UiKit.Panel("ShieldTag", card.transform, Palette.Guard, 0.4f, 0.82f, 0.95f, 0.93f));
             tag.raycastTarget = false;
-            UiKit.IconImage("Icon", tag.transform, UiKit.Icon("skill_guard"), 0.08f, 0.15f, 0.38f, 0.85f);
-            view.shieldText = UiKit.Display(UiKit.Label("Value", tag.transform, "", 30, Palette.Text, 0.36f, 0, 0.94f, 1,
+            UiKit.IconImage("Icon", tag.transform, UiKit.Icon("skill_guard"), 0.06f, 0.15f, 0.27f, 0.85f);
+            view.shieldText = UiKit.Display(UiKit.Label("Value", tag.transform, "", 30, Palette.Text, 0.27f, 0, 0.96f, 1,
                 TextAnchor.MiddleCenter, FontStyle.Normal, true, 14));
             view.shieldTag = tag.gameObject;
             view.shieldTag.SetActive(false);
@@ -114,12 +115,14 @@ namespace WordRPG.UI
             initial.enabled = sprite == null;
 
             SetFrame(null);
-            Sync(unit.Hp, unit.Shield);
+            Sync(unit.Hp, unit.Shield, unit.ShieldTurnsLeft);
         }
 
-        // 화면에 보이는 HP/보호막을 갱신. 전투 로직은 한 번에 끝나지만 연출은 사건 순서대로 보여주기 위해 값을 따로 받는다
-        public void Sync(int hp, int shield)
+        // 화면에 보이는 HP/보호막을 갱신. 전투 로직은 한 번에 끝나지만 연출은 사건 순서대로 보여주기 위해 값을 따로 받는다.
+        // turns = 보호막이 남은 턴 (#294, 음수면 그대로 둠)
+        public void Sync(int hp, int shield, int turns = -1)
         {
+            if (turns >= 0) shieldTurns = turns;
             int maxHp = Math.Max(1, Unit.MaxHp);
             float ratio = Mathf.Clamp01((float)hp / maxHp);
             hpFill.anchorMax = new Vector2(ratio, 1);
@@ -127,7 +130,7 @@ namespace WordRPG.UI
             hpFillImage.color = ratio > 0.5f ? Palette.Good : ratio > 0.25f ? Palette.Gold : Palette.Bad;
             hpText.text = HpCaption ?? $"HP {hp}/{maxHp}";
             shieldTag.SetActive(shield > 0);
-            shieldText.text = shield.ToString();
+            shieldText.text = shieldTurns > 0 ? $"{shield}·{shieldTurns}턴" : shield.ToString();
             shieldAura.gameObject.SetActive(shield > 0);
 
             bool fainted = hp <= 0;
@@ -139,6 +142,7 @@ namespace WordRPG.UI
         // 보호막 테두리 색 = 마지막에 받은 보호막 기술의 빛 색 (물방울 = 하늘, 책 = 금빛 …)
         public void SetShieldColor(Color color) => shieldColor = color;
         public Color ShieldColor => shieldColor;
+        public string ShieldLabel => shieldTag.activeSelf ? shieldText.text : ""; // 테스트용 ('12·2턴')
 
         public void PulseShield(float time)
         {

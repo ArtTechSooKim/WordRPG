@@ -167,11 +167,22 @@ namespace WordRPG.UI
             return false;
         }
 
-        // 보스전에서 아군이 마지막 적(보스)을 쓰러뜨리는 한 방 (여러 번 때리는 기술이면 마지막 타격만)
+        // 보스전에서 이기는 한 방 — 그 기술이 쓰러뜨린 타격 중 마지막 것 하나만 (여러 번 때리는 기술이면 마지막 타격만).
+        // #294 사용자: 광역으로 말줄임덩굴 본체와 덩굴을 한 번에 쓰러뜨리면 결정타가 세 번 나왔음 → 마지막 타격만
         private bool IsBossFinisher(IReadOnlyList<BattleEvent> events, BattleEvent e)
         {
-            if (!bossBattle || e.Actor == null || !e.Actor.IsPlayerSide || e.Target == null || e.Target.IsPlayerSide || e.Amount <= 0) return false;
-            if (!Has(events, BattleEventType.Defeated, e.Target) || !Has(events, BattleEventType.Victory)) return false;
+            if (!bossBattle || !IsKillingBlow(events, e) || !Has(events, BattleEventType.Victory)) return false;
+            BattleEvent last = null;
+            foreach (var other in events)
+                if (other.Type == BattleEventType.Damage && IsKillingBlow(events, other)) last = other;
+            return ReferenceEquals(last, e);
+        }
+
+        // 아군이 적을 때려 그 사건 목록 안에서 쓰러뜨린 타격 (그 적에게 들어간 마지막 피해)
+        private static bool IsKillingBlow(IReadOnlyList<BattleEvent> events, BattleEvent e)
+        {
+            if (e.Actor == null || !e.Actor.IsPlayerSide || e.Target == null || e.Target.IsPlayerSide || e.Amount <= 0) return false;
+            if (!Has(events, BattleEventType.Defeated, e.Target)) return false;
             BattleEvent last = null;
             foreach (var other in events)
                 if (other.Type == BattleEventType.Damage && other.Target == e.Target && other.Amount > 0) last = other;

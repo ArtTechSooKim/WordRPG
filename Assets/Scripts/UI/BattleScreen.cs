@@ -59,6 +59,7 @@ namespace WordRPG.UI
         private readonly List<UnitView> enemyViews = new List<UnitView>();
         private readonly Dictionary<BattleUnit, UnitView> viewOf = new Dictionary<BattleUnit, UnitView>();
         private readonly Dictionary<BattleUnit, (int hp, int shield)> shown = new Dictionary<BattleUnit, (int, int)>();
+        private readonly Dictionary<BattleUnit, int> shownTurns = new Dictionary<BattleUnit, int>(); // 화면에 보이는 보호막 남은 턴 (#294)
         private readonly List<string> logLines = new List<string>();
 
         private Text roundLabel, vocabLabel, logLabel;
@@ -156,10 +157,14 @@ namespace WordRPG.UI
 
         // 사건 목록 연출만 따로 재생 (#119, 테스트용) — 전투 로직이 돌려준 BattleEvent 목록을 화면에 그대로 연출
         public IEnumerator PlayEventsForTest(IReadOnlyList<BattleEvent> events) => PlayEvents(events);
+        // 그 카드의 보호막 태그 글자 (#294 테스트용 — '12·2턴', 보호막이 없으면 빈 글자)
+        public string ShieldLabelOf(BattleUnit unit) => viewOf.TryGetValue(unit, out var view) ? view.ShieldLabel : "";
 
         // --- 입력 대기용 ---
         private SkillData pickedSkill;
         private ItemData pickedItem;
+        private BattleUnit pickedItemTarget;   // 상처약을 먹일 아군 (#294 — null이면 지금 차례인 아군)
+        private ItemData itemTargeting;        // 상처약을 누구에게 먹일지 고르는 중 (#294)
         private BattleUnit pickedTarget;
         private int pickedIntensity = 1;
         private SkillData targetingSkill;
@@ -433,7 +438,7 @@ namespace WordRPG.UI
                 if (pickedItem != null)
                 {
                     Snapshot();
-                    var itemEvents = engine.UseItem(pickedItem, session.Inventory);
+                    var itemEvents = engine.UseItem(pickedItem, session.Inventory, pickedItemTarget);
                     saveProgress?.Invoke();
                     HideAllPanels();
                     yield return PlayEvents(itemEvents);
@@ -504,6 +509,8 @@ namespace WordRPG.UI
             var actor = engine.CurrentActor;
             pickedSkill = null;
             pickedItem = null;
+            pickedItemTarget = null;
+            itemTargeting = null;
             pickedTarget = null;
             pickedIntensity = 1;
             targetingSkill = null;
@@ -802,21 +809,30 @@ namespace WordRPG.UI
         private void Snapshot()
         {
             shown.Clear();
-            foreach (var unit in engine.Party) shown[unit] = (unit.Hp, unit.Shield);
-            foreach (var unit in engine.Enemies) shown[unit] = (unit.Hp, unit.Shield);
+            shownTurns.Clear();
+            foreach (var unit in engine.Party) Remember(unit);
+            foreach (var unit in engine.Enemies) Remember(unit);
         }
+
+        private void Remember(BattleUnit unit)
+        {
+            shown[unit] = (unit.Hp, unit.Shield);
+            shownTurns[unit] = unit.ShieldTurnsLeft;
+        }
+
+        private int TurnsShown(BattleUnit unit) => shownTurns.TryGetValue(unit, out int turns) ? turns : 0;
 
         private void Sync(BattleUnit unit)
         {
             Cue($"HP {unit.DisplayName} {shown[unit].hp}/{shown[unit].shield}");
-            viewOf[unit].Sync(shown[unit].hp, shown[unit].shield);
+            viewOf[unit].Sync(shown[unit].hp, shown[unit].shield, TurnsShown(unit));
         }
 
         private void SyncAll()
         {
-            foreach (var unit in engine.Party) shown[unit] = (unit.Hp, unit.Shield);
-            foreach (var unit in engine.Enemies) shown[unit] = (unit.Hp, unit.Shield);
-            foreach (var pair in viewOf) pair.Value.Sync(shown[pair.Key].hp, shown[pair.Key].shield);
+            foreach (var unit in engine.Party) Remember(unit);
+            foreach (var unit in engine.Enemies) Remember(unit);
+            foreach (var pair in viewOf) pair.Value.Sync(shown[pair.Key].hp, shown[pair.Key].shield, TurnsShown(pair.Key));
             UpdateFrames();
             if (CueRecorder != null)
             {

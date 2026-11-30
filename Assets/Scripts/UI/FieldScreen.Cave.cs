@@ -71,7 +71,7 @@ namespace WordRPG.UI
                 roamerViews?.UpdateEyes(null, Time.unscaledDeltaTime);
                 return;
             }
-            darkness.Tick(player.position, session.PartyCompanion != null);
+            darkness.Tick(player.position, FollowingCompanion != null); // 쓰러진 동료는 따라오지 않으니 횃불도 없음 (#294)
             roamerViews?.UpdateEyes(world => darkness.Brightness(world) < CaveLight.EyesBelow, Time.unscaledDeltaTime);
             float t = Time.unscaledTime;
             foreach (var (cell, glow) in stoneGlimmers)

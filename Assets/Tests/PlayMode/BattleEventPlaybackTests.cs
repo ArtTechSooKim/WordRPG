@@ -191,7 +191,8 @@ namespace WordRPG.Tests
             AssertCues(
                 "로그 정답! [복습]", "기다림 0.5",
                 "로그 주인공의 guard!", "몸짓 Cast 주인공", "효과 Circle 주인공 느리게1 크기1.3", "기다림 0.5",
-                "보호막 막 주인공", "HP 주인공 100/15", $"숫자 주인공 보호막 +15 {Info} 40", "소리 Shield", "효과 Shield 주인공", "로그 주인공 보호막 +15", "기다림 0.6",
+                // #294: 보호막마다 지속 턴 — 숫자·로그에 턴 수
+                "보호막 막 주인공", "HP 주인공 100/15", $"숫자 주인공 보호막 +15 (1턴) {Info} 40", "소리 Shield", "효과 Shield 주인공", "로그 주인공 보호막 +15 — 1턴 동안", "기다림 0.6",
                 "HP 주인공 120/15", $"숫자 주인공 +20 {Good} 60", "소리 SkillHealLight", "회복 빛 주인공", "효과 Circle 주인공 느리게1 크기1.5", "효과 Heal 주인공",
                 "로그 주인공 HP +20 — 크리티컬!", "기다림 0.6",
                 "HP 주인공 160/15", $"숫자 주인공 +40 {Good} 60", "소리 SkillHealLight", "회복 빛 주인공", "효과 Circle 주인공 느리게1 크기1.5", "효과 Heal 주인공",
@@ -255,6 +256,72 @@ namespace WordRPG.Tests
                 "로그 까먹대왕 쓰러졌다!", "소리 Faint 0.7", "효과 Smoke 까먹대왕 느리게2.5 크기1.4", "어둡게 0 0.6", "기다림 0.4",
                 End());
             Assert.AreEqual(1, screen.FinishersPlayed);
+        }
+
+        // #294 사용자: 말줄임덩굴 본체와 덩굴을 광역으로 한 번에 쓰러뜨리면 결정타가 세 번 나왔음 → 그 기술의 마지막 타격만 결정타
+        [UnityTest]
+        public IEnumerator SweepingTheBossAndItsVinesPlaysOneFinisher()
+        {
+            var heroData = TestData.Hero(new MonsterStats(100, 10, 10)).Set("basicSkill", Strike);
+            var boss = TestData.Species("vine_boss", new MonsterStats(40, 5, 5), new MonsterStats(0, 0, 0), Bite).Set("displayName", "말줄임덩굴");
+            var vine = TestData.Species("vine", new MonsterStats(20, 5, 5), new MonsterStats(0, 0, 0), Bite).Set("displayName", "덩굴");
+            words = ScriptableObject.CreateInstance<WordDatabase>();
+            words.ReplaceWords(TestData.SampleWords());
+            screen = new GameObject("BattleScreenUnderTest").AddComponent<BattleScreen>();
+            screen.Configure(null, words, GameSession.NewGame(heroData, 1), animScale: 0.01f, loop: false);
+            screen.BeginBattle(new List<MonsterInstance> { new MonsterInstance(boss, 1), new MonsterInstance(vine, 1), new MonsterInstance(vine, 1) },
+                words, _ => { }, boss: true);
+            yield return WaitFor(() => screen.Engine != null && screen.Engine.Phase == BattlePhase.ChoosingSkill);
+            hero = screen.Engine.Party[0];
+            var enemies = screen.Engine.Enemies;
+            var sweep = TestData.Skill("sweep", SkillKind.Damage, SkillTarget.AllEnemies, 50);
+            yield return Play(
+                BattleEvent.SkillUsed(hero, sweep),
+                BattleEvent.Damage(hero, enemies[0], sweep, 40, 0, false), BattleEvent.Defeated(enemies[0]),
+                BattleEvent.Damage(hero, enemies[1], sweep, 20, 0, false), BattleEvent.Defeated(enemies[1]),
+                BattleEvent.Damage(hero, enemies[2], sweep, 20, 0, false), BattleEvent.Defeated(enemies[2]),
+                BattleEvent.Victory());
+            Assert.AreEqual(1, screen.FinishersPlayed, string.Join("\n", cues));
+            Assert.AreEqual(1, cues.FindAll(c => c.StartsWith("결정타 ")).Count);
+            Assert.AreEqual("결정타 덩굴", cues.Find(c => c.StartsWith("결정타 ")), "마지막 타격");
+        }
+
+        // #294 사용자: 보호막마다 지속 턴 — 상대 차례가 끝나 턴만 줄면 태그만 바뀌고(기다리지 않음), 다 되면 '보호막이 사라졌다'
+        [UnityTest]
+        public IEnumerator ShieldTicksCountDownAndFade()
+        {
+            yield return Begin();
+            yield return Play(
+                BattleEvent.Shield(hero, hero, Guard, 15, false, 3),
+                BattleEvent.ShieldTicked(hero, 15, 2, 0));
+            AssertCues(
+                "보호막 막 주인공", "HP 주인공 100/15", $"숫자 주인공 보호막 +15 (3턴) {Info} 40", "소리 Shield", "효과 Shield 주인공", "로그 주인공 보호막 +15 — 3턴 동안", "기다림 0.6",
+                "HP 주인공 100/15", // 턴만 줄었음 — 기다리지 않음
+                End());
+            yield return Play(BattleEvent.ShieldTicked(hero, 0, 0, 15));
+            AssertCues(
+                "HP 주인공 100/0", "보호막 사라짐 주인공", $"숫자 주인공 보호막이 사라졌다 {Dim} 36", "로그 주인공의 보호막이 사라졌다", "기다림 0.4",
+                End());
+            Assert.AreEqual(0, Yields(BattleEvent.ShieldTicked(hero, 5, 1, 0)), "턴만 줄면 기다리지 않음");
+        }
+
+        // 카드의 보호막 태그 = 양 · 남은 턴 (#294)
+        [UnityTest]
+        public IEnumerator TheShieldTagShowsTheTurnsLeft()
+        {
+            var canvas = new GameObject("TagCanvas", typeof(Canvas), typeof(RectTransform));
+            var view = UnitView.Create(canvas.transform, "Card", 0f, 0f, 1f, 1f);
+            var species = TestData.Species("guarder", new MonsterStats(100, 10, 10), new MonsterStats(0, 0, 0), Bite);
+            view.Bind(new BattleUnit(new MonsterInstance(species, 1), true, 0));
+            yield return null;
+            Assert.AreEqual("", view.ShieldLabel, "보호막이 없으면 태그 없음");
+            view.Sync(100, 15, 2);
+            Assert.AreEqual("15·2턴", view.ShieldLabel);
+            view.Sync(90, 10);
+            Assert.AreEqual("10·2턴", view.ShieldLabel, "턴을 안 주면 그대로 (HP 막대 연출)");
+            view.Sync(90, 0, 0);
+            Assert.AreEqual("", view.ShieldLabel);
+            Object.Destroy(canvas);
         }
 
         // 보스전이라도: 적이 때린 것 · 아군이 쓰러진 것 · 승리가 아닌 한 방은 보통 연출

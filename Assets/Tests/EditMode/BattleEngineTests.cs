@@ -36,7 +36,7 @@ namespace WordRPG.Tests
             strike = TestData.Skill("strike", SkillKind.Damage, SkillTarget.SingleEnemy, 20);
             blast = TestData.Skill("blast", SkillKind.Damage, SkillTarget.AllEnemies, 20, QuizDirection.MeaningToEnglish);
             heal = TestData.Skill("heal", SkillKind.Heal, SkillTarget.SingleAlly, 10);
-            guard = TestData.Skill("guard", SkillKind.Guard, SkillTarget.AllAllies, 10);
+            guard = TestData.Skill("guard", SkillKind.Guard, SkillTarget.AllAllies, 10).Set("shieldTurns", 2); // 두 턴 버팀 (#294)
             enemyBite = TestData.Skill("bite", SkillKind.Damage, SkillTarget.SingleEnemy, 10);
             hero = TestData.Species("hero", new MonsterStats(30, 10, 10), new MonsterStats(0, 0, 0), strike, blast, heal, guard);
             slime = TestData.Species("slime", new MonsterStats(20, 10, 10), new MonsterStats(0, 0, 0), enemyBite)
@@ -179,9 +179,9 @@ namespace WordRPG.Tests
             Assert.AreEqual(BattlePhase.ChoosingSkill, battle.Phase);
         }
 
-        // 보호막은 다 깎일 때까지 그 전투 내내 남는다 (#120 사용자 결정 — 예전엔 새 라운드에 사라졌음)
+        // 보호막은 기술마다 정한 턴 동안 남는다 (#294 — 이 기술은 2턴. 예전 #120은 다 깎일 때까지)
         [Test]
-        public void GuardAbsorbsEnemyDamageAndLastsUntilUsedUp()
+        public void GuardAbsorbsEnemyDamageAndLastsItsTurns()
         {
             var battle = Start(new[] { Hero() }, new[] { Slime() });
 
@@ -201,7 +201,75 @@ namespace WordRPG.Tests
             var second = battle.SubmitAnswer(Wrong, Normal).Single(e => e.Type == BattleEventType.Damage && e.Target.IsPlayerSide);
             Assert.AreEqual(5, second.Absorbed);
             Assert.AreEqual(30, battle.Party[0].Hp);
-            Assert.AreEqual(5, battle.Party[0].Shield);
+            Assert.AreEqual(0, battle.Party[0].Shield, "두 턴이 지나 남은 5도 사라짐");
+        }
+
+        // #294 사용자: 보호막마다 지속 턴이 다름 — 1턴이면 바로 다음 적 차례만 막고 사라짐, 사라질 때 사건(ShieldTicked)
+        [Test]
+        public void AOneTurnShieldFadesAfterTheNextEnemyPhase()
+        {
+            var shortGuard = TestData.Skill("short_guard", SkillKind.Guard, SkillTarget.Self, 40).Set("shieldTurns", 1);
+            var guarder = TestData.Species("guarder", new MonsterStats(30, 10, 10), new MonsterStats(0, 0, 0), shortGuard);
+            var battle = Start(new[] { new MonsterInstance(guarder, 1) }, new[] { Slime() });
+            battle.SelectSkill(shortGuard);
+            var events = battle.SubmitAnswer(Correct, Normal);
+            Assert.AreEqual(1, events.Single(e => e.Type == BattleEventType.Shield).Turns);
+            var tick = events.Single(e => e.Type == BattleEventType.ShieldTicked);
+            Assert.AreEqual(40, tick.Absorbed, "적 공격 5를 막고 남은 40이 사라짐");
+            Assert.AreEqual(0, tick.Amount);
+            Assert.AreEqual(0, tick.Turns);
+            Assert.AreEqual(0, battle.Party[0].Shield);
+            Assert.Less(events.ToList().IndexOf(events.Single(e => e.Type == BattleEventType.Damage)), events.ToList().IndexOf(tick), "적 공격을 막은 뒤에 사라짐");
+        }
+
+        // 두 겹: 곧 사라질 겹이 먼저 깎이고, 오래가는 겹은 남음
+        [Test]
+        public void LayeredShieldsSpendTheSoonestFirst()
+        {
+            var hero = new BattleUnit(Hero(), true, 0);
+            hero.AddShield(10, 3);
+            hero.AddShield(10, 1);
+            Assert.AreEqual(20, hero.Shield);
+            Assert.AreEqual(3, hero.ShieldTurnsLeft);
+            hero.ReceiveDamage(12, out int hpDamage, out int absorbed);
+            Assert.AreEqual(12, absorbed);
+            Assert.AreEqual(0, hpDamage);
+            Assert.AreEqual(8, hero.Shield, "1턴짜리 10을 먼저 다 쓰고 3턴짜리에서 2");
+            Assert.AreEqual(0, hero.TickShields(), "1턴짜리는 이미 다 써서 사라질 게 없음");
+            Assert.AreEqual(8, hero.Shield);
+            Assert.AreEqual(2, hero.ShieldTurnsLeft);
+            hero.TickShields();
+            Assert.AreEqual(8, hero.TickShields(), "세 번째 턴이 끝나면 남은 8이 사라짐");
+            Assert.AreEqual(0, hero.Shield);
+        }
+
+        // #294 사용자: 상처약을 누구에게 먹일지 고름 — 동료에게도, 쓰러진 아군에겐 안 됨
+        [Test]
+        public void APotionCanBeGivenToAnotherAlly()
+        {
+            var battle = Start(new[] { Hero(), Hero(hp: 10) }, new[] { Slime() });
+            var potion = TestData.Potion("potion", 20);
+            var bag = new Inventory();
+            bag.Add(potion, 2);
+            var friend = battle.Party[1];
+            var events = battle.UseItem(potion, bag, friend);
+            var used = events.Single(e => e.Type == BattleEventType.ItemUsed);
+            Assert.AreSame(battle.Party[0], used.Actor, "쓴 쪽은 차례인 주인공");
+            Assert.AreSame(friend, used.Target, "먹은 쪽은 고른 동료");
+            Assert.AreEqual(20, used.Amount);
+            Assert.AreEqual(30, friend.Hp);
+            Assert.AreEqual(1, bag.GetCount(potion));
+        }
+
+        [Test]
+        public void APotionCannotReviveAFaintedAlly()
+        {
+            var battle = Start(new[] { Hero(), Hero(hp: 0) }, new[] { Slime() });
+            var potion = TestData.Potion("potion", 20);
+            var bag = new Inventory();
+            bag.Add(potion);
+            Assert.Throws<ArgumentException>(() => battle.UseItem(potion, bag, battle.Party[1]), "쓰러진 아군은 샘에서 회복");
+            Assert.AreEqual(1, bag.GetCount(potion), "상처약은 그대로");
         }
 
         [Test]

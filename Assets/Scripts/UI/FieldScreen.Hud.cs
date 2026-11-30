@@ -298,12 +298,13 @@ namespace WordRPG.UI
         private void RefreshCompanionBadge()
         {
             var companion = session.PartyCompanion;
-            if (walker != null) follower.SetCompanion(companion?.Data, player.position, walker.Facing, CanFollowerStand);
+            if (walker != null) follower.SetCompanion(FollowingCompanion?.Data, player.position, walker.Facing, CanFollowerStand);
             companionBadge.gameObject.SetActive(companion != null);
             heroBadge.rectTransform.anchorMax = new Vector2(companion != null ? 0.4f : 0.575f, 1f);
             if (companion == null) return;
             companionFace.sprite = UiKit.CompanionPortrait(companion.Data);
             companionFace.enabled = companionFace.sprite != null;
+            companionFace.color = companion.IsFainted ? new Color(0.35f, 0.35f, 0.35f, 0.6f) : Color.white; // 쓰러짐 = 전투 카드처럼 어둡게 (#294)
             companionName.text = $"{companion.DisplayName} Lv{companion.Level}";
             float ratio = Mathf.Clamp01((float)companion.CurrentHp / Mathf.Max(1, companion.Stats.MaxHp));
             companionHpFill.enabled = ratio > 0f;
