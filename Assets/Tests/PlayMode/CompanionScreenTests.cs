@@ -191,7 +191,9 @@ namespace WordRPG.Tests
             yield return null;
             ActiveButton(root, "SkillButton_0").onClick.Invoke();
             yield return WaitFor(() => session.Hero.CurrentHp > heroHp, 5f);
-            Assert.AreEqual(heroHp + 20, session.Hero.CurrentHp, "아라 차례에 주인공에게");
+            // 아라가 마지막이라 바로 적 차례가 이어짐 — 허수아비가 주인공을 고르면 1을 때림 (누구를 때릴지는 무작위)
+            Assert.That(session.Hero.CurrentHp, Is.InRange(heroHp + 19, heroHp + 20), "아라 차례에 주인공에게");
+            Assert.AreEqual(0, session.Inventory.GetCount(potion));
             Object.Destroy(field.gameObject);
         }
 
