@@ -496,6 +496,114 @@ namespace WordRPG.Tests
             Object.Destroy(advCam.gameObject);
         }
 
+        // ---- 단어장 고르기 장면 (#297, 광고 시안 11 — 1.4): 단어장 고르기 화면 + 비즈니스·의학 단어 문제 (RealClips와 같은 방식)
+        // Builds/ad/course/{장면}/f0000.jpg + times.txt + marks.txt·sfx.txt → python Tools/ad_motion/pack_real.py Builds/ad/course
+        private static string CourseOut => Path.Combine(Application.dataPath, "..", "Builds", "ad", "course");
+        private static readonly DateTime NotDecember = new DateTime(2026, 11, 20, 12, 0, 0); // 12월에 필드를 열면 크리스마스 선물 퀴즈가 뜸
+
+        private static GameSession CourseSession(GameDatabase db, HeroData heroData, int level, string courseId)
+        {
+            var session = GameSession.NewGame(heroData, level);
+            foreach (var id in new[] { TutorialProgress.Field, TutorialProgress.Confirm, TutorialProgress.Grass, TutorialProgress.Skill,
+                         TutorialProgress.Intensity, TutorialProgress.NewWord, TutorialProgress.Quiz, TutorialProgress.Potion })
+                session.Tutorials.Mark(id);
+            for (int i = 0; i < 6; i++) session.Record.RecordBattle(true, 3, 0);
+            if (courseId != null) session.ChooseCourse(db.FindCourse(courseId));
+            return session;
+        }
+
+        [UnityTest]
+        [Timeout(1200000)]
+        public IEnumerator CourseClips()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/GameDatabase.asset");
+            var heroData = AssetDatabase.LoadAssetAtPath<HeroData>("Assets/Data/Hero/hero.asset");
+            if (Directory.Exists(CourseOut)) Directory.Delete(CourseOut, true);
+            Directory.CreateDirectory(CourseOut);
+            advCam = new GameObject("Main Camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
+            advCam.clearFlags = CameraClearFlags.SolidColor;
+            advCam.backgroundColor = Color.black;
+            advRt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            advCam.targetTexture = advRt;
+            advTex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            marks = new StringBuilder();
+            var sfx = new StringBuilder();
+            string clip = "";
+            Sound.Recorder = (s, _) => sfx.AppendLine($"{clip}\t{ClipTime:F3}\t{s.ToString().ToLowerInvariant()}");
+            var meadow = db.FindArea("meadow");
+
+            // 1) 단어장 고르기: 수능·내신(처음 골라져 있음) → 비즈니스 → 의학 용어를 1초마다 눌러 봄
+            {
+                clip = "courses";
+                var session = CourseSession(db, heroData, 1, null);
+                var field = OpenField(meadow, session, db);
+                field.LocalClock = () => NotDecember;
+                yield return new WaitForSecondsRealtime(0.5f);
+                var view = field.CourseSelect;
+                view.Show(db.Courses, db.BaseWordBooks(), _ => { });
+                yield return null;
+                CanvasesToCamera(advCam);
+                yield return null;
+                BeginClip();
+                Mark(clip, $"selected {view.Selected.CourseId}");
+                yield return GrabFor(1.0f);
+                foreach (var id in new[] { "business", "medical" })
+                {
+                    ActiveButton(view.Root.transform, $"CourseCard_{id}").onClick.Invoke();
+                    Mark(clip, $"select {id}");
+                    yield return GrabFor(1.0f);
+                }
+                yield return GrabFor(0.6f);
+                Assert.AreEqual("medical", view.Selected.CourseId);
+                FlushClip(clip, CourseOut);
+                Object.Destroy(field.gameObject);
+                yield return null;
+                yield return null;
+            }
+
+            // 2) 고른 단어장의 단어가 전투 문제로: 비즈니스 salary · 의학 hepat/itis (오답 노트에 넣어 두면 첫 문제로 나옴)
+            foreach (var (courseId, wordId) in new[] { ("business", "biz_salary"), ("medical", "med_hepat_itis") })
+            {
+                clip = "quiz_" + courseId;
+                var session = CourseSession(db, heroData, 10, courseId);
+                StudyAll(session, meadow.Words);
+                session.Vocabulary.RecordAnswer(wordId, false, DateTime.UtcNow.AddMinutes(-5), new Words.MasteryRules());
+                session.World.SetPosition("meadow", new Vector2Int(22, 25));
+                var field = OpenField(meadow, session, db);
+                field.LocalClock = () => NotDecember;
+                yield return new WaitForSecondsRealtime(0.5f);
+                field.Battle.BeginBattle(new List<MonsterInstance> { new MonsterInstance(db.FindMonster("ink_slime"), 13), new MonsterInstance(db.FindMonster("scribble_bat"), 13) },
+                    meadow.Words, _ => { }, null, meadow.Theme);
+                var battle = field.Battle;
+                yield return WaitFor(() => battle.Engine != null && battle.Engine.Phase == BattlePhase.ChoosingSkill, 20f);
+                yield return new WaitForSecondsRealtime(0.4f);
+                yield return UntilQuestion(battle, session, q => q.Word.Id == wordId);
+                yield return new WaitForSecondsRealtime(0.35f); // 적 카드가 제자리로 돌아온 뒤 (RealClips와 같음)
+                CanvasesToCamera(advCam);
+                yield return null;
+                BeginClip();
+                var question = battle.Engine.CurrentQuestion;
+                Mark(clip, $"question word={question.Word.English} meaning={question.Word.Meaning} correct={question.CorrectIndex}");
+                yield return GrabFor(1.2f);
+                ActiveButton(battle.transform, $"Choice_{question.CorrectIndex}").onClick.Invoke();
+                Mark(clip, "answered");
+                yield return GrabFor(2.2f);
+                FlushClip(clip, CourseOut);
+                Object.Destroy(field.gameObject);
+                yield return null;
+                yield return null;
+            }
+
+            Words.WordCourses.Active = null;
+            Sound.Recorder = null;
+            File.WriteAllText(Path.Combine(CourseOut, "marks.txt"), marks.ToString());
+            File.WriteAllText(Path.Combine(CourseOut, "sfx.txt"), sfx.ToString());
+            advCam.targetTexture = null;
+            Object.Destroy(advRt);
+            Object.Destroy(advTex);
+            Object.Destroy(advCam.gameObject);
+        }
+
         // ---- 보스 기믹 장면 (#259, 광고 시안 9 — 1.3): 실제 보스전을 실제 시간 그대로 (RealClips와 같은 방식)
         // 까먹대왕 정답 사라짐 · 헷갈너구리 보기 섞기 · 빈칸두꺼비 빈칸 · 말줄임덩굴 덩굴
         // Builds/ad/gimmick/{장면}/f0000.jpg + times.txt + marks.txt·sfx.txt → python Tools/ad_motion/pack_real.py Builds/ad/gimmick
