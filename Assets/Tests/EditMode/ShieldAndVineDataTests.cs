@@ -26,7 +26,19 @@ namespace WordRPG.Tests
                 Assert.Greater(raw, 0, $"{skill.SkillId}: 보호막 지속 턴 (SampleDataBuilder.ShieldTurnsById)");
                 Assert.LessOrEqual(raw, 4, $"{skill.SkillId}: 너무 길면 예전처럼 '전투 내내'가 됨");
             }
-            Assert.GreaterOrEqual(guards.Select(s => s.ShieldTurns).Distinct().Count(), 3, "보호막마다 다르게 (사용자)");
+            Assert.GreaterOrEqual(guards.Select(s => s.ShieldTurns).Distinct().Count(), 2, "보호막마다 다르게 (사용자) — 모두 같은 턴이면 안 됨");
+        }
+
+        // #304 사용자가 정한 턴 (1.5): 백과사전·피리 보호막을 줄임 — 초안(3·4·2·3)으로 되돌아가지 않게
+        [TestCase("shell_book_shield", 1)]
+        [TestCase("tortoise_encyclo_wall", 2)]
+        [TestCase("flute_echo_veil", 1)]
+        [TestCase("flute_echo_wall", 2)]
+        public void ShieldTurnsAsTheUserSet(string skillId, int turns)
+        {
+            var skill = AssetDatabase.LoadAssetAtPath<SkillData>($"Assets/Data/Skills/{skillId}.asset");
+            Assert.IsNotNull(skill, skillId);
+            Assert.AreEqual(turns, skill.ShieldTurns, skillId);
         }
 
         // 각성한 보호막은 원래 보호막보다 짧지 않음 (각성이 손해가 되지 않게)

@@ -22,6 +22,6 @@ MonoBehaviour:
   chargeTurns: 0
   shattersShields: 0
   shieldBonusDamage: 0
-  shieldTurns: 4
+  shieldTurns: 2
   quizDirection: 1
   fx: 22

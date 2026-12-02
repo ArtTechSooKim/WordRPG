@@ -1362,15 +1362,15 @@ namespace WordRPG.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        // 보호막 기술의 지속 턴 (#294) — 표가 기준, 새 보호막 기술을 만들면 여기에 (SkillDataTests가 빠진 것을 잡음)
+        // 보호막 기술의 지속 턴 (#294 Claude 초안 → #304 사용자가 백과사전·피리를 줄임, 1.5) — 표가 기준, 새 보호막 기술을 만들면 여기에 (SkillDataTests가 빠진 것을 잡음)
         private static readonly Dictionary<string, int> ShieldTurnsById = new Dictionary<string, int>
         {
-            ["shell_book_shield"] = 3,      // 책 방패 (백과사전, 약함) — 오래
-            ["tortoise_encyclo_wall"] = 4,  // 백과 방벽 (백과사전 각성) — 가장 오래 (방어형)
+            ["shell_book_shield"] = 1,      // 책 방패 (백과사전) — #304 사용자: 3 → 1
+            ["tortoise_encyclo_wall"] = 2,  // 백과 방벽 (백과사전 각성) — #304 사용자: 4 → 2
             ["doc_pencilcase_guard"] = 2,   // 필통 방패 (기술문서)
             ["ara_echo"] = 2,               // 메아리 방패 (아라)
-            ["flute_echo_veil"] = 2,        // 메아리 장막 (피리)
-            ["flute_echo_wall"] = 3,        // 겹메아리 방벽 (피리 각성)
+            ["flute_echo_veil"] = 1,        // 메아리 장막 (피리) — #304 사용자: 2 → 1
+            ["flute_echo_wall"] = 2,        // 겹메아리 방벽 (피리 각성) — #304 사용자: 3 → 2
             ["hourglass_pause"] = 1,        // 멈춘 시간 (모래시계) — 잠깐
             ["hourglass_rewind"] = 2,       // 되감은 시간 (모래시계 각성)
             ["seed_full_stop"] = 1,         // 마침표 찍기 (마침표 씨앗) — 세지만 한 번
