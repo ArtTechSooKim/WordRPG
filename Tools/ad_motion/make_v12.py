@@ -159,8 +159,19 @@ def compose():
     print("화면", written, "프레임", f"{written / FPS:.2f}초")
 
 
-def mix():
-    """게임에서 그 순간 나는 소리 (시안 8·10과 같은 팩 소리·음량)"""
+# 배경음악 후보 (#299 사용자: 신나는 전투음악으로) — 이름: (파일, 음량, 시작 초, 설명)
+#   음량은 지금 곡(팩 17 Fight, -21dB × 0.62)과 비슷한 크기로 들리게 곡마다 맞춤. 장면은 120BPM 박자 그대로 (곡 빠르기와는 안 맞을 수 있음)
+PACK_MUSIC = r"F:\Unity\김수연습\Ninja Adventure - Asset Pack\Ninja Adventure - Asset Pack\Audio\Musics"
+LATER = os.path.join(AD, "..", "music_pilot", "later")      # 2.0용으로 만들어 둔 AI 곡 (prepare_music.py --later, 깃 밖)
+MUSICS = {
+    "A_pack34fight": (os.path.join(PACK_MUSIC, "34  - Fight.ogg"), 0.34, 0.0, "팩 34 Fight (CC0)"),
+    "B_desert": (os.path.join(LATER, "battledesert.wav"), 0.52, 0.0, "사막 전투곡 (2.0용 AI 곡)"),
+    "C_forest3": (os.path.join(LATER, "battlespare.wav"), 0.52, 0.0, "숲 전투곡 3 (AI 곡, 남겨 둔 곡)"),
+}
+
+
+def mix(video=None, music=MUSIC, volume=0.62, start=0.0, out=OUT):
+    """게임에서 그 순간 나는 소리 (시안 8·10과 같은 팩 소리·음량). video가 없으면 방금 만든 소리 없는 영상"""
     def at(shot, clip_t):
         return shot_at(shot) + clip_t - SHOTS[shot][1]
     v8_end = V8_TAIL / FPS
@@ -170,8 +181,9 @@ def mix():
           ("preempt", at(6, PREEMPT_CLICK), .45, 1), ("correct", at(6, PREEMPT_ANSWER), .9, 1),
           ("levelup", J + (5.39 + 14.75) - v8_end, 1, 1), ("click", J + (5.39 + 15.6) - v8_end, .7, 1)]
     total = TOTAL / FPS
-    args = [FF, "-nostdin", "-y", "-v", "error", "-i", SILENT, "-stream_loop", "-1", "-i", MUSIC]
-    fc = [f"[1:a]atrim=0:{total},afade=t=out:st={total - 1.0}:d=1.0,volume=0.62,aresample=44100,aformat=channel_layouts=stereo[m]"]
+    args = [FF, "-nostdin", "-y", "-v", "error", "-i", video or SILENT, "-stream_loop", "-1", "-i", music]
+    fc = [f"[1:a]atrim={start}:{start + total},asetpts=PTS-STARTPTS,afade=t=out:st={total - 1.0}:d=1.0,volume={volume},"
+          "aresample=44100,aformat=channel_layouts=stereo[m]"]
     labels = ["[m]"]
     for i, (name, t, vol, pitch) in enumerate(ev):
         args += ["-i", os.path.join(SFX, name + ".wav")]
@@ -180,10 +192,11 @@ def mix():
         labels.append(f"[s{i}]")
     fc.append("".join(labels) + f"amix=inputs={len(labels)}:duration=first:normalize=0,alimiter=limit=0.95[a]")
     args += ["-filter_complex", ";".join(fc), "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-             "-t", f"{total:.3f}", "-movflags", "+faststart", OUT]
+             "-t", f"{total:.3f}", "-movflags", "+faststart", out]
     subprocess.run(args, check=True)
-    os.remove(SILENT)
-    print("완성", OUT, os.path.getsize(OUT) // (1024 * 1024), "MB", f"{total:.2f}초")
+    if video is None:
+        os.remove(SILENT)
+    print("완성", out, os.path.getsize(out) // (1024 * 1024), "MB", f"{total:.2f}초")
     for name, t, *_ in ev:
         print(f"  소리 {name} {t:.3f}")
 
@@ -204,6 +217,11 @@ def sheet():
 if __name__ == "__main__":
     if "--sheet" in sys.argv:
         sheet()
+    elif "--music" in sys.argv:
+        # 화면은 이미 만든 영상 그대로, 배경음악만 바꿔 곡마다 한 편씩 (듣고 고르기)
+        for name, (path, volume, start, label) in MUSICS.items():
+            mix(video=OUT, music=path, volume=volume, start=start, out=OUT.replace(".mp4", f"_{name}.mp4"))
+            print("  ↑", label)
     else:
         compose()
         mix()
