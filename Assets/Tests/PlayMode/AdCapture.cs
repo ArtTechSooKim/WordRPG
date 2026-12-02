@@ -604,6 +604,65 @@ namespace WordRPG.Tests
             Object.Destroy(advCam.gameObject);
         }
 
+        // ---- 단어장을 골라 시작하기까지 (#300 광고 시안 13 '내가 원하는 단어장을 선택!'): 비즈니스 카드 → [이 단어장으로 시작] → 확인 창 [시작]
+        // Builds/ad/course_choice/choose/… → python Tools/ad_motion/pack_real.py Builds/ad/course_choice
+        private static string ChoiceOut => Path.Combine(Application.dataPath, "..", "Builds", "ad", "course_choice");
+
+        [UnityTest]
+        [Timeout(600000)]
+        public IEnumerator CourseChoiceClip()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/GameDatabase.asset");
+            var heroData = AssetDatabase.LoadAssetAtPath<HeroData>("Assets/Data/Hero/hero.asset");
+            if (Directory.Exists(ChoiceOut)) Directory.Delete(ChoiceOut, true);
+            Directory.CreateDirectory(ChoiceOut);
+            advCam = new GameObject("Main Camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
+            advCam.clearFlags = CameraClearFlags.SolidColor;
+            advCam.backgroundColor = Color.black;
+            advRt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            advCam.targetTexture = advRt;
+            advTex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            marks = new StringBuilder();
+            var sfx = new StringBuilder();
+            const string clip = "choose";
+            Sound.Recorder = (s, _) => sfx.AppendLine($"{clip}\t{ClipTime:F3}\t{s.ToString().ToLowerInvariant()}");
+
+            var meadow = db.FindArea("meadow");
+            var field = OpenField(meadow, CourseSession(db, heroData, 1, null), db);
+            field.LocalClock = () => NotDecember;
+            yield return new WaitForSecondsRealtime(0.5f);
+            var view = field.CourseSelect;
+            Words.WordCourse chosen = null;
+            view.Show(db.Courses, db.BaseWordBooks(), c => chosen = c);
+            yield return null;
+            CanvasesToCamera(advCam);
+            yield return null;
+            BeginClip();
+            yield return GrabFor(0.6f);
+            ActiveButton(view.Root.transform, "CourseCard_business").onClick.Invoke();
+            Mark(clip, "select business");
+            yield return GrabFor(0.7f);
+            ActiveButton(view.Root.transform, "CourseStartButton").onClick.Invoke();
+            Mark(clip, "start");
+            yield return GrabFor(0.8f);
+            ActiveButton(view.Dialog.Root.transform, "DialogConfirmButton").onClick.Invoke();
+            Mark(clip, "confirm");
+            yield return GrabFor(0.4f);
+            Assert.AreEqual("business", chosen?.CourseId, "비즈니스로 시작");
+            FlushClip(clip, ChoiceOut);
+            Object.Destroy(field.gameObject);
+            yield return null;
+
+            Words.WordCourses.Active = null;
+            Sound.Recorder = null;
+            File.WriteAllText(Path.Combine(ChoiceOut, "marks.txt"), marks.ToString());
+            File.WriteAllText(Path.Combine(ChoiceOut, "sfx.txt"), sfx.ToString());
+            advCam.targetTexture = null;
+            Object.Destroy(advRt);
+            Object.Destroy(advTex);
+            Object.Destroy(advCam.gameObject);
+        }
+
         // ---- 초원을 걷다 풀숲에서 몬스터를 만남 (#298, 광고 시안 12 '나만의 영단어RPG를 즐겨봐요!'): 30fps 고정 프레임 (Adventure와 같은 방식)
         // Builds/ad/meadow/encounter/f0000.jpg + marks.txt → ffmpeg -framerate 30 (make_v12.py가 묶음)
         private static string MeadowOut => Path.Combine(Application.dataPath, "..", "Builds", "ad", "meadow");

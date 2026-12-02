@@ -224,5 +224,6 @@ if __name__ == "__main__":
             print("  ↑", label)
     else:
         compose()
-        mix()
+        path, volume, start, _ = MUSICS["A_pack34fight"]     # #299 사용자가 A곡으로 정함
+        mix(music=path, volume=volume, start=start)
         sheet()
