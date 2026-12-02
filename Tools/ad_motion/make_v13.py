@@ -49,6 +49,12 @@ SOFT = ((0, 0.98), (0.9, 0.98), (1, 0))
 # 찍은 시각 (Builds/ad/course_choice/marks.txt)
 PICK, START, CONFIRM = 0.624, 1.332, 2.146
 
+# 확인 창 '비즈니스 영단어로 시작할까요?' 옮기기 (#306 사용자: 깔끔하지 못한 곳에 있음 — 게임은 폰 화면 가운데라 광고에선 아래쪽, 비즈니스 카드를 반쯤 가림)
+#   창이 떠 있는 동안: 뒤는 창이 뜨기 직전 화면을 어둡게·흐리게 세워 두고, 창(실제 화면에서 오려 냄)을 글 띠 아래 가운데로 톡 띄움
+#   값은 course_choice_choose.mp4 (1080×2346)에서 잰 것: 창 41~63번째 프레임 · 창 테두리 · [시작] 버튼 가운데
+MODAL = {"shot": 1, "frames": (41, 63), "before": 40, "box": (74, 834, 1006, 1511), "radius": 28,
+         "scale": 1.1, "ad_cy": 955, "dim": 0.8, "blur": 8, "start_button": (770, 1406)}
+
 # 장면: (영상, 영상 안 시작 초, 끝 박자(누적), 확대, 위치 y, 밀기, 띠, 효과, 처음 멈춤 초)
 #   처음 멈춤 = 영상 첫 장면을 그만큼 세워 둠 (단어장 고르기 화면은 누르기 전까지 움직임이 없음)
 SHOTS = [
@@ -57,7 +63,7 @@ SHOTS = [
     # 2 차별점 (6박): 세 단어장을 1초 보여 준 뒤(2박째) 비즈니스를 누름 → 확인 창 → [시작]
     ("course_choice_choose", 0.0, 10, 0.82, 350, 0, [(TOP, True, SOLID)],
      [("punch", PICK, 1.03), ("burst", PICK, 540, 1208, 61, 18, 380, (GOLD, WHITE)),
-      ("punch", CONFIRM, 1.03), ("burst", CONFIRM, 720, 1596, 63, 16, 300, (GOLD, WHITE))], t_of(2) - PICK),
+      ("punch", CONFIRM, 1.03), ("burst", CONFIRM, 0, 0, 63, 16, 300, (GOLD, WHITE))], t_of(2) - PICK),   # 자리는 modal_button_at
     # 3 증명 (3박씩): 고른 단어장의 단어가 실제 전투 문제로 — 2박째에 정답
     ("course_quiz_business", BIZ_ANSWER - t_of(2), 13, 0.84, -672, 0, [(TOP, True, SOLID)],
      [("punch", BIZ_ANSWER, 1.03), ("burst", BIZ_ANSWER, 540, 907, 13, 16, 360, (GREEN, WHITE, GOLD))], 0),
@@ -206,6 +212,50 @@ def hook_frames():
         yield t, canvas
 
 
+def modal_raw_box():
+    """옮긴 창의 자리 (영상 원본 좌표): 가운데 x 그대로, 광고 화면에서 가운데가 ad_cy에 오게"""
+    x0, y0, x1, y1 = MODAL["box"]
+    z, y = SHOTS[MODAL["shot"]][3], SHOTS[MODAL["shot"]][4]
+    w, h = round((x1 - x0) * MODAL["scale"]), round((y1 - y0) * MODAL["scale"])
+    cy = (MODAL["ad_cy"] - y) / z
+    return round(CW / 2 - w / 2), round(cy - h / 2), w, h
+
+
+def modal_button_at():
+    """[시작] 버튼의 새 자리 (광고 화면 좌표) — 누를 때 튀는 조각"""
+    x0, y0, _, _ = MODAL["box"]
+    bx, by = MODAL["start_button"]
+    nx, ny, _, _ = modal_raw_box()
+    z, y = SHOTS[MODAL["shot"]][3], SHOTS[MODAL["shot"]][4]
+    rx, ry = nx + (bx - x0) * MODAL["scale"], ny + (by - y0) * MODAL["scale"]
+    return round(W / 2 + (rx - CW / 2) * z), round(y + ry * z)
+
+
+def modal_parts():
+    """뒤 배경(창이 뜨기 직전 화면을 어둡게·흐리게)과 창 모양 틀"""
+    before = frame_at(SHOTS[MODAL["shot"]][0], MODAL["before"] / FPS).convert("RGB")
+    dim = before.filter(ImageFilter.GaussianBlur(MODAL["blur"]))
+    dim = Image.blend(dim, Image.new("RGB", dim.size, (4, 4, 8)), MODAL["dim"])
+    x0, y0, x1, y1 = MODAL["box"]
+    mask = Image.new("L", (x1 - x0, y1 - y0), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, x1 - x0 - 1, y1 - y0 - 1), radius=MODAL["radius"], fill=255)
+    return before, dim, mask
+
+
+def modal_frame(frame, k, parts):
+    """창이 뜬 지 k프레임째: 어두워지는 배경 위에 창을 톡 띄움 (0.15초)"""
+    before, dim, mask = parts
+    a = min(1.0, (k + 1) / 4)
+    base = Image.blend(before, dim, a) if a < 1 else dim.copy()
+    panel = frame.convert("RGB").crop(MODAL["box"])
+    nx, ny, w, h = modal_raw_box()
+    pop = 0.86 + 0.14 * overshoot(min(1.0, (k + 1) / 5))
+    pw, ph = max(1, round(w * pop)), max(1, round(h * pop))
+    base.paste(panel.resize((pw, ph), Image.LANCZOS), (round(nx + (w - pw) / 2), round(ny + (h - ph) / 2)),
+               mask.resize((pw, ph), Image.LANCZOS))
+    return base
+
+
 def shot_frames(index):
     clip, start, end_beat, z, y, push, bands, effects, hold = SHOTS[index]
     if clip == "hook":
@@ -215,9 +265,17 @@ def shot_frames(index):
     count = round(t_of(end_beat) * FPS) - round(at * FPS)
     dur = count / FPS
     effects = [(e[0], e[1] - start + hold) + tuple(e[2:]) for e in effects]   # 영상 안 시각 → 장면 안 시각
+    if index == MODAL["shot"]:
+        bx, by = modal_button_at()
+        effects = [e[:2] + (bx, by) + e[4:] if e[0] == "burst" and e[1] == CONFIRM - start + hold else e for e in effects]
+        parts = modal_parts()
     layers = [band(h, top, stops) for h, top, stops in bands]
+    held, first = round(hold * FPS), round(start * FPS)
     for i, frame in enumerate(clip_frames(clip, start, count, hold)):
         t = i / FPS
+        n = first + max(0, i - held)                         # 영상 안 프레임 번호
+        if index == MODAL["shot"] and MODAL["frames"][0] <= n <= MODAL["frames"][1]:
+            frame = modal_frame(frame, n - MODAL["frames"][0], parts)
         fill = frame.getpixel((8, CH - 4))
         s = 1 + push * t / dur
         ox = oy = 0.0
