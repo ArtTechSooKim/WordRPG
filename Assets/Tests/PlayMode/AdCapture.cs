@@ -604,6 +604,75 @@ namespace WordRPG.Tests
             Object.Destroy(advCam.gameObject);
         }
 
+        // ---- 초원을 걷다 풀숲에서 몬스터를 만남 (#298, 광고 시안 12 '나만의 영단어RPG를 즐겨봐요!'): 30fps 고정 프레임 (Adventure와 같은 방식)
+        // Builds/ad/meadow/encounter/f0000.jpg + marks.txt → ffmpeg -framerate 30 (make_v12.py가 묶음)
+        private static string MeadowOut => Path.Combine(Application.dataPath, "..", "Builds", "ad", "meadow");
+
+        [UnityTest]
+        [Timeout(1200000)]
+        public IEnumerator MeadowEncounter()
+        {
+            var db = AssetDatabase.LoadAssetAtPath<GameDatabase>("Assets/Data/GameDatabase.asset");
+            var heroData = AssetDatabase.LoadAssetAtPath<HeroData>("Assets/Data/Hero/hero.asset");
+            if (Directory.Exists(MeadowOut)) Directory.Delete(MeadowOut, true);
+            string dir = Path.Combine(MeadowOut, "encounter");
+            Directory.CreateDirectory(dir);
+            advCam = new GameObject("Main Camera", typeof(Camera)) { tag = "MainCamera" }.GetComponent<Camera>();
+            advCam.clearFlags = CameraClearFlags.SolidColor;
+            advCam.backgroundColor = Color.black;
+            advRt = new RenderTexture(W, H, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            advCam.targetTexture = advRt;
+            advTex = new Texture2D(W, H, TextureFormat.RGB24, false);
+            marks = new StringBuilder();
+
+            // 마을 북쪽 길(12열)을 걸어 올라가 큰 풀숲 띠(27·26줄)로 — 풀숲 두 번째 칸 안에서 반드시 몬스터 (처음 싸우는 사람과 같은 보장)
+            var meadow = db.FindArea("meadow");
+            var session = CourseSession(db, heroData, 5, null);
+            StudyAll(session, meadow.Words);
+            session.World.SetPosition("meadow", CellAt(meadow, 36, 12)); // 마을 안 상점 옆에서 출발
+            var field = OpenField(meadow, session, db);
+            field.LocalClock = () => NotDecember;
+            yield return new WaitForSecondsRealtime(0.5f);
+            var counter = typeof(FieldScreen).GetField("encounterCounter", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(field);
+            counter.GetType().GetMethod("GuaranteeWithin").Invoke(counter, new object[] { 2 });
+            CanvasesToCamera(advCam);
+            yield return null;
+            var data = PressStick(field, Direction.Up);
+            Time.captureDeltaTime = 1f / Fps;
+            int n = 0, grassAt = -1, battleAt = -1, choosingAt = -1;
+            int grassY = CellAt(meadow, 27, 12).y;
+            bool released = false;
+            // 상점 옆을 지나면 상인이 부르는 말풍선이 화면 끝에서 잘려 보임 → 찍는 동안은 닫아 둠
+            var bubble = (SpeechBubble)typeof(FieldScreen).GetField("bubble", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(field);
+            for (; n < 240; n++)
+            {
+                yield return null;
+                bubble.Hide();
+                SaveFrame(dir, n);
+                if (grassAt < 0 && field.PlayerCell.y >= grassY) grassAt = n;
+                if (battleAt < 0 && field.IsInBattle) battleAt = n;
+                if (battleAt >= 0 && !released)
+                {
+                    ExecuteEvents.Execute(field.Stick.gameObject, data, ExecuteEvents.pointerUpHandler);
+                    released = true;
+                }
+                if (choosingAt < 0 && field.Battle.Engine != null && field.Battle.Engine.Phase == BattlePhase.ChoosingSkill) choosingAt = n;
+                if (choosingAt >= 0 && n >= choosingAt + 50) break; // 전투 화면 1.7초 (광고 장면 1.5초)
+            }
+            Time.captureDeltaTime = 0f;
+            if (!released) ExecuteEvents.Execute(field.Stick.gameObject, data, ExecuteEvents.pointerUpHandler);
+            marks.AppendLine($"encounter\tframes={n}\tgrass={grassAt}\tbattle={battleAt}\tchoosing={choosingAt}\tcell={field.PlayerCell}");
+            Assert.GreaterOrEqual(battleAt, 0, "풀숲에서 몬스터를 만나야 함");
+            Object.Destroy(field.gameObject);
+            yield return null;
+
+            File.WriteAllText(Path.Combine(MeadowOut, "marks.txt"), marks.ToString());
+            advCam.targetTexture = null;
+            Object.Destroy(advRt);
+            Object.Destroy(advTex);
+            Object.Destroy(advCam.gameObject);
+        }
+
         // ---- 보스 기믹 장면 (#259, 광고 시안 9 — 1.3): 실제 보스전을 실제 시간 그대로 (RealClips와 같은 방식)
         // 까먹대왕 정답 사라짐 · 헷갈너구리 보기 섞기 · 빈칸두꺼비 빈칸 · 말줄임덩굴 덩굴
         // Builds/ad/gimmick/{장면}/f0000.jpg + times.txt + marks.txt·sfx.txt → python Tools/ad_motion/pack_real.py Builds/ad/gimmick
