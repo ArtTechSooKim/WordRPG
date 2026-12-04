@@ -12,6 +12,23 @@ namespace WordRPG.UI
     // 몬스터 둘레의 금색 원이 점선 과녁까지 줄어드는 것이 제한 시간 — 30% 남으면 빨강 + 째깍.
     // 영단어(이미 본 단어만 — Preemptive.QuizBooks) + 엄지 쪽 2×2 선택지. 고르면 성공(번쩍임·베기·피해 숫자·도장)이나
     // 놓침(빨간 테두리·흔들림·도장)을 잠깐 보여 준 뒤 결과를 알린다 (-1 = 시간 초과)
+    // QTE 글자·소리 (#310): 기본 = 선제공격. 곡괭이질(깊은 동굴의 갈라진 틈)도 같은 화면을 씀
+    public class PreemptLook
+    {
+        public string Banner = "선제공격!";
+        public string BannerSub = "뜻을 맞히면 먼저 한 방!";
+        public string HitTitle = "선제공격 성공!";
+        public string HitSub = $"적 HP -{Preemptive.DamageRatio * 100f:0}%로 전투 시작";
+        public string MissTitle = "놓쳤다!";
+        public string MissSub = "그냥 전투 시작";
+        public string TimeoutSub = "시간 초과! 그냥 전투 시작";
+        public Sfx HitSound = Sfx.Preempt;
+        public Sfx MissSound = Sfx.Wrong;
+        public bool Slash = true; // 맞히면 베기 + 맞는 소리
+
+        public static readonly PreemptLook Default = new PreemptLook();
+    }
+
     public class PreemptView
     {
         private const float ResultSeconds = 0.9f;
@@ -28,7 +45,8 @@ namespace WordRPG.UI
         private Image vignette, lines, flash, slash;
         private UiRing closing, target;
         private TargetLock lockMark;
-        private Text word, stampTitle, stampSub, damage;
+        private Text word, stampTitle, stampSub, damage, bannerTitle, bannerSub;
+        private PreemptLook look = PreemptLook.Default;
         private readonly List<Button> choices = new List<Button>();
         private QuizQuestion question;
         private Action<int> answered;
@@ -95,6 +113,8 @@ namespace WordRPG.UI
             title.horizontalOverflow = HorizontalWrapMode.Overflow;
             var sub = UiKit.OneLine(UiKit.Label("Sub", row, "뜻을 맞히면 먼저 한 방!", 34, Palette.Gold, 0, 0, 1, 1, TextAnchor.MiddleCenter, FontStyle.Bold));
             sub.horizontalOverflow = HorizontalWrapMode.Overflow;
+            view.bannerTitle = title;
+            view.bannerSub = sub;
 
             // 영단어 (이미 본 단어)
             UiKit.OneLine(UiKit.Label("Ask", view.rootRect, "이 단어의 뜻은?", 32, Palette.TextDim, 0.04f, 0.45f, 0.96f, 0.474f));
@@ -135,8 +155,11 @@ namespace WordRPG.UI
         // focusPoint: 몬스터 위치(이 창의 좌표, 가운데 기준) — 없으면 화면 위쪽 가운데. tileSize: 한 칸의 화면 크기(원·괄호 크기 기준, 매 프레임).
         // strikeDamage: 맞히면 띄울 피해 숫자. vibrate: 틀리면 진동 (설정)
         public void Show(QuizQuestion quiz, float seconds, Action<int> onAnswered, Func<Vector2?> focusPoint = null,
-            Func<float> tileSize = null, int strikeDamage = 0, bool vibrate = false)
+            Func<float> tileSize = null, int strikeDamage = 0, bool vibrate = false, PreemptLook look = null)
         {
+            this.look = look ?? PreemptLook.Default;
+            bannerTitle.text = this.look.Banner;
+            bannerSub.text = this.look.BannerSub;
             question = quiz;
             answered = onAnswered;
             focus = focusPoint;
@@ -221,8 +244,8 @@ namespace WordRPG.UI
             if (!IsOpen || picked != int.MinValue) return;
             picked = index;
             bool correct = question.IsCorrect(index);
-            Sound.Play(correct ? Sfx.Preempt : Sfx.Wrong); // 맞히면 카칭! (#147 사용자)
-            if (correct) Sound.Play(Sfx.Hit, 0.6f);
+            Sound.Play(correct ? look.HitSound : look.MissSound); // 맞히면 카칭! (#147 사용자)
+            if (correct && look.Slash) Sound.Play(Sfx.Hit, 0.6f);
             else if (vibrate) Haptics.Vibrate();
             for (int i = 0; i < choices.Count; i++)
             {
@@ -240,12 +263,12 @@ namespace WordRPG.UI
             lockMark.SetActive(false);
             banner.gameObject.SetActive(false);
 
-            stampTitle.text = correct ? "선제공격 성공!" : "놓쳤다!";
+            stampTitle.text = correct ? look.HitTitle : look.MissTitle;
             stampTitle.color = correct ? Palette.Gold : Palette.Bad;
-            stampSub.text = correct ? $"적 HP -{Preemptive.DamageRatio * 100f:0}%로 전투 시작" : index < 0 ? "시간 초과! 그냥 전투 시작" : "그냥 전투 시작";
+            stampSub.text = correct ? look.HitSub : index < 0 ? look.TimeoutSub : look.MissSub;
             stampSub.color = correct ? Palette.Text : Palette.TextDim;
             stamp.gameObject.SetActive(true);
-            if (correct)
+            if (correct && look.Slash)
             {
                 slash.gameObject.SetActive(true);
                 damage.text = strikeDamage > 0 ? $"-{strikeDamage}" : "";
@@ -289,7 +312,7 @@ namespace WordRPG.UI
             stamp.localScale = Vector3.one * Mathf.Lerp(1.6f, 1f, k);
             stampGroup.alpha = k;
             bool correct = question.IsCorrect(picked);
-            if (correct)
+            if (correct && look.Slash)
             {
                 flash.color = new Color(1f, 1f, 1f, 0.6f * Mathf.Clamp01(1f - resultElapsed / 0.25f));
                 slash.rectTransform.localScale = new Vector3(Mathf.Clamp01(resultElapsed / 0.08f), 1f, 1f);
@@ -301,6 +324,7 @@ namespace WordRPG.UI
                 // 화면 흔들림 (0.35초 동안 줄어듦)
                 float shake = Mathf.Clamp01(1f - resultElapsed / 0.35f) * 18f;
                 rootRect.anchoredPosition = new Vector2(Mathf.Sin(resultElapsed * 90f), Mathf.Cos(resultElapsed * 77f)) * shake;
+                if (correct) flash.color = new Color(1f, 0.95f, 0.8f, 0.45f * Mathf.Clamp01(1f - resultElapsed / 0.2f)); // 곡괭이 '깡' — 불꽃 번쩍 (#310)
             }
             if (resultTimer <= 0f) Finish();
         }

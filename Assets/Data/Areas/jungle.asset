@@ -267,7 +267,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 16858a7abf1065c4da970cf16b4af118, type: 2}
   exits:
   - target: {fileID: 11400000, guid: 3eaceaca8882957449f036b992066ba9, type: 2}
-    targetDoorIndex: 0
+    targetDoorIndex: 1
     openedByBossOf: {fileID: 11400000}
   - target: {fileID: 11400000, guid: a3e19a296f3df11468a130c5e27e87f5, type: 2}
     targetDoorIndex: 0
@@ -291,4 +291,9 @@ MonoBehaviour:
   glowStoneRelic: {fileID: 0}
   requiresFullVersion: 1
   storyOrder: 4
+  asksReviewAfterBoss: 0
   dictionaryName: "\uC815\uAE00\uC758 \uC0AC\uC804"
+  goldRaccoonSpots: []
+  goldRaccoonGold: 
+  records: []
+  crackTool: {fileID: 0}

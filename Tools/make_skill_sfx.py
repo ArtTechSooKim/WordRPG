@@ -1,6 +1,6 @@
 """기술마다 다른 소리 만들기 (#164 사용자: "모든 스킬 이펙트에 사운드도 따로"). Ninja Adventure 팩(CC0) 소리를 겹쳐 만든다.
 
-    python Tools/make_skill_sfx.py [팩 경로]   (pip install imageio-ffmpeg)
+    python Tools/make_skill_sfx.py [팩 경로] [--only 이름,이름]   (pip install imageio-ffmpeg)
 
 표 한 줄 = 소리 이름(Sfx 열거형을 소문자로): 겹칠 소리들((팩 Sounds 아래 파일, 크기 dB, 늦게 ms)) + 고음을 더 자르기 Hz(0 = TONE만) + 최고 음량 dB.
 결과 = Assets/Resources/Audio/Sfx/skill*.wav (모노, 끝의 무음은 잘라냄). 숫자를 바꿔 다시 돌리면 됨.
@@ -87,6 +87,15 @@ SOUNDS = {
     # 빈칸두꺼비 혀 날름 힘 모으기 (#266 사용자: 유령 소리 같음 → #270 후보 F2): 물방울을 굵게 늦춘 '꾸르륵' 두 번 — 목이 울림. 힘 모으기 연출(0.9초) 안에 끝남
     "frogcharge": ([(ELEMENT, "Bubble", 0, 0, "asetrate=44100*0.6,aresample=44100,atrim=0:0.45,asetpts=PTS-STARTPTS,afade=t=out:st=0.33:d=0.12"),
                     (ELEMENT, "Bubble", -3, 260, "asetrate=44100*0.55,aresample=44100,atrim=0:0.5,asetpts=PTS-STARTPTS,afade=t=out:st=0.38:d=0.12")], 0, -9.0),
+    # 1.5 깊은 동굴 (#310 사용자): 곡괭이질 — 맞히면 '깡'(쇠가 바위를 때리고 울림), 틀리면 '틱'(가볍게 긁히고 부스러기가 조금)
+    "pickaxeclang": ([(HIT, "Impact4", 0, 0, "atrim=0:0.3,asetpts=PTS-STARTPTS"), (HIT, "Hit3", -4, 0),
+                      (BONUS, "Coin3", -16, 15, "asetrate=44100*0.7,aresample=44100,atrim=0:0.35,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.15")], 0, -5.0),
+    "pickaxetick": ([(HIT, "Hit9", -2, 0, "atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.08:d=0.04"),
+                     (ELEMENT, "Grass2", -10, 70, "atrim=0:0.25,asetpts=PTS-STARTPTS,afade=t=out:st=0.15:d=0.1,highpass=f=400")], 0, -10.0),
+    # 파묻두더지 (#310): 흙을 파헤치는 '사바박' — 풀 소리를 낮춰 흙처럼 + 둔탁한 '퍽'
+    "moledig": ([(ELEMENT, "Grass", 2, 0, "asetrate=44100*0.75,aresample=44100,atrim=0:0.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.1"),
+                 (ELEMENT, "Grass", -2, 140, "asetrate=44100*0.7,aresample=44100,atrim=0:0.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.1"),
+                 (HIT, "Impact2", -10, 60, "lowpass=f=1500")], 0, -7.0),
 }
 
 
@@ -127,9 +136,18 @@ def build(name, layers, cut, peak, sounds, tone=None, lift=True):
 
 
 if __name__ == "__main__":
-    pack = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_PACK
+    # --only 이름,이름 = 그 소리만 다시 만듦 (#310 — 나머지 파일은 그대로)
+    args = sys.argv[1:]
+    only = None
+    if "--only" in args:
+        at = args.index("--only")
+        only = set(args[at + 1].split(","))
+        del args[at:at + 2]
+    pack = args[0] if args else DEFAULT_PACK
     sounds = os.path.join(pack, "Audio", "Sounds")
     for name, entry in SOUNDS.items():
+        if only is not None and name not in only:
+            continue
         layers, cut, peak = entry[:3]
         options = entry[3] if len(entry) > 3 else {}  # {"tone": 높은음 깎기, "lift": False = 깎은 뒤 다시 올리지 않음}
         path = build(name, layers, cut, peak, sounds, options.get("tone"), options.get("lift", True))

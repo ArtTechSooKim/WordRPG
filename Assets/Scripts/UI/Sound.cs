@@ -28,7 +28,11 @@ namespace WordRPG.UI
         ShieldBreak, // 보호막이 깨질 때: '저저적' 금 가는 소리 + 얇은 유리 (#239 사용자 — make_skill_sfx.py)
         ShieldAbsorb, // 보호막이 막아 낼 때 (깨지지 않음) — 깨짐과 다른 소리 (#239 사용자 — make_skill_sfx.py)
         SneakPotion, // 살금살금 물약을 마실 때 '스스슥' (#245 사용자 — make_skill_sfx.py)
-        FrogCharge   // 빈칸두꺼비가 혀 날름 힘을 모을 때 '꾸르륵' (#270 사용자 F2 — 유령 웃음 대신, make_skill_sfx.py)
+        FrogCharge,  // 빈칸두꺼비가 혀 날름 힘을 모을 때 '꾸르륵' (#270 사용자 F2 — 유령 웃음 대신, make_skill_sfx.py)
+        // 1.5 깊은 동굴 (#310 — make_skill_sfx.py)
+        PickaxeClang, // 곡괭이질 — 맞히면 '깡' (틈이 조금 벌어짐)
+        PickaxeTick,  // 곡괭이질 — 틀리면 '틱' (부스러기만)
+        MoleDig       // 파묻두더지가 땅굴을 팔 때·흙뿌리기·구멍에서 두더지 동료
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.

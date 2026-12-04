@@ -96,11 +96,12 @@ namespace WordRPG.Game
                 case FieldTile.Haze:
                 case FieldTile.SecretHaze:
                 case FieldTile.BossHaze: return Signposts.IsHazeCleared(area, world, cell); // 숨은 안개 = 이정표 모두 · 보스 뒤 (#292)
+                case FieldTile.Crack: return PickCracks.IsOpen(area, world, cell); // 곡괭이질로 벌린 틈 (#310)
                 default: return false;
             }
         }
 
-        // 원래 막힌 칸이지만 이제 지나갈 수 있는 칸: 연 보스 방 문(#76) · 놓인 덩굴 다리(#80) · 걷힌 헷갈 안개(#279)
+        // 원래 막힌 칸이지만 이제 지나갈 수 있는 칸: 연 보스 방 문(#76) · 놓인 덩굴 다리(#80) · 걷힌 헷갈 안개(#279) · 벌린 틈(#310)
         // — 어느 칸이 그런지는 FieldTiles 표의 OpensWhenDone (#116)
         public static bool IsPassable(FieldArea area, GameSession session, Vector2Int cell) =>
             FieldTiles.Of(area.Map.Get(cell)).OpensWhenDone && IsDone(area, session, cell);

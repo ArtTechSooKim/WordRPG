@@ -462,12 +462,92 @@ namespace WordRPG.EditorTools
                 boss.FindPropertyRelative("rewardItem").objectReferenceValue = finishSentenceDoc;
             });
 
+            // --- 1.5 깊은 동굴 (#310, GDD 9-18): 말줄임덩굴 방 뒤 돌계단으로 내려감 (정식판). 단어는 숲·정글·동굴 300을 같이 (사용자) ·
+            //     열쇠 + 단어 150 (사용자: 다른 지역처럼) — 열쇠는 곡괭이질로 벌리는 갈라진 틈 안, 기술문서 곡괭이질은 무너진 갱도 상자 (사용자) ·
+            //     새 몬스터 해골·거미·박쥐 (사용자) · 보스 파묻두더지 (땅굴·눈부심·어둠·흙뿌리기·발톱 — 사용자, BossGimmick.Burrow).
+            //     숫자는 동굴 보스를 이긴 주인공(Lv23~) + 아라 기준 — BalanceSimulationTests(보스는 뒤로 갈수록 세게)
+            var deepCaveKey = Item("deep_cave_key", "깊은 동굴 열쇠", "갈라진 틈 속에서 반짝이던 낡은 쇠 열쇠. 파묻두더지가 사는 굴의 문을 연다.",
+                new Color(0.85f, 0.72f, 0.45f), ItemKind.Key);
+            var pickaxe = Skill("doc_pickaxe", "곡괭이질", "곡괭이를 힘껏 내리찍어 적 하나를 크게 공격한다. 필드에서는 갈라진 틈을 벌릴 수 있다.",
+                SkillKind.Damage, SkillTarget.SingleEnemy, 42, QuizDirection.MeaningToEnglish);
+            var pickaxeDoc = Item("skilldoc_pickaxe", "기술문서: 곡괭이질",
+                "읽으면 기술 '곡괭이질'을 배운다. 가지고만 있어도 갈라진 틈을 곡괭이질로 벌릴 수 있다. 배워도 사라지지 않는다.",
+                new Color(0.75f, 0.62f, 0.48f), ItemKind.SkillDocument, taughtSkill: pickaxe);
+
+            var boneRattle = Skill("skeleton_bone_rattle", "덜그럭 옛말", "옛말을 덜그럭덜그럭 늘어놓아 모두의 머리를 어지럽힌다.", SkillKind.Damage, SkillTarget.AllEnemies, 16, QuizDirection.EnglishToMeaning);
+            var boneThrow = Skill("skeleton_bone_throw", "뼈다귀 던지기", "제 뼈다귀를 쑥 빼서 힘껏 던진다.", SkillKind.Damage, SkillTarget.SingleEnemy, 26, QuizDirection.EnglishToMeaning);
+            var veilWeb = Skill("veil_spider_web", "가림 거미줄", "글자 위에 거미줄을 쳐서 모두의 눈앞을 가린다.", SkillKind.Damage, SkillTarget.AllEnemies, 16, QuizDirection.EnglishToMeaning);
+            var veilBite = Skill("veil_spider_bite", "가림 깨물기", "가려 둔 글자째 콱 깨문다.", SkillKind.Damage, SkillTarget.SingleEnemy, 25, QuizDirection.EnglishToMeaning);
+            var echoScreech = Skill("echo_bat_screech", "되풀이 초음파", "들은 말을 끝없이 되풀이하는 초음파를 쏜다.", SkillKind.Damage, SkillTarget.AllEnemies, 14, QuizDirection.EnglishToMeaning);
+            var echoBite = Skill("echo_bat_bite", "되풀이 깨물기", "물고, 또 물고, 또 문다.", SkillKind.Damage, SkillTarget.SingleEnemy, 22, QuizDirection.EnglishToMeaning);
+            // 파묻두더지 (#310 사용자): 할퀴기 = 기본(눈이 부실 때 아무나 때리는 기술 — BattleEngine.BasicAttack) · 땅굴 공격 = 땅굴을 파고 한 차례 숨었다가 튀어나와 때림 +
+            // 구멍에서 두더지 동료 · 흙뿌리기 = 화면에 흙 · 발톱 공격 = 힘을 모았다가 (뒤로 갈수록 세게 #147)
+            var moleScratch = Skill("mole_scratch", "할퀴기", "날카로운 앞발로 할퀸다.", SkillKind.Damage, SkillTarget.SingleEnemy, 110, QuizDirection.EnglishToMeaning);
+            var moleBurrow = Skill("mole_burrow_strike", "땅굴 공격", "땅굴을 파고 숨었다가 발밑에서 튀어나와 들이받는다. 숨어 있는 동안은 공격이 닿지 않는다.",
+                SkillKind.Damage, SkillTarget.SingleEnemy, 240, QuizDirection.EnglishToMeaning, chargeTurns: 1);
+            var moleDirt = Skill("mole_dirt_throw", "흙뿌리기", "파낸 흙을 사방에 뿌려 눈앞을 가린다.", SkillKind.Damage, SkillTarget.AllEnemies, 110, QuizDirection.EnglishToMeaning);
+            var moleClaw = Skill("mole_claw", "발톱 공격", "굴을 파던 커다란 발톱에 힘을 모았다가 힘껏 내리찍는다.", SkillKind.Damage, SkillTarget.SingleEnemy, 370, QuizDirection.EnglishToMeaning,
+                chargeTurns: 1); // 말줄임덩굴(310)보다 센 한 방 — BalanceSimulationTests.BossesGetHarderInStoryOrder
+            var minionScratch = Skill("mole_minion_scratch", "꼬마 할퀴기", "작은 앞발로 바지런히 할퀸다.", SkillKind.Damage, SkillTarget.SingleEnemy, 85, QuizDirection.EnglishToMeaning);
+
+            var oldwordSkeleton = Monster("oldword_skeleton", "옛말뼈다귀", "아무도 쓰지 않는 옛말만 덜그럭덜그럭 되뇌는 해골. 글자 화석 사이를 어슬렁거린다.", MonsterRole.Defender,
+                new Color(0.85f, 0.8f, 0.7f), new MonsterStats(38, 15, 14), new MonsterStats(7, 3, 3), new[] { boneRattle, boneThrow },
+                enemyExp: 20, enemyGold: 19, drops: new[] { new ItemDrop(glowMoss, 0.35f), new ItemDrop(hardCover, 0.3f) });
+            var veilSpider = Monster("veil_spider", "가림거미", "글자 위에 거미줄을 쳐서 가려 버리는 거미. 단과 단 사이 바위 턱에 매달려 있다.", MonsterRole.Attacker,
+                new Color(0.95f, 0.7f, 0.25f), new MonsterStats(33, 17, 10), new MonsterStats(6, 3, 2), new[] { veilWeb, veilBite },
+                enemyExp: 21, enemyGold: 20, drops: new[] { new ItemDrop(glowMoss, 0.4f), new ItemDrop(shinyInk, 0.25f) });
+            var echoBat = Monster("echo_bat", "되풀이박쥐", "들은 말을 끝없이 되풀이하는 박쥐. 메아리 회랑 천장에 떼 지어 산다.", MonsterRole.Attacker,
+                new Color(0.95f, 0.6f, 0.2f), new MonsterStats(26, 15, 8), new MonsterStats(5, 3, 2), new[] { echoScreech, echoBite },
+                enemyExp: 17, enemyGold: 16, drops: new[] { new ItemDrop(glowMoss, 0.3f), new ItemDrop(sparkleDust, 0.25f) });
+            var burrowMole = Monster("boss_burrow_mole", "파묻두더지", "말을 땅속에 파묻는 거대한 두더지. 첫 기록을 모래로 파묻어 빛의 틈을 막았다.", MonsterRole.Attacker,
+                new Color(0.7f, 0.35f, 0.3f), new MonsterStats(130, 34, 14), new MonsterStats(18, 5, 1), new[] { moleScratch, moleBurrow, moleDirt, moleClaw },
+                enemyExp: 100, enemyGold: 140,
+                drops: new[] { new ItemDrop(glowMoss, 1f, 3), new ItemDrop(hardCover, 1f, 2), new ItemDrop(shinyInk, 1f, 2), new ItemDrop(sparkleDust, 1f, 2) });
+            // 땅굴 구멍에서 나오는 두더지 동료 (#310 사용자 — 보스 양옆 칸까지): 덩굴처럼 약하지만 한 대가 아픔, 경험치·골드 없음
+            Monster("mole_minion", "꼬마두더지", "파묻두더지가 판 구멍에서 쏙 나온 작은 두더지. 약하지만 앞발이 맵다.", MonsterRole.Attacker,
+                new Color(0.75f, 0.5f, 0.4f), new MonsterStats(50, 110, 1), new MonsterStats(0, 0, 0), new[] { minionScratch }, enemyExp: 0, enemyGold: 0);
+            var deepCaveEncounters = Encounters("deep_cave_field", 1, 2,
+                new EncounterTable.Entry(echoBat, 20, 22, 10),
+                new EncounterTable.Entry(oldwordSkeleton, 21, 23, 8),
+                new EncounterTable.Entry(veilSpider, 21, 23, 8));
+            var deepPoolEncounters = Encounters("deep_cave_water", 1, 2,
+                new EncounterTable.Entry(inkNewt, 21, 23, 10));
+
+            const string deepCavePath = "Assets/Data/Areas/deep_cave.asset";
+            // 보물상자 6개 (맵의 C를 위→아래, 왼→오른 순)
+            Area("deep_cave", "깊은 동굴", DeepCaveMap, deepCaveEncounters,
+                AssetDatabase.LoadAssetAtPath<WordDatabase>(AdvancedWords),
+                new ChestContent(null, 0, 300),           // 뿌리 굴 (첫째 단 동쪽)
+                new ChestContent(largePotion, 2),         // 메아리 회랑 서쪽
+                new ChestContent(pickaxeDoc, 1),          // 무너진 갱도 — 기술문서: 곡괭이질 (사용자)
+                new ChestContent(glowMoss, 3),            // 글자 화석 굴
+                new ChestContent(sparkleDust, 3, 100),    // 수정 웅덩이 방
+                new ChestContent(shinyInk, 3, 200));      // 첫 기록의 방
+            SetFullVersionArea(deepCavePath);
+            SetDictionary(deepCavePath, "깊은 동굴의 사전");
+            SetBossGate(deepCavePath, deepCaveKey, 150);
+            SetDeepCave(deepCavePath, pickaxeDoc,
+                // 첫 기록 4줄 (#310 사용자: 시놉시스에 쓴 대로) — 맵의 R 순서: 메아리 회랑 · 글자 화석 굴 · 첫 기록의 방(큰 기록) · 빛의 틈(모래에 깎임)
+                "우리는 처음 생긴 말을 돌에 새긴다. 잊지 않으려고.",
+                "말은 바람을 타고 모래 너머까지 퍼져 나갔다.",
+                "언젠가 모든 말이 모래가 되는 날,\n첫 기록을 기억하는 이가 길을 열리라.",
+                "모래 너머 · · · 신전에 · · · 맡긴…");
+            ConfigureAreaIfNew(deepCavePath, so =>
+            {
+                Prop(so, "theme").enumValueIndex = (int)FieldTheme.Cave;
+                Prop(so, "encounterStyle").enumValueIndex = (int)EncounterStyle.Roaming;
+                Prop(so, "waterEncounters").objectReferenceValue = deepPoolEncounters; // 먹물 웅덩이에 숨는 먹물도롱뇽 (#113)
+                var boss = Prop(so, "boss");
+                boss.FindPropertyRelative("species").objectReferenceValue = burrowMole;
+                boss.FindPropertyRelative("level").intValue = 24;
+            });
+
             // --- 도망 등급 (#84 사용자 결정): 약함 = 항상 도망 / 보통 = 1/4 확률로 단어 문제 / 강함 = 늘 단어 문제 (틀리면 차례를 놓침).
             //     초원의 잉크 슬라임·낙서 박쥐·동굴의 깜빡유령은 약함, 숲·정글·동굴의 보통 몬스터는 보통,
             //     던전의 까먹깨비·정글의 받침갓파(방어형)·동굴의 엉킴거미와 보스는 강함
-            SetFleeTier(FleeTier.Weak, inkSlime, scribbleBat, blinkGhost);
-            SetFleeTier(FleeTier.Normal, spellMushroom, squiggleSnake, questionOwl, tailLizard, mimicOctopus, chewLarva, inkNewt);
-            SetFleeTier(FleeTier.Strong, forgetGoblin, batchimKappa, forgetKing, muddleRaccoon, blankFrog, tangleSpider, ellipsisVine);
+            SetFleeTier(FleeTier.Weak, inkSlime, scribbleBat, blinkGhost, echoBat);
+            SetFleeTier(FleeTier.Normal, spellMushroom, squiggleSnake, questionOwl, tailLizard, mimicOctopus, chewLarva, inkNewt, veilSpider);
+            SetFleeTier(FleeTier.Strong, forgetGoblin, batchimKappa, forgetKing, muddleRaccoon, blankFrog, tangleSpider, ellipsisVine, oldwordSkeleton, burrowMole);
 
             // --- 출입구 연결 (맵의 D를 위→아래, 왼→오른 순): 초원 0 = 서고, 초원 1 = 숲(서고 보스를 물리치면 열림).
             //     숲 0 = 정글(숲 보스를 물리치면 열림, #80 — 보스 공터 위쪽), 숲 1 = 초원.
@@ -479,6 +559,7 @@ namespace WordRPG.EditorTools
             UpgradeMapIf(meadowPath, MeadowMap, "NS"); // 상점 가판대 3×2 (#210)
             UpgradeMapIf(junglePath, JungleMap, "NnS");
             UpgradeMapIf(cavePath, CaveMap, "nS");
+            UpgradeMapIf(cavePath, CaveMap, "D="); // 1.5 (#310): 말줄임덩굴 방 뒤 돌계단 + 깊은 동굴 출입구
             InsertChestIf(libraryPath, 5, 1, diaryJournal); // 상자는 맵의 위→아래 순서라 그 자리에 끼움. 있던 상자 내용물은 그대로
             InsertChestIf(forestPath, 6, 5, survivalJournal);
             UpgradeForestMaze(forestPath, ForestMap, forestMaze); // 1.4 숲 넓히기 (#279) — 예전 36칸 에셋을 72칸으로
@@ -491,13 +572,17 @@ namespace WordRPG.EditorTools
             SetFullVersionArea(secretPath); // 숲 안이라 정식판
             SetSecretForest(secretPath);
             BuildNpcs(meadowPath, libraryPath, forestPath, junglePath, cavePath);
+            // 깊은 동굴의 늙은 광부 (#310 — 시놉시스 대사): 계단 바로 아래 뿌리 쉼터. 동굴의 광부와는 다른 사람 (같은 사람이 두 곳에 있지 않게)
+            SetNpcs(deepCavePath, Npc("npc_old_miner", "늙은 광부", 0,
+                new NpcStage("이 계단… 사람이 깎은 거야.\n아주아주 옛날에.", NpcMotionKind.Pace, null, 0, 0.6f)));
             // 샘 이동 창의 지역 순서 (#216)
             SetStoryOrder(meadowPath, 1);
             SetStoryOrder(libraryPath, 2);
             SetStoryOrder(forestPath, 3);
             SetStoryOrder(junglePath, 4);
             SetStoryOrder(cavePath, 5);
-            SetStoryOrder(secretPath, 6); // 샘 이동 창에선 맨 뒤 (#292 — 숨은 곳)
+            SetStoryOrder(deepCavePath, 6); // 1.5 (#310)
+            SetStoryOrder(secretPath, 7); // 샘 이동 창에선 맨 뒤 (#292 — 숨은 곳)
             SetAsksReview(cavePath); // 동굴 보스를 이긴 뒤 후기 부탁 (#252)
             // 보스 대사 (#207, 스토리 문서 5장)
             SetBossLines(libraryPath, "잊어버리면… 아플 일도 없어!", "기억을 돌려줘! 아픈 기억도 우리 것이야.",
@@ -508,6 +593,9 @@ namespace WordRPG.EditorTools
                 "정글에 메아리가 돌아왔다.");
             SetBossLines(cavePath, "끝을 말하지 마… 끝나면 다시 아파질 테니까…", "끝맺는다고 모든 것이 사라지는 건 아니야.",
                 "마지막 문장이 완성됐다.\n'사막 아래의 첫 기록'이라는 말이 적혀 있다.");
+            // 파묻두더지 (#310 — 시놉시스 대사, 승리 뒤 글은 Claude 초안)
+            SetBossLines(deepCavePath, "묻어 두면… 아무도 다시 꺼내지 않잖아.", "묻어 둔 말도, 언젠가는 꺼내 줘야 해.",
+                "파묻혀 있던 첫 기록이 드러났다.\n빛의 틈에서 모래 냄새가 나는 바람이 불어온다.");
             // 보스 기믹 (#236 사용자 ㉑): 까먹대왕 = 보스전 문제마다 크리티컬 시간이 지나면 정답을 까먹음
             SetGimmick("boss_forget_king", BossGimmick.Forget, "까먹대왕 앞에선 빨리 답하자! 크리티컬 시간이 지나면 정답을 까먹어");
             // 빈칸두꺼비 (#237 사용자 ㉝): 빈칸 울음 = 보호막을 깨고 다음 차례 문제 단어 글자의 25%를 빈칸으로
@@ -515,6 +603,12 @@ namespace WordRPG.EditorTools
             // 말줄임덩굴 (#246 사용자): 매 차례 덩굴이 없으면 양옆에 덩굴
             SetGimmick("boss_ellipsis_vine", BossGimmick.Overgrow, "덩굴은 쓰러뜨려도 다시 자라! 광역 공격으로 한 번에 쓸어 버리자");
             SetMinion("boss_ellipsis_vine", "vine_minion", 5);
+            // 파묻두더지 (#310 사용자): 땅굴(한 차례 숨음 → 땅굴 공격 → 구멍에서 두더지 동료, 양옆 칸까지) · 반딧돌을 다 밝혔으면 눈부심 / 아니면 어둠 · 흙뿌리기.
+            // 조언 = 반딧돌을 다 켜지 않고 졌을 때 (다 켜고 졌으면 BattleScreen이 땅굴·동료 조언으로)
+            SetGimmick("boss_burrow_mole", BossGimmick.Burrow, "반딧돌을 다 켠다면 어두운 동굴에서 적을 식별할 수 있을 것 같다");
+            SetMinion("boss_burrow_mole", "mole_minion", 5);
+            SetSkillBool("mole_burrow_strike", "burrows", true);
+            SetSkillBool("mole_dirt_throw", "throwsDirt", true);
             // #294 사용자: 덩굴이 유의미한 피해를 주게 (평타 60) — 공격력 6·위력 30으로는 한 대에 3쯤이었음.
             // 공격력 120 · 위력 90 = 동굴 보스 앞 주인공(Lv23~27, 방어 57~66)에게 한 대 약 60
             SetSkillPower("vine_minion_tap", 90);
@@ -531,6 +625,7 @@ namespace WordRPG.EditorTools
             SetBossFieldSize(forestPath, 5, 5);
             SetBossFieldSize(junglePath, 6, 6);
             SetBossFieldSize(cavePath, 5, 6);
+            SetBossFieldSize(deepCavePath, 5, 5);
             // 성유물 설명에 이야기 단서 (#207, 스토리 문서 7장). 설명을 사람이 고쳤으면 건드리지 않음
             SetRelicDescriptionIf("relic_quill", "펜촉이가 남긴 깃펜. 잉크를 뿌려 적을 한꺼번에 공격한다.",
                 "펜촉이가 남긴 깃펜. 손에 쥐면 잊고 있던 문장의 첫 글자가 떠오른다.");
@@ -544,8 +639,11 @@ namespace WordRPG.EditorTools
             SetExitsIfMismatch(libraryPath, (meadowPath, 0, null));
             SetExitsIfMismatch(forestPath, (junglePath, 1, forestPath), (meadowPath, 1, null), (secretPath, 0, null)); // 숲 2 = 비밀의 숲 (#292)
             SetExitsIfMismatch(secretPath, (forestPath, 2, null));
-            SetExitsIfMismatch(junglePath, (cavePath, 0, junglePath), (forestPath, 0, null)); // 동굴은 빈칸두꺼비 뒤 (#233 사용자: 열쇠보다 동굴을 먼저 가게 됨)
-            SetExitsIfMismatch(cavePath, (junglePath, 0, null));
+            SetExitsIfMismatch(junglePath, (cavePath, 1, junglePath), (forestPath, 0, null)); // 동굴은 빈칸두꺼비 뒤 (#233 사용자: 열쇠보다 동굴을 먼저 가게 됨)
+            // 1.5 (#310): 동굴 맨 위에 깊은 동굴 출입구가 생겨 동굴 0 = 깊은 동굴(말줄임덩굴을 물리치면 열림) · 1 = 정글 → 정글의 동굴 출입구는 0번 → 1번
+            SetExitsIfMismatch(cavePath, (deepCavePath, 0, cavePath), (junglePath, 0, null));
+            SetExitDoorIf(junglePath, 0, 0, 1);
+            SetExitsIfMismatch(deepCavePath, (cavePath, 0, null));
             BuildCourses();
             BuildGiftEvents();
             BuildUpdateMails();
@@ -914,10 +1012,11 @@ namespace WordRPG.EditorTools
         // . 다져진 길  : 바위 바닥  , 빛이끼 덤불(보이는 몬스터 서식지)  # 바위벽  ~ 먹물 웅덩이·개울(먹물도롱뇽이 숨음)  I 글자 반딧돌
         // Y 레버  H 덩굴 다리  Q 꾸밈  G 보스 방 문  K 열쇠  D 출입구(정글 섬으로)
         // 아래 출입구 → 반딧불 쉼터(F·S·E·L) → 대동굴 → 서쪽 고리(버섯 굴·먹물 호수·개울가 굴 레버) · 동쪽 고리(거미 굴·수정 굴 열쇠) → 맨 위 보스 방
+        // 1.5 (#310): 보스 방 뒤 맨 위 = 돌계단 '=' + 출입구 D(깊은 동굴로, 말줄임덩굴을 물리치면 열림) — 출입구 번호가 0 = 깊은 동굴 · 1 = 정글로 바뀜
         public const string CaveMap =
-                "##################################################\n" +
-                "##################################################\n" +
-                "##################################################\n" +
+                "#########################D########################\n" +
+                "########################===#######################\n" +
+                "########################===#######################\n" +
                 "########################:::#######################\n" +
                 "####################:::::::::#####################\n" +
                 "###################:::::::::::::##################\n" +
@@ -977,6 +1076,88 @@ namespace WordRPG.EditorTools
                 "########################...##############::::::###\n" +
                 "########################...#######################\n" +
                 "#########################D########################\n";
+
+        // 1.5 깊은 동굴 (#310, GDD 9-18) 48×76 — 원본은 python Tools/deep_cave_map.py (Builds/maps/DeepCaveMap.txt를 여기로 옮김).
+        // 동굴 글자 그대로 + '=' 돌계단 · 'R' 첫 기록(벽 글) · '%' 갈라진 틈(곡괭이질 — 열쇠 방 들머리) · '*' 빛의 틈(1.5엔 막힘 — 2.0에 사막으로)
+        // 맨 위 출입구(동굴 보스 방 뒤 계단) → 뿌리 쉼터(P·F·N·L) → 메아리 회랑 → 무너진 갱도(기술문서 곡괭이질) → 글자 화석 굴(숨은 틈 = 열쇠) →
+        // 수정 웅덩이 방 → 첫 기록의 방 → 보스 방(파묻두더지) → 빛의 틈. 단과 단은 계단으로만 이어짐 (지그재그로 한 층씩 내려감)
+        public const string DeepCaveMap =
+                "########D#######################################\n" +
+                "#######===######################################\n" +
+                "#######===######################################\n" +
+                "#######===####################,:################\n" +
+                "#######:.:################:::,,:,,:#############\n" +
+                "#######:..:::::###########:::,,C,:::############\n" +
+                "######:::.:::N::##########::,,,,,:::##::########\n" +
+                "#####:F::..::::::::::,::,::Q:,,:::###::,I,:#####\n" +
+                "####:::::...::::::......,:,::,::::::#:::,,,:####\n" +
+                "####:::::P..........::.....::::,,..::::::,,,:###\n" +
+                "###::L::::::::...::::::::..............:::,,::##\n" +
+                "###::::::::::::::########:,::::,,,:::...::,:::##\n" +
+                "########:::::::#####################:::..,,,:###\n" +
+                "####################################:::..::#####\n" +
+                "#######################################===######\n" +
+                "#######################################===######\n" +
+                "#######################################===######\n" +
+                "#######################################===######\n" +
+                "#######################################===######\n" +
+                "#######################################===######\n" +
+                "#######################################..:::####\n" +
+                "######################################:..::::###\n" +
+                "#######::,:,##########R:::::::######::...:::::##\n" +
+                "#####:::,I,,,,####:............##::.....::::Q:##\n" +
+                "####::::,,,:::::.....................:::::::::##\n" +
+                "####:::,,,,.......,,:::::::::::::::::::::::::###\n" +
+                "#####:::.......,,,,:,::~~~:::::::::#############\n" +
+                "######:..:::::::::,::~~~~~~~:Q::################\n" +
+                "######..C::::###:::Q:~~~~~~~,:::################\n" +
+                "#######.::::#####::::::~~~:,,,,:################\n" +
+                "######===############::::::,,,:::###############\n" +
+                "######===##############:::#::,:C::##############\n" +
+                "######===##################:::::::##############\n" +
+                "######===#######################################\n" +
+                "######===#######################################\n" +
+                "######===#######################################\n" +
+                "######===#######################################\n" +
+                "####::..:::###############################::::##\n" +
+                "####:::.:::#######R:::,###################::K:##\n" +
+                "###::::..::::#:::::::,,,I:###############:::::##\n" +
+                "###::::......::::.....:,,,,:############%%::::##\n" +
+                "####:::::::..............,,:,#######::::::######\n" +
+                "#######::##:::::,::::::......,:::##::::::,::####\n" +
+                "##############:::,,::::::,:.....::::::::,,,::###\n" +
+                "###############::C,,::::::::::.........,,,:,:###\n" +
+                "###############::,,,:::::####::::::....::~,::###\n" +
+                "#################:,,::::##########,:,:.~~~::C###\n" +
+                "###################################,::~~:I~::###\n" +
+                "####################################::===:######\n" +
+                "######################################===#######\n" +
+                "######################################===#######\n" +
+                "######################################===#######\n" +
+                "######################################===#######\n" +
+                "########################R#############===#######\n" +
+                "#######:::::#######:::::::::#########:..::::####\n" +
+                "####:::::::::####:::::::::,,,###::::::.::::::###\n" +
+                "###::::::::::####::::::::,,,,::::::....::::::###\n" +
+                "###:::::::::::G:.....:::::,..........:I::::::###\n" +
+                "###::::B::::::G:.................:::#:::::::####\n" +
+                "###:::::::::::G:::::::::::::,,,,,#####::########\n" +
+                "####:::::::::#:::::::::::::::,,,,###############\n" +
+                "#####:::::::##::::::::::::::C:,:################\n" +
+                "#######:::::####:::::I:::::::###################\n" +
+                "#######:Q::############:::######################\n" +
+                "#######:::::R###################################\n" +
+                "########::::::##################################\n" +
+                "#########:::::::################################\n" +
+                "##########:::::::::#############################\n" +
+                "############::::::::::##########################\n" +
+                "###############:::::::::########################\n" +
+                "##################::::::::######################\n" +
+                "#####################:::Q::#####################\n" +
+                "#######################:::::####################\n" +
+                "#########################:::####################\n" +
+                "#########################:::####################\n" +
+                "##########################*#####################\n";
 
         // 새로 만든 지역에만 추가 설정 (보스가 아직 없을 때 = 처음 만들 때). 인스펙터에서 바꾼 값은 유지
         // 정식판을 사야 들어가는 지역 표시 (이미 켜져 있으면 그대로)
@@ -1071,6 +1252,8 @@ namespace WordRPG.EditorTools
                 new CourseExamArea("forest", 5, 6, 7),    // 비뇨기 · 여성생식기 · 남성생식기
                 new CourseExamArea("jungle", 8, 9, 10),   // 신경계 · 근골격계 · 피부 (석판도)
                 new CourseExamArea("cave", 11, 12, 13),   // 감각 · 내분비계 · 정신 의학 (반딧돌도)
+                // 1.5 깊은 동굴 (#310): 장이 더 없음 → 단어장을 같이 쓰는 숲~동굴 장(5~13)을 복습 — 이미 맞힌 문제는 골드를 또 주지 않음 (solvedExams)
+                new CourseExamArea("deep_cave", 5, 6, 7, 8, 9, 10, 11, 12, 13),
             });
             medical.ConfigureAnswerTime(5f); // #289 사용자: 의학 용어는 어려워서 단어 문제 시간 +5초 (전투 10 → 15 · 선제공격 6 → 11)
             EditorUtility.SetDirty(medical);
@@ -1414,6 +1597,31 @@ namespace WordRPG.EditorTools
             var so = new SerializedObject(skill);
             Prop(so, "shattersShields").boolValue = shattersShields;
             Prop(so, "shieldBonusDamage").intValue = shieldBonusDamage;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetSkillBool(string skillId, string field, bool value)
+        {
+            var skill = AssetDatabase.LoadAssetAtPath<SkillData>($"{Root}/Skills/{skillId}.asset");
+            if (skill == null) return;
+            var so = new SerializedObject(skill);
+            Prop(so, field).boolValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 깊은 동굴 (#310): 갈라진 틈을 벌리는 도구(기술문서 곡괭이질) · 첫 기록 글 — 비어 있을 때만 (사용자가 고친 글은 유지)
+        private static void SetDeepCave(string areaPath, ItemData crackTool, params string[] records)
+        {
+            var area = AssetDatabase.LoadAssetAtPath<FieldArea>(areaPath);
+            if (area == null) return;
+            var so = new SerializedObject(area);
+            if (area.CrackTool == null) Prop(so, "crackTool").objectReferenceValue = crackTool;
+            if (area.Records.Count == 0)
+            {
+                var list = Prop(so, "records");
+                list.arraySize = records.Length;
+                for (int i = 0; i < records.Length; i++) list.GetArrayElementAtIndex(i).stringValue = records[i];
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -1775,6 +1983,13 @@ namespace WordRPG.EditorTools
             ["kappa_plate_splash"] = SkillFx.Water, ["frog_blank_croak"] = SkillFx.Sound,
             ["boss_memory_drain"] = SkillFx.Drain, ["frog_gulp"] = SkillFx.Drain, ["vine_swallow_sentence"] = SkillFx.Drain,
             ["raccoon_acorn_snack"] = SkillFx.HealLeaf,
+            // 1.5 깊은 동굴 (#310)
+            ["doc_pickaxe"] = SkillFx.Heavy,
+            ["skeleton_bone_throw"] = SkillFx.Rock, ["skeleton_bone_rattle"] = SkillFx.Sound,
+            ["veil_spider_web"] = SkillFx.Spore, ["veil_spider_bite"] = SkillFx.Claw,
+            ["echo_bat_screech"] = SkillFx.Sound, ["echo_bat_bite"] = SkillFx.Claw,
+            ["mole_scratch"] = SkillFx.Claw, ["mole_minion_scratch"] = SkillFx.Claw, ["mole_claw"] = SkillFx.Heavy,
+            ["mole_burrow_strike"] = SkillFx.Rock, ["mole_dirt_throw"] = SkillFx.Rock,
         };
 
         private static SkillData Skill(string id, string name, string description, SkillKind kind, SkillTarget target,

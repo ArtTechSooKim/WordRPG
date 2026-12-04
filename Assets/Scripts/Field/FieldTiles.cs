@@ -100,6 +100,10 @@ namespace WordRPG.Field
             new TileDefinition(FieldTile.LoopHaze,  "W",    None,                          null,          Forest), // 가짜 길 — 늘 막힘
             new TileDefinition(FieldTile.SecretHaze, "V",   Done | Opens,                  null,          Forest), // #292 이정표를 모두 바로잡으면 걷힘 (그 전엔 가짜 길과 똑같음)
             new TileDefinition(FieldTile.BossHaze,  "Z",    Done | Opens,                  null,          Forest), // #292 보스를 이긴 뒤 가까이 가면 걷힘 (비밀의 숲)
+            new TileDefinition(FieldTile.Stairs,    "=",    Walk,                          null,          Cave),   // #310 깊은 동굴 돌계단 — 보이는 몬스터는 안 들어옴
+            new TileDefinition(FieldTile.Record,    "R",    Use | Tag,                     "첫 기록",     Cave),   // 벽에 새긴 옛 글자
+            new TileDefinition(FieldTile.Crack,     "%",    Use | Tag | Done | Opens,      "갈라진 틈",   Cave),   // 곡괭이질 세 번이면 벌어짐
+            new TileDefinition(FieldTile.LightCrack, "*",   Use | Tag,                     "빛의 틈",     Cave),   // 1.5엔 모래에 막혀 빛만
         };
 
         private static readonly TileDefinition[] ByTile = BuildByTile();

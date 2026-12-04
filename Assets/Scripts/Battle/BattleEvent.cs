@@ -27,6 +27,13 @@ namespace WordRPG.Battle
         Charging,     // Actor, Skill — 힘을 모으는 기술(SkillData.ChargeTurns)이라 이번 차례는 힘만 모음, 다음 차례에 발동 (#120)
         ShieldShattered, // Actor, Target, Skill, Amount(깨진 보호막) — 보호막을 깨는 기술(#237 빈칸 울음)이 맞기 전에
         ShieldTicked, // Target, Amount(남은 보호막), Turns(남은 턴), Absorbed(이번에 사라진 보호막) — 상대 차례가 끝나 보호막이 한 턴 줄어듦 (#294)
+        // 파묻두더지 (#310 사용자)
+        Burrowed,     // Actor, Skill — 땅굴을 팠다: 다음 차례까지 땅속(맞지 않음), 그 뒤 Skill로 땅굴 공격 + 구멍에서 동료(MinionsGrown)
+        Dazzled,      // Actor — 반딧돌이 모두 밝아 눈이 부시다: 이어지는 공격이 아무나(자기 편·자기 자신 포함) 맞음
+        Adapted,      // Actor — 밝기에 적응했다 (눈부심이 끝남)
+        Groping,      // Actor, Target — 어두워서 잘 안 보인다: 고른 대상 대신 Target을 때림 (자기 편·자기 자신일 수도)
+        DirtThrown,   // Actor — 흙뿌리기: 화면에 흙이 튐 (다음 문제를 얼룩덜룩 가림 — UI)
+        Missed,       // Actor, Skill — 때릴 수 있는 적이 없음 (모두 땅속)
     }
 
     // 전투 로직이 만들어내는 사건 기록. UI는 이 목록을 순서대로 연출만 한다
@@ -102,6 +109,21 @@ namespace WordRPG.Battle
         public static BattleEvent ShieldShattered(BattleUnit actor, BattleUnit target, SkillData skill, int amount) =>
             new BattleEvent(BattleEventType.ShieldShattered) { Actor = actor, Target = target, Skill = skill, Amount = amount };
 
+
+        public static BattleEvent Burrowed(BattleUnit actor, SkillData skill) =>
+            new BattleEvent(BattleEventType.Burrowed) { Actor = actor, Skill = skill };
+
+        public static BattleEvent Dazzled(BattleUnit actor) => new BattleEvent(BattleEventType.Dazzled) { Actor = actor };
+
+        public static BattleEvent Adapted(BattleUnit actor) => new BattleEvent(BattleEventType.Adapted) { Actor = actor };
+
+        public static BattleEvent Groping(BattleUnit actor, BattleUnit target) =>
+            new BattleEvent(BattleEventType.Groping) { Actor = actor, Target = target };
+
+        public static BattleEvent DirtThrown(BattleUnit actor) => new BattleEvent(BattleEventType.DirtThrown) { Actor = actor };
+
+        public static BattleEvent Missed(BattleUnit actor, SkillData skill) =>
+            new BattleEvent(BattleEventType.Missed) { Actor = actor, Skill = skill };
 
         public static BattleEvent Victory() => new BattleEvent(BattleEventType.Victory);
 

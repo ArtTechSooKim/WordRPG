@@ -1,0 +1,168 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using WordRPG.Battle;
+using WordRPG.Field;
+using WordRPG.Game;
+using WordRPG.Words;
+
+namespace WordRPG.UI
+{
+    // 필드 > 1.5 깊은 동굴 (#310 사용자, GDD 9-18): 첫 기록 'R'(벽 글 읽기) · 갈라진 틈 '%'(곡괭이질 — 선제공격처럼 단어 문제, 세 번 '깡'이면 벌어짐) ·
+    // 빛의 틈 '*'(1.5엔 모래에 막혀 빛만 — 2.0에 사막 출입구). 규칙은 PickCracks·PickaxeDig·FieldArea.RecordLine, 빛은 CaveLight.CrackLights
+    public partial class FieldScreen
+    {
+        private ConfirmDialog crackDialog;          // '곡괭이질을 해 볼까?'
+        private PickaxeDig dig;                     // 지금 하는 곡괭이질 (null = 안 함)
+        private Vector2Int digCell;
+        private TrainingQuizProvider digQuiz;
+        private readonly HashSet<string> cracksLookedAt = new HashSet<string>(); // 이번에 켠 뒤 '반짝이는 게…'를 본 틈 (두 번째부터는 짧게)
+
+        public bool IsDigging => dig != null;          // 테스트용
+        public int DigHits => dig != null ? dig.Hits : 0;
+        public int CracksOpened { get; private set; }
+        public string LastRecordRead { get; private set; }
+
+        // 첫 기록 [확인]: 주인공이 벽의 옛 글자를 읽음 (글 = FieldArea records — 사용자 글)
+        private void ReadRecord(Vector2Int cell)
+        {
+            string line = area.RecordLine(cell);
+            LastRecordRead = line;
+            if (string.IsNullOrEmpty(line))
+            {
+                bubble.Say("벽에 옛 글자가 빼곡히 새겨져 있다…\n너무 닳아서 읽을 수 없다", 3.5f);
+                return;
+            }
+            // 빛의 틈 쪽 기록은 모래에 깎임 (글에 '· · ·' — 시놉시스 4장)
+            string intro = line.Contains("· · ·") ? "옛 글자가 모래에 깎여 군데군데 지워져 있다…" : "벽에 옛 글자가 새겨져 있다…";
+            bubble.Say($"{intro}\n'{line}'", 5.5f);
+            bubbleKeepUntil = Time.unscaledTime + 1.5f;
+        }
+
+        // 빛의 틈 [확인]: 1.5엔 모래에 막혀 지나갈 수 없음 (2.0에서 사막으로)
+        private void TouchLightCrack()
+        {
+            bubble.Say("모래에 꽉 막혀 지나갈 수 없다.\n바람에서 모래 냄새가 나… 이 너머엔 뭐가 있을까?", 5f);
+            bubbleKeepUntil = Time.unscaledTime + 1.5f;
+        }
+
+        // 갈라진 틈 [확인] (#310 사용자): 반짝이는 게 보임 → 곡괭이가 있으면 '해 볼까?' / 없으면 '무너진 갱도에 있을 것 같은데?'
+        private void TouchCrack(Vector2Int cell)
+        {
+            if (PickCracks.IsOpen(area, session.World, cell) || transitioning) return;
+            if (moving) SnapPlayer();
+            StartCoroutine(CrackLines(cell));
+        }
+
+        private IEnumerator CrackLines(Vector2Int cell)
+        {
+            transitioning = true; // 말을 넘기는 [확인]이 옆 물건을 누르지 않게 (#251)
+            string id = area.CrackId(cell);
+            if (cracksLookedAt.Add(id))
+            {
+                bubble.Say("틈 사이에 반짝이는 게 있는 것 같다", 2.6f);
+                yield return WaitLine(2.6f);
+                bubble.Say("곡괭이질로 틈을 벌릴 수 있을 것 같다", 2.6f);
+                yield return WaitLine(2.6f);
+            }
+            if (!PickCracks.HasTool(area, session))
+            {
+                bubble.Say("곡괭이가 필요하겠어…", 2.4f);
+                yield return WaitLine(2.4f);
+                bubble.Say("무너진 갱도에 있을 것 같은데?", 3f);
+                yield return WaitLine(3f);
+                bubble.Hide();
+                transitioning = false;
+                interactCooldown = 0.5f;
+                yield break;
+            }
+            bubble.Hide();
+            transitioning = false;
+            crackDialog.Show("곡괭이질을 해 볼까?", $"단어의 뜻을 맞힐 때마다 '깡!' — {PickCracks.HitsNeeded}번 맞히면 틈이 벌어진다.\n틀려도 괜찮아요.",
+                "해 보기", false, () => StartDig(cell), "skill_attack", "나중에");
+        }
+
+        private void StartDig(Vector2Int cell)
+        {
+            var books = Preemptive.QuizBooks(area.Words != null ? area.Words.Words : null,
+                TrainingBooks().ConvertAll(b => (IReadOnlyList<WordEntry>)b.Words), session.Vocabulary);
+            if (books.Count == 0)
+            {
+                bubble.Say("단어를 더 만나면 힘이 날 것 같다", 3f);
+                return;
+            }
+            digQuiz = PuzzleWords(books); // 이정표·석판·반딧돌과 같은 한 바퀴 (#290)
+            dig = new PickaxeDig();
+            digCell = cell;
+            guide.Hide();
+            Swing();
+        }
+
+        // 한 번 휘두르기 = 선제공격과 같은 QTE (이미 본 단어 하나 — 뜻 고르기)
+        private void Swing()
+        {
+            if (dig == null) return;
+            if (inBattle || area == null || area.Map.Get(digCell) != FieldTile.Crack)
+            {
+                dig = null; // 전투가 끼어들면 처음부터
+                return;
+            }
+            var question = digQuiz.NextQuestion(QuizDirection.EnglishToMeaning);
+            var look = new PreemptLook
+            {
+                Banner = "곡괭이질!",
+                BannerSub = "뜻을 맞히면 깡!",
+                HitTitle = "깡!",
+                HitSub = dig.Hits + 1 >= PickCracks.HitsNeeded ? "틈이 벌어졌다!" : $"틈이 조금 벌어졌다 ({dig.Hits + 1}/{PickCracks.HitsNeeded})",
+                MissTitle = "틱…",
+                MissSub = "돌 부스러기만 떨어졌다",
+                TimeoutSub = "시간 초과! 돌 부스러기만 떨어졌다",
+                HitSound = Sfx.PickaxeClang,
+                MissSound = Sfx.PickaxeTick,
+                Slash = false
+            };
+            Vector2? Focus() => MarkPoint(CellCenter(digCell));
+            preemptView.Show(question, Preemptive.AnswerSeconds, index =>
+            {
+                bool correct = question.IsCorrect(index);
+                digQuiz.SubmitAnswer(question, correct);
+                if (dig == null) return;
+                dig.Swing(correct);
+                // 맞히면 돌이 부서지는 효과, 틀리면 부스러기만 조금
+                StartCoroutine(FieldFx.Play(transform, CellCenter(digCell), Fx.Rock, correct ? 1.3f : 0.6f, animationScale, 14,
+                    tint: correct ? new Color(1f, 0.92f, 0.75f) : new Color(0.7f, 0.65f, 0.6f)));
+                if (dig.Done) StartCoroutine(OpenCrack(digCell));
+                else StartCoroutine(SwingAgain());
+            }, Focus, TilePixels, 0, settings != null && settings.Vibration, look);
+        }
+
+        private IEnumerator SwingAgain()
+        {
+            yield return WaitUnscaled(0.35f);
+            Swing();
+        }
+
+        // 세 번 '깡' → 틈이 벌어짐: 같은 덩어리의 틈 칸이 모두 열림 (세이브에 바로)
+        private IEnumerator OpenCrack(Vector2Int cell)
+        {
+            dig = null;
+            digQuiz = null;
+            transitioning = true;
+            var opened = PickCracks.Open(area, session.World, cell);
+            SaveNow();
+            yield return WaitUnscaled(0.2f);
+            foreach (var crack in opened)
+            {
+                tilemap.SetTile(new Vector3Int(crack.x, crack.y, 0), TileFor(FieldTile.Crack, true));
+                StartCoroutine(FieldFx.Play(transform, CellCenter(crack), Fx.Rock, 1.6f, animationScale, 14, tint: new Color(1f, 0.92f, 0.75f)));
+            }
+            CracksOpened++;
+            Sound.PlayJingle(Sfx.GateOpen);
+            ShowToast("틈이 벌어졌다! 안쪽으로 들어갈 수 있다", 2.5f);
+            AfterFieldChange();
+            yield return WaitUnscaled(0.6f);
+            transitioning = false;
+            interactCooldown = 0.5f;
+        }
+    }
+}

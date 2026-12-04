@@ -250,7 +250,7 @@ namespace WordRPG.Tests
             yield return null;
         }
 
-        // 1.2 세이브(동굴 안내를 이미 봄)는 1.3 안내만 (#213)
+        // 1.2 세이브(동굴 안내를 이미 봄)는 1.3 안내부터 (#213) — 1.4·1.5 안내가 이어짐
         [UnityTest]
         public IEnumerator A12SaveOnlySeesTheNewNotice()
         {
@@ -269,7 +269,10 @@ namespace WordRPG.Tests
             Assert.IsTrue(title.IsDialogOpen, "이어서 1.4 단어장 고르기 안내 (#273)");
             StringAssert.Contains("외울 단어장을 고를 수 있어요", AllText(dialog));
             FindButton(dialog, "DialogConfirmButton").onClick.Invoke();
-            Assert.IsFalse(title.IsDialogOpen, "새 안내 둘로 끝");
+            Assert.IsTrue(title.IsDialogOpen, "이어서 1.5 깊은 동굴 안내 (#310)");
+            StringAssert.Contains("깊은 동굴", AllText(dialog));
+            FindButton(dialog, "DialogConfirmButton").onClick.Invoke();
+            Assert.IsFalse(title.IsDialogOpen, "새 안내 셋으로 끝");
             Object.Destroy(title.gameObject);
             yield return null;
         }
@@ -310,6 +313,10 @@ namespace WordRPG.Tests
             StringAssert.Contains("1.4 업데이트 안내", AllText(dialog), "제목 (#282 사용자 문구)");
             StringAssert.Contains("숲이 두 배로 넓어졌어요", AllText(dialog), "숲 미로 한 줄 (#282)");
             CollectionAssert.Contains(system.Load().Data.Notices, UpdateNotices.Courses.Id);
+            FindButton(dialog, "DialogConfirmButton").onClick.Invoke();
+            Assert.IsTrue(title.IsDialogOpen, "마지막 1.5 깊은 동굴 안내 (#310)");
+            StringAssert.Contains("1.5 업데이트 안내", AllText(dialog));
+            CollectionAssert.Contains(system.Load().Data.Notices, UpdateNotices.DeepCave.Id);
             FindButton(dialog, "DialogConfirmButton").onClick.Invoke();
             Assert.IsFalse(title.IsDialogOpen);
             FindButton(root, "TapToStart").onClick.Invoke();

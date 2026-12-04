@@ -116,7 +116,12 @@ namespace WordRPG.UI
                 .Set(FieldTile.Bridge, CaveInk, Planks) // 놓이기 전엔 먹물 개울로
                 .Set(FieldTile.Lever, Lever)
                 .Set(FieldTile.GlowStone, GlowStone, GlowStoneLit)
-                .Set(FieldTile.Decor, new Color32(70, 66, 64, 255)),
+                .Set(FieldTile.Decor, new Color32(70, 66, 64, 255))
+                // 깊은 동굴 (#310): 돌계단 = 밝은 길 · 첫 기록 = 은은한 청록 · 갈라진 틈 = 벽색(벌어지면 길) · 빛의 틈 = 따뜻한 빛
+                .Set(FieldTile.Stairs, new Color32(150, 132, 112, 255))
+                .Set(FieldTile.Record, new Color32(96, 150, 150, 255))
+                .Set(FieldTile.Crack, new Color32(60, 62, 74, 255), new Color32(104, 84, 68, 255))
+                .Set(FieldTile.LightCrack, new Color32(250, 226, 160, 255)),
         };
 
         private static ThemeColors ColorsOf(FieldTheme theme) => Themes.TryGetValue(theme, out var colors) ? colors : Themes[FieldTheme.Meadow];

@@ -33,7 +33,9 @@ namespace WordRPG.Battle
         private readonly List<MasteryChange> masteryChanges = new List<MasteryChange>();
         private readonly Dictionary<BattleUnit, int> enemyHeals = new Dictionary<BattleUnit, int>(); // 적마다 이번 전투에서 회복한 횟수 (#88)
         private readonly Dictionary<BattleUnit, (SkillData skill, int turnsLeft)> charging =
-            new Dictionary<BattleUnit, (SkillData, int)>(); // 힘을 모으는 적 → 모으는 기술 · 남은 차례 (#120)
+            new Dictionary<BattleUnit, (SkillData, int)>(); // 힘을 모으는 적 → 모으는 기술 · 남은 차례 (#120). 땅굴 기술이면 그동안 땅속 (#310)
+        private readonly HashSet<BattleUnit> dazzled = new HashSet<BattleUnit>(); // 눈이 부신 적 — 다음 차례에 아무나 때림 (#310)
+        private bool lightingChecked; // 첫 적 차례에 밝기(ArenaDark)를 보고 눈부심을 정함
         private readonly IQuizProvider quiz;
         private readonly BattleConfig config;
         private readonly Random rng;
@@ -64,6 +66,28 @@ namespace WordRPG.Battle
         // 몰래 다니던 중 부딪힌 전투 (살금살금 물약이 남아 있음): 몬스터 등급과 상관없이 바로 도망 (#232 사용자 — 물약의 취지).
         // 보스전(CanFlee = false)은 그대로 막힘
         public bool SureEscape { get; set; }
+        // 깜깜한 곳에서 싸움 (#310 파묻두더지, 사용자): 그 지역 반딧돌을 다 밝히지 않았으면 true — 화면(FieldScreen)이 정해 줌. 전투가 시작되기 전에만 바꿀 것.
+        //  true = 아군이 어두워서 잘 안 보임(PartyBlinded) — 아군의 한 대상 공격이 아무나(자기 편·자기 자신 포함) 맞음
+        //  false = 땅굴 기믹 보스가 처음과 땅굴에서 나왔을 때 눈이 부심 — 다음 차례 공격이 아무나(자기 편·자기 자신 포함) 맞고 적응함
+        public bool ArenaDark { get; set; }
+
+        // 땅굴 속이라 맞지 않는 적 (#310): 땅굴 기술로 힘을 모으는 동안
+        public bool IsHidden(BattleUnit unit) => unit != null && charging.TryGetValue(unit, out var held) && held.skill.Burrows;
+
+        // 공격 대상으로 고를 수 있는지 — 쓰러지지 않았고 땅속도 아님
+        public bool CanTarget(BattleUnit unit) => unit != null && !unit.IsDefeated && !IsHidden(unit);
+
+        public bool IsDazzled(BattleUnit unit) => unit != null && dazzled.Contains(unit);
+
+        // 아군이 어두워서 잘 안 보임 (#310): 땅굴 기믹 보스와 깜깜한 곳에서 싸움
+        public bool PartyBlinded => ArenaDark && HasGimmick(BossGimmick.Burrow);
+
+        public bool HasGimmick(BossGimmick gimmick)
+        {
+            foreach (var enemy in enemies)
+                if (!enemy.IsDefeated && enemy.Monster != null && enemy.Monster.Species.Gimmick == gimmick) return true;
+            return false;
+        }
         // 빈칸두꺼비와 싸우는 동안 늘 (#237 → #245 사용자: 빈칸 울음 뒤만이 아니라 다른 보스 기믹처럼): 문제 단어 글자의 25%가 빈칸 — UI가 WordBlanks로 가림
         public bool WordsBlanked
         {
@@ -325,6 +349,14 @@ namespace WordRPG.Battle
 
             var acting = new List<BattleUnit>(enemies); // 이번에 자란 덩굴은 다음 차례부터
             GrowMinions(events);
+            if (!lightingChecked)
+            {
+                lightingChecked = true;
+                // 밝은 곳 (#310): 땅굴 기믹 보스는 처음에 눈이 부심
+                if (!ArenaDark)
+                    foreach (var enemy in enemies)
+                        if (!enemy.IsDefeated && enemy.Monster != null && enemy.Monster.Species.Gimmick == BossGimmick.Burrow) dazzled.Add(enemy);
+            }
             foreach (var enemy in acting)
             {
                 if (enemy.IsDefeated || enemy.Skills.Count == 0) continue;
@@ -341,6 +373,13 @@ namespace WordRPG.Battle
                     }
                     charging.Remove(enemy);
                     ExecuteSkill(enemy, held.skill, ChooseEnemyTarget(enemy, held.skill), false, events);
+                    if (held.skill.Burrows) Emerge(enemy, events); // 땅굴 공격 뒤 구멍에서 동료 (#310)
+                    continue;
+                }
+
+                if (dazzled.Contains(enemy))
+                {
+                    Flail(enemy, events);
                     continue;
                 }
 
@@ -348,7 +387,7 @@ namespace WordRPG.Battle
                 if (skill.ChargeTurns > 0)
                 {
                     charging[enemy] = (skill, skill.ChargeTurns);
-                    events.Add(BattleEvent.Charging(enemy, skill));
+                    events.Add(skill.Burrows ? BattleEvent.Burrowed(enemy, skill) : BattleEvent.Charging(enemy, skill));
                     continue;
                 }
                 if (skill.Kind == SkillKind.Heal) enemyHeals[enemy] = HealsUsed(enemy) + 1;
@@ -388,6 +427,48 @@ namespace WordRPG.Battle
             }
             events.Add(BattleEvent.MinionsGrown(grower, grown));
         }
+
+        // 땅굴에서 나옴 (#310 사용자): 구멍에서 두더지 동료가 하나 — 보스 양옆 빈자리(1번·2번)에, 자리가 차 있으면 없음.
+        // 밝은 곳이면 다시 눈이 부심 (다음 차례에 아무나 때림)
+        private void Emerge(BattleUnit boss, List<BattleEvent> events)
+        {
+            if (boss.IsDefeated) return;
+            if (!ArenaDark && boss.Monster != null && boss.Monster.Species.Gimmick == BossGimmick.Burrow) dazzled.Add(boss);
+            var species = boss.Monster != null ? boss.Monster.Species : null;
+            if (species == null || species.Minion == null) return;
+            for (int slot = 1; slot <= MinionSlots; slot++)
+            {
+                if (enemies.Exists(e => e.Index == slot && !e.IsDefeated)) continue;
+                var unit = new BattleUnit(new MonsterInstance(species.Minion, species.MinionLevel), false, slot, summoned: true);
+                enemies.Add(unit);
+                events.Add(BattleEvent.MinionsGrown(boss, new List<BattleUnit> { unit }));
+                return;
+            }
+        }
+
+        // 눈이 부신 적 (#310): 기본 공격이 아무나(자기 편·자기 자신 포함) 맞고, 밝기에 적응함
+        private void Flail(BattleUnit enemy, List<BattleEvent> events)
+        {
+            dazzled.Remove(enemy);
+            events.Add(BattleEvent.Dazzled(enemy));
+            var skill = BasicAttack(enemy);
+            var anyone = Targetable(party);
+            anyone.AddRange(Targetable(enemies));
+            if (skill != null && anyone.Count > 0) ExecuteSkill(enemy, skill, anyone[rng.Next(anyone.Count)], false, events);
+            if (!enemy.IsDefeated) events.Add(BattleEvent.Adapted(enemy));
+        }
+
+        // 기본 공격: 바로 쓰는 한 대상 공격 (땅굴·흙뿌리기·힘 모으기가 아닌 것). 없으면 아무 공격 기술
+        private static SkillData BasicAttack(BattleUnit unit)
+        {
+            foreach (var skill in unit.Skills)
+                if (skill.Kind == SkillKind.Damage && skill.Target == SkillTarget.SingleEnemy && skill.ChargeTurns == 0 && !skill.Burrows && !skill.ThrowsDirt) return skill;
+            foreach (var skill in unit.Skills)
+                if (skill.Kind == SkillKind.Damage) return skill;
+            return null;
+        }
+
+        private List<BattleUnit> Targetable(List<BattleUnit> side) => side.FindAll(CanTarget);
 
         // 부른 보스가 쓰러지면 덩굴도 시듦 (#246) — 남은 덩굴을 때리지 않아도 이김
         private void WitherMinions(List<BattleEvent> events)
@@ -443,9 +524,27 @@ namespace WordRPG.Battle
         private void ExecuteSkill(BattleUnit user, SkillData skill, BattleUnit chosenTarget, bool critical,
             List<BattleEvent> events, float comboBonus = 0f, float intensity = 1f)
         {
+            var targets = ResolveTargets(user, skill, chosenTarget);
+            // 어두워서 잘 안 보임 (#310 사용자): 아군의 한 대상 공격은 아무나(자기 편·자기 자신 포함) 맞음
+            if (user.IsPlayerSide && PartyBlinded && skill.Kind == SkillKind.Damage && skill.Target == SkillTarget.SingleEnemy)
+            {
+                var anyone = Targetable(party);
+                anyone.AddRange(Targetable(enemies));
+                if (anyone.Count > 0)
+                {
+                    var pick = anyone[rng.Next(anyone.Count)];
+                    if (targets.Count == 0 || targets[0] != pick) events.Add(BattleEvent.Groping(user, pick));
+                    targets = new List<BattleUnit> { pick };
+                }
+            }
             events.Add(BattleEvent.SkillUsed(user, skill, intensity));
+            if (targets.Count == 0 && skill.Kind == SkillKind.Damage)
+            {
+                events.Add(BattleEvent.Missed(user, skill)); // 모두 땅속 (#310)
+                return;
+            }
 
-            foreach (var target in ResolveTargets(user, skill, chosenTarget))
+            foreach (var target in targets)
             {
                 if (skill.ShattersShields && target.Shield > 0)
                 {
@@ -476,6 +575,7 @@ namespace WordRPG.Battle
                         break;
                 }
             }
+            if (skill.ThrowsDirt && !user.IsPlayerSide) events.Add(BattleEvent.DirtThrown(user)); // 흙뿌리기 (#310) — 화면 가림은 UI
         }
 
         private List<BattleUnit> ResolveTargets(BattleUnit user, SkillData skill, BattleUnit chosenTarget)
@@ -490,7 +590,7 @@ namespace WordRPG.Battle
                 case SkillTarget.SingleAlly:
                     return SingleOrFallback(chosenTarget, allies);
                 case SkillTarget.AllEnemies:
-                    return AliveUnits(opponents);
+                    return Targetable(opponents); // 땅속의 적은 빼고 (#310)
                 case SkillTarget.AllAllies:
                     return AliveUnits(allies);
                 case SkillTarget.Self:
@@ -500,10 +600,11 @@ namespace WordRPG.Battle
             }
         }
 
-        private static List<BattleUnit> SingleOrFallback(BattleUnit chosen, List<BattleUnit> side)
+        // 고른 대상이 쓰러졌거나 땅속이면 (#310) 그 편의 때릴 수 있는 첫 칸. 없으면 빈 목록
+        private List<BattleUnit> SingleOrFallback(BattleUnit chosen, List<BattleUnit> side)
         {
-            if (chosen != null && !chosen.IsDefeated) return new List<BattleUnit> { chosen };
-            var first = FirstAlive(side);
+            if (CanTarget(chosen)) return new List<BattleUnit> { chosen };
+            var first = side.Find(CanTarget);
             return first != null ? new List<BattleUnit> { first } : new List<BattleUnit>();
         }
 
@@ -528,7 +629,9 @@ namespace WordRPG.Battle
         private void ValidateTarget(SkillData skill, BattleUnit target)
         {
             var side = skill.Target == SkillTarget.SingleEnemy ? enemies : party;
-            if (target == null || !side.Contains(target) || target.IsDefeated)
+            // 적이 모두 땅속이면 (#310) 대상 없이 휘두름 — 닿지 않음(Missed)
+            if (target == null && skill.Target == SkillTarget.SingleEnemy && !side.Exists(CanTarget)) return;
+            if (target == null || !side.Contains(target) || !CanTarget(target))
                 throw new ArgumentException($"{skill.DisplayName}의 대상으로 고를 수 없습니다", nameof(target));
         }
 

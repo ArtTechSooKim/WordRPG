@@ -96,11 +96,12 @@ namespace WordRPG.UI
         private static readonly Dictionary<string, Sprite> PropCache = new Dictionary<string, Sprite>();
 
         // 출입구: 잠겼으면 {테마}_Door_locked(막힌 길), 아니면 도착 지역 테마 전용 그림 {테마}_Door_{도착 테마}
-        // (예: 초원 → 숲은 그늘진 숲길 입구)이 있으면 그것, 없으면 {테마}_Door
+        // (예: 초원 → 숲은 그늘진 숲길 입구)이 있으면 그것, 없으면 {테마}_Door.
+        // 같은 테마끼리도 전용 그림이 있으면 씀 (#310: 동굴 ↔ 깊은 동굴 = 돌계단 Cave_Door_Cave — 숲 ↔ 비밀의 숲은 전용 그림이 없어 그대로)
         public static Sprite ForDoor(FieldTheme theme, FieldTheme? target, bool locked)
         {
             if (locked) return Load($"{theme}_Door_locked") ?? PlaceholderArt.LockedDoor(theme);
-            if (target.HasValue && target.Value != theme)
+            if (target.HasValue)
             {
                 var special = Load($"{theme}_Door_{target.Value}");
                 if (special != null) return special;

@@ -180,7 +180,8 @@ namespace WordRPG.Tests
             Assert.AreSame(jungle, gates[0].Area);
             Assert.AreSame(cave, gates[0].Exit.Target);
             Assert.IsTrue(jungle.Map.IsCaveMouth(gates[0].Cell), "동굴 입구 'O'");
-            Assert.IsTrue(cave.Exits.All(exit => exit.OpenedByBossOf == null), "동굴에서 나오는 길은 늘 열림 (1.2 세이브로 동굴 안에 있던 사람)");
+            Assert.IsTrue(cave.Exits.Where(exit => exit.Target == jungle).All(exit => exit.OpenedByBossOf == null), "동굴에서 나오는 길은 늘 열림 (1.2 세이브로 동굴 안에 있던 사람)");
+            Assert.IsTrue(cave.Exits.Where(exit => exit.Target != jungle).All(exit => exit.OpenedByBossOf == cave), "깊은 동굴 계단은 말줄임덩굴이 엶 (#310)");
         }
 
         // #233 사용자 ㉟: 동굴 보스 방은 열쇠 대신 반딧돌 8개를 모두 밝히면 열림

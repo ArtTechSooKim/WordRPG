@@ -161,7 +161,10 @@ namespace WordRPG.Tests
             var medical = database.FindCourse("medical");
             Assert.IsNotNull(medical.Exams, "의학 용어 확인문제 (WordRPG > Data > Build Word Courses)");
             var chapters = medical.ExamAreas.SelectMany(a => a.Chapters).ToList();
-            CollectionAssert.AreEquivalent(Enumerable.Range(2, 12).ToArray(), chapters, "제2~13장을 한 번씩");
+            CollectionAssert.AreEquivalent(Enumerable.Range(2, 12).ToArray(), chapters.Distinct().ToArray(), "제2~13장을 모두");
+            // 1.5 깊은 동굴 (#310)은 장이 더 없어 숲~동굴 장(5~13)을 복습 — 그 밖의 지역은 장을 한 번씩
+            var firstRun = medical.ExamAreas.Where(a => a.AreaId != "deep_cave").SelectMany(a => a.Chapters).ToList();
+            CollectionAssert.AreEquivalent(Enumerable.Range(2, 12).ToArray(), firstRun, "서고~동굴은 제2~13장을 한 번씩");
             foreach (var area in database.Areas.Where(a => a != null && a.Boss != null))
             {
                 var exams = medical.ExamFor(area.AreaId);

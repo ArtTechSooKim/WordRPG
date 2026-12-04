@@ -281,6 +281,7 @@ namespace WordRPG.UI
                 if (enemy.Monster == null) continue;
                 if (enemy.Monster.Level > strongest) strongest = enemy.Monster.Level;
                 if (enemy.Monster.Species.GimmickHint.Length > 0) gimmickHint = enemy.Monster.Species.GimmickHint;
+                if (enemy.Monster.Species.Gimmick == BossGimmick.Burrow && !arenaDark) gimmickHint = BurrowLitHint; // 반딧돌을 다 밝히고도 짐 (#310)
             }
             var hero = session.Hero;
             var equipped = new List<OwnedRelic>();

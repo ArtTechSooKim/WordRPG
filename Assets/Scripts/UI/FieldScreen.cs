@@ -171,6 +171,7 @@ namespace WordRPG.UI
                                    || inventoryView.IsOpen || settingsView.IsOpen || mapView.IsOpen || learnView.IsOpen
                                    || (quitDialog != null && quitDialog.IsOpen) || (returnDialog != null && returnDialog.IsOpen)
                                    || (springDialog != null && springDialog.IsOpen) || (springWarpView != null && springWarpView.IsOpen)
+                                   || (crackDialog != null && crackDialog.IsOpen)
                                    || (paywall != null && paywall.IsOpen) || (preemptView != null && preemptView.IsOpen)
                                    || (companionCutscene != null && companionCutscene.IsPlaying)
                                    || (pauseTutorial != null && pauseTutorial.IsShowing)
@@ -612,6 +613,7 @@ namespace WordRPG.UI
             if (quitDialog.IsOpen) quitDialog.Hide();
             else if (returnDialog.IsOpen) returnDialog.Hide(); // = 여기 있기
             else if (springDialog.IsOpen) springDialog.Hide(); // = 여기 있기 (회복은 그대로)
+            else if (crackDialog.IsOpen) crackDialog.Hide(); // = 나중에 (#310)
             else if (springWarpView.IsOpen) springWarpView.Hide();
             else if (learnView.IsOpen) learnView.Cancel();
             else if (inventoryView.LearnView.IsOpen) inventoryView.LearnView.Cancel();
@@ -663,6 +665,9 @@ namespace WordRPG.UI
                 case FieldTile.Shrine: TouchShrine(cell); break;
                 case FieldTile.GlowStone: TouchGlowStone(cell); break;
                 case FieldTile.Signpost: TouchSignpost(cell); break;
+                case FieldTile.Record: ReadRecord(cell); break;       // 깊은 동굴 첫 기록 (#310)
+                case FieldTile.Crack: TouchCrack(cell); break;        // 갈라진 틈 — 곡괭이질
+                case FieldTile.LightCrack: TouchLightCrack(); break;  // 빛의 틈 (1.5엔 막힘)
             }
         }
 

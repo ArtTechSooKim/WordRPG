@@ -177,7 +177,7 @@ namespace WordRPG.Tests
                     Assert.IsTrue(reach.Contains(spot), $"{area.name} {spot}: 걸어서 닿음");
                 total += area.Npcs.Count;
             }
-            Assert.AreEqual(11, total, "초원 3 · 서고 1 · 숲 2 · 정글 4(개구리 셋) · 동굴 1");
+            Assert.AreEqual(12, total, "초원 3 · 서고 1 · 숲 2 · 정글 4(개구리 셋) · 동굴 1 · 깊은 동굴 1(#310)");
         }
 
         // 걷는 인물들의 빠르기가 성격마다 다름 (#211 사용자)

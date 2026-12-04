@@ -259,13 +259,15 @@ namespace WordRPG.UI
         // 필드에서 조우했을 때 한 판. 결과 화면의 버튼을 누르면 화면을 닫고 onFinished(Victory · Defeat · Fled)
         // intro: 전투 로그 첫 줄 (보스전 등). 비우면 "야생 몬스터 출현!". boss면 도망칠 수 없다
         // rematch: 이긴 보스와 다시 싸움 (#236) — 보상은 경험치·골드만
+        // arenaDark (#310): 깜깜한 곳 — 그 지역 반딧돌을 다 밝히지 않음 (파묻두더지 기믹이 이걸 봄 — BattleEngine.ArenaDark)
         public void BeginBattle(List<MonsterInstance> enemies, WordDatabase wordBook, Action<BattlePhase> onFinished,
-            string intro = null, FieldTheme theme = FieldTheme.Meadow, bool boss = false, bool rematch = false)
+            string intro = null, FieldTheme theme = FieldTheme.Meadow, bool boss = false, bool rematch = false, bool arenaDark = false)
         {
             if (running) throw new InvalidOperationException("이미 전투 중입니다");
             if (!EnsureInitialized()) return;
             SetBackdrop(theme, boss);
             bossBattle = boss;
+            this.arenaDark = arenaDark;
             rematchBattle = rematch;
             ResetFinisher();
             words = wordBook;
@@ -288,6 +290,7 @@ namespace WordRPG.UI
             var provider = new TrainingQuizProvider(books, session.Vocabulary, masteryRules, mode, rng);
             SetBackdrop(theme, false);
             bossBattle = false;
+            arenaDark = false;
             ResetFinisher();
             words = areaBook;
             running = true;
@@ -365,7 +368,7 @@ namespace WordRPG.UI
             }
             // 연속 정답 콤보는 전투가 바뀌어도 이어진다. 보스전은 도망칠 수 없다
             engine = new BattleEngine(session.PartyMembers, enemies, provider, battleConfig, rng,
-                session.StartBattleCombo(DateTime.UtcNow), canFlee: !bossBattle) { SureEscape = session.Effects.Quiet };
+                session.StartBattleCombo(DateTime.UtcNow), canFlee: !bossBattle) { SureEscape = session.Effects.Quiet, ArenaDark = arenaDark };
             fleeEvents = null;
             fleeQuizEvents = null;
             GimmickHits = 0;
@@ -416,6 +419,7 @@ namespace WordRPG.UI
                 names.Append($"{enemy.DisplayName} Lv{enemy.Level}");
             }
             Log(intro ?? $"야생 몬스터 출현! {names}");
+            AnnounceArena(); // 어두우면 '잘 안 보인다' (#310)
             roundLabel.text = "라운드 1";
             RefreshVocabLabel();
             Snapshot();
@@ -542,6 +546,7 @@ namespace WordRPG.UI
         private IEnumerator AskQuestion(QuizQuestion question, Action<float> onDone)
         {
             ShowPanel(quizPanel);
+            FadeDirtOnQuestion(); // 흙뿌리기 얼룩이 서서히 사라짐 (#310)
             bool blanked = engine != null && engine.WordsBlanked && !engine.IsFleeQuiz; // 빈칸두꺼비와 싸우는 동안 (#237·#245)
             quizPrompt.text = blanked && question.Direction == QuizDirection.EnglishToMeaning ? WordBlanks.Mask(question.Prompt, blankRng) : question.Prompt;
             string hint = (blanked ? "빈칸 단어 — " : "") + (quizHintPrefix ?? "") + (question.Direction == QuizDirection.EnglishToMeaning ? "이 단어의 뜻은?" : "알맞은 영단어는?");

@@ -70,6 +70,10 @@ namespace WordRPG.Monsters
         [SerializeField] private int shieldBonusDamage;
         [Tooltip("보호막 기술 (#294 사용자: 보호막마다 다르게): 상대 차례를 이만큼 버티고 사라짐. 1 = 바로 다음 상대 차례만. 0이면 1로 봄")]
         [SerializeField] private int shieldTurns;
+        [Tooltip("땅굴 (#310 파묻두더지): 힘 모으기(chargeTurns)를 하는 동안 땅속에 숨어 맞지 않음 → 나오면서 이 기술로 공격하고 구멍에서 동료(MonsterSpecies.minion)가 나옴")]
+        [SerializeField] private bool burrows;
+        [Tooltip("흙뿌리기 (#310 파묻두더지): 맞히면 화면에 흙이 튀어 다음 문제 화면을 얼룩덜룩 가림 — 크리티컬 시간의 반쯤에 걸쳐 서서히 사라짐 (BattleScreen)")]
+        [SerializeField] private bool throwsDirt;
 
         [Tooltip("이 스킬을 쓸 때 나오는 문제 유형. 강한 스킬일수록 어려운 '한→영'")]
         [SerializeField] private QuizDirection quizDirection = QuizDirection.EnglishToMeaning;
@@ -87,6 +91,8 @@ namespace WordRPG.Monsters
         public bool ShattersShields => shattersShields;
         public int ShieldBonusDamage => shieldBonusDamage;
         public int ShieldTurns => shieldTurns > 0 ? shieldTurns : 1;
+        public bool Burrows => burrows;
+        public bool ThrowsDirt => throwsDirt;
         public QuizDirection QuizDirection => quizDirection;
         public SkillFx Fx => fx;
 

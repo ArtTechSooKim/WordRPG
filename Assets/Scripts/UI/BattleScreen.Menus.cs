@@ -202,13 +202,13 @@ namespace WordRPG.UI
             var alive = new List<BattleUnit>();
             foreach (var unit in candidates)
             {
-                if (!unit.IsDefeated) alive.Add(unit);
+                if (skill.Target == SkillTarget.SingleEnemy ? engine.CanTarget(unit) : !unit.IsDefeated) alive.Add(unit); // 땅속의 적은 못 고름 (#310)
             }
 
-            // 적이 한 마리뿐이면 대상 선택을 건너뛴다
-            if (skill.Target == SkillTarget.SingleEnemy && alive.Count == 1)
+            // 적이 한 마리뿐이면 대상 선택을 건너뛴다. 모두 땅속이면 대상 없이 (휘둘러도 닿지 않음 — #310)
+            if (skill.Target == SkillTarget.SingleEnemy && alive.Count <= 1)
             {
-                Commit(skill, alive[0]);
+                Commit(skill, alive.Count == 1 ? alive[0] : null);
                 return;
             }
 
@@ -313,7 +313,7 @@ namespace WordRPG.UI
             {
                 foreach (var enemy in engine.Enemies)
                 {
-                    if (!enemy.IsDefeated) { estimateTarget = enemy; break; }
+                    if (engine.CanTarget(enemy)) { estimateTarget = enemy; break; }
                 }
             }
             for (int i = 0; i < intensityButtons.Count; i++)

@@ -191,6 +191,12 @@ namespace WordRPG.Field
         [Tooltip("자리마다 잡으면 주는 골드 — 자리 수와 같게. 마지막 자리 = 동전이 파바바박 터지고 사라짐 (#292 사용자: 100 · 150 · 200 · 1000)")]
         [SerializeField] private List<int> goldRaccoonGold = new List<int>();
 
+        [Header("깊은 동굴 — 첫 기록 R · 갈라진 틈 % (#310)")]
+        [Tooltip("벽에 새긴 첫 기록 'R'의 글 — 맵의 R을 위→아래, 왼→오른 순서로 한 줄씩. 사용자가 고쳐 쓴 글이 기준 (Docs/GameStory/깊은동굴_시놉시스.md)")]
+        [SerializeField] private List<string> records = new List<string>();
+        [Tooltip("갈라진 틈 '%'을 벌리는 도구 = 기술문서 '곡괭이질'. 가방에 있거나 배웠으면 [확인]으로 곡괭이질 (PickCracks)")]
+        [SerializeField] private ItemData crackTool;
+
         [NonSerialized] private FieldMap parsed;
         [NonSerialized] private string parsedFrom;
 
@@ -220,6 +226,8 @@ namespace WordRPG.Field
         public CompanionData ShrineCompanion => shrineCompanion;
         public int ShrineWords => shrineWords;
         public RelicData GlowStoneRelic => glowStoneRelic;
+        public IReadOnlyList<string> Records => records ?? (IReadOnlyList<string>)Array.Empty<string>();
+        public ItemData CrackTool => crackTool;
         public IReadOnlyList<Vector2Int> GoldRaccoonSpots => goldRaccoonSpots ?? (IReadOnlyList<Vector2Int>)Array.Empty<Vector2Int>();
         public IReadOnlyList<int> GoldRaccoonGold => goldRaccoonGold ?? (IReadOnlyList<int>)Array.Empty<int>();
 
@@ -245,6 +253,17 @@ namespace WordRPG.Field
         public string TabletId(Vector2Int position) => ChestId(position);
         public string StoneId(Vector2Int position) => ChestId(position); // 글자 반딧돌 (#112)
         public string SignpostId(Vector2Int position) => ChestId(position); // 뒤섞인 이정표 (#279)
+        public string CrackId(Vector2Int position) => ChestId(position); // 갈라진 틈 (#310)
+
+        // 첫 기록 'R'의 글 (#310): 맵의 R을 위→아래, 왼→오른 순서로 records와 짝지음. 글이 모자라면 null
+        public string RecordLine(Vector2Int position)
+        {
+            if (Map.Get(position) != FieldTile.Record) return null;
+            var all = Map.FindAll(FieldTile.Record);
+            all.Sort((a, b) => a.y != b.y ? b.y.CompareTo(a.y) : a.x.CompareTo(b.x)); // 맵 글자 순서 (y는 아래부터라 큰 것이 위)
+            int index = all.IndexOf(position);
+            return index >= 0 && index < Records.Count ? Records[index] : null;
+        }
 
         public AreaExit GetExit(Vector2Int position)
         {
@@ -265,7 +284,8 @@ namespace WordRPG.Field
                     break;
                 case FieldTile.Boss: return Boss?.Species.DisplayName;
                 case FieldTile.Lectern: if (HasDictionary) return dictionaryName; break;
-                case FieldTile.Gate: if (!IsMiddleOfGate(position)) return null; break; // 여러 칸짜리 문은 가운데 칸에만
+                case FieldTile.Gate: if (!IsMiddleOfRun(position, tile)) return null; break; // 여러 칸짜리 문은 가운데 칸에만
+                case FieldTile.Crack: if (!IsMiddleOfRun(position, tile)) return null; break; // 이어진 갈라진 틈도 이름표 하나 (#310)
                 case FieldTile.Key: if (bossKey != null) return bossKey.DisplayName; break;
                 case FieldTile.Dock: if (Map.DockGroup(position)[0] != position) return null; break; // 2×2 부두는 맨 위 왼쪽 칸에만 (#121)
                 case FieldTile.Door:
@@ -275,11 +295,11 @@ namespace WordRPG.Field
             return FieldTiles.Of(tile).Label;
         }
 
-        private bool IsMiddleOfGate(Vector2Int position)
+        private bool IsMiddleOfRun(Vector2Int position, FieldTile tile)
         {
             int left = position.x, right = position.x;
-            while (Map.Get(new Vector2Int(left - 1, position.y)) == FieldTile.Gate) left--;
-            while (Map.Get(new Vector2Int(right + 1, position.y)) == FieldTile.Gate) right++;
+            while (Map.Get(new Vector2Int(left - 1, position.y)) == tile) left--;
+            while (Map.Get(new Vector2Int(right + 1, position.y)) == tile) right++;
             return position.x == left + (right - left) / 2;
         }
 

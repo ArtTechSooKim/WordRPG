@@ -9,7 +9,7 @@ namespace WordRPG.UI
     // 은은하게 (사용자: 효과는 주변 색 ± 한두 톤) — 작은 반짝이 하나가 물건마다 2~3초에 한 번, 화면 안 물건만. 끝난 것(연 상자 등)은 안 반짝임
     public partial class FieldScreen
     {
-        private static readonly FieldTile[] ShinyTiles = { FieldTile.Chest, FieldTile.Key, FieldTile.Lever, FieldTile.Tablet, FieldTile.Boss };
+        private static readonly FieldTile[] ShinyTiles = { FieldTile.Chest, FieldTile.Key, FieldTile.Lever, FieldTile.Tablet, FieldTile.Boss, FieldTile.Crack }; // 틈 = 사이로 반짝이는 것 (#310)
         private const float SparkleTick = 0.3f;              // 이만큼에 하나씩만 새로 반짝 (한꺼번에 반짝이면 어지러움)
         private const float SparkleEvery = 2.4f;             // 한 물건이 다시 반짝이기까지
         private static readonly Color SparkleTint = new Color(1f, 0.95f, 0.78f, 0.8f);

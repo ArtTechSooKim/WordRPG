@@ -39,7 +39,13 @@ namespace WordRPG.Game
             "이제 처음 시작할 때 외울 단어장을 고를 수 있어요!\n수능·내신 · 비즈니스 · 의학 용어\n지금 하던 모험은 수능·내신 단어로 이어져요\n숲이 두 배로 넓어졌어요 — 뒤섞인 이정표를 바로잡아 보세요!",
             "update_1_4"); // 메일함에도 (#286) — 메일 글은 이 제목·설명 그대로 (SampleDataBuilder.BuildUpdateMails)
 
-        public static readonly IReadOnlyList<UpdateNotice> All = new[] { Cave, People, Courses };
+        // 1.5: 깊은 동굴 (#310). 글은 Claude 초안 — 사용자가 고칠 것. 메일 id update_1_5 (출시 뒤 바꾸지 말 것)
+        public static readonly UpdateNotice DeepCave = new UpdateNotice("update_1_5_deep_cave",
+            "1.5 업데이트 안내",
+            "새로운 지역 '깊은 동굴'이 열렸어요!\n동굴의 말줄임덩굴을 물리치면\n그 뒤로 내려가는 돌계단이 나타나요",
+            "update_1_5");
+
+        public static readonly IReadOnlyList<UpdateNotice> All = new[] { Cave, People, Courses, DeepCave };
 
         private readonly HashSet<string> seen = new HashSet<string>();
 

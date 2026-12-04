@@ -70,6 +70,11 @@ namespace WordRPG.UI
                 case FieldTile.LoopHaze: return Make(t + "loophaze", Mist);
                 case FieldTile.SecretHaze: return opened ? Make(t + "secrethaze_cleared", forest ? Moss : (Func<int, int, Color>)Lawn) : Make(t + "secrethaze", Mist); // #292
                 case FieldTile.BossHaze: return opened ? Make(t + "bosshaze_cleared", forest ? Moss : (Func<int, int, Color>)Lawn) : Make(t + "bosshaze", Mist); // #292
+                // 깊은 동굴 (#310) — 그림(Tiles/Cave_Stairs·Record·Crack·LightCrack)이 없을 때만
+                case FieldTile.Stairs: return Make(t + "stairs", (x, y) => y % 4 == 0 ? Color.Lerp(ground(x, y), Color.white, 0.25f) : y % 4 == 3 ? Color.Lerp(ground(x, y), Color.black, 0.3f) : ground(x, y));
+                case FieldTile.Record: return Make(t + "record", (x, y) => (x % 4 == 1 && y % 5 < 3) ? new Color(0.6f, 0.85f, 0.85f) : RuinWall(x, y));
+                case FieldTile.Crack: return opened ? Make(t + "crack_open", ground) : Make(t + "crack", (x, y) => Mathf.Abs(x - 8 - (y % 4 < 2 ? 1 : -1)) < 1 ? Color.black : RuinWall(x, y));
+                case FieldTile.LightCrack: return Make(t + "lightcrack", (x, y) => Mathf.Abs(x - 8) < 2 ? new Color(1f, 0.95f, 0.8f) : RuinWall(x, y));
                 default: return Make(t + "floor", ground);
             }
         }

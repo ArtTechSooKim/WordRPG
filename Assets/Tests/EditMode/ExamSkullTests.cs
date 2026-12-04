@@ -174,7 +174,7 @@ namespace WordRPG.Tests
                 }
                 areas++;
             }
-            Assert.AreEqual(4, areas, "서고 · 숲 · 정글 · 동굴");
+            Assert.AreEqual(5, areas, "서고 · 숲 · 정글 · 동굴 · 깊은 동굴(#310)");
         }
     }
 }

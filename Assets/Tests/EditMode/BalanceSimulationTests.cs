@@ -203,6 +203,7 @@ namespace WordRPG.Tests
                     ("boss_muddle_raccoon", 12, ForestBossHero(12 + gap, a, b, c)),
                     ("boss_blank_frog", 17, JungleBossHero(17 + gap, a, b, c)),
                     ("boss_ellipsis_vine", 20, CaveBossHero(20 + gap, a, b, c)),
+                    ("boss_burrow_mole", 24, CaveBossHero(24 + gap, a, b, c)), // 1.5 깊은 동굴 (#310)
                 };
                 for (int i = 0; i < bosses.Length; i++)
                 {

@@ -15,11 +15,11 @@ MonoBehaviour:
   areaId: cave
   displayName: "\uC5B4\uB450\uC6B4 \uBC00\uB9BC \uB3D9\uAD74"
   theme: 4
-  map: '##################################################
+  map: '#########################D########################
 
-    ##################################################
+    ########################===#######################
 
-    ##################################################
+    ########################===#######################
 
     ########################:::#######################
 
@@ -191,6 +191,9 @@ MonoBehaviour:
   npcs:
   - {fileID: 11400000, guid: 59b089033c45cd44891e799bdd097130, type: 2}
   exits:
+  - target: {fileID: 11400000, guid: e5688a266572ae14facd8665c59fdac1, type: 2}
+    targetDoorIndex: 0
+    openedByBossOf: {fileID: 11400000}
   - target: {fileID: 11400000, guid: 768fa7c9e98d0ef48bcfa114628de9e5, type: 2}
     targetDoorIndex: 0
     openedByBossOf: {fileID: 0}
@@ -217,3 +220,7 @@ MonoBehaviour:
   storyOrder: 5
   asksReviewAfterBoss: 1
   dictionaryName: "\uB3D9\uAD74\uC758 \uC0AC\uC804"
+  goldRaccoonSpots: []
+  goldRaccoonGold: 
+  records: []
+  crackTool: {fileID: 0}

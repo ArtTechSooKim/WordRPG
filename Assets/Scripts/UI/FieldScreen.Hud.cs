@@ -193,6 +193,7 @@ namespace WordRPG.UI
             quitDialog = ConfirmDialog.Create(hudRoot);
             returnDialog = ConfirmDialog.Create(hudRoot);
             springDialog = ConfirmDialog.Create(hudRoot);
+            crackDialog = ConfirmDialog.Create(hudRoot); // 곡괭이질 (#310)
             springWarpView = SpringWarpView.Create(hudRoot);
             paywall = PaywallView.Create(hudRoot);
             companionCutscene = CompanionCutscene.Create(hudRoot);

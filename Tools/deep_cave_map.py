@@ -10,6 +10,8 @@
 #   '#' 바위벽  ':' 바위 바닥(조우 없음)  '.' 다져진 길(큰길)  ',' 빛이끼 덤불(보이는 몬스터 서식지)  '~' 먹물 웅덩이(먹물도롱뇽)
 #   'D' 출입구  'P' 시작  'F' 샘  'C' 상자  'B' 보스(후보)  'G' 보스 방 문  'K' 열쇠  'I' 글자 반딧돌  'N' 인물  'Q' 꾸밈
 #   새: '=' 계단 (걸을 수 있음 — 단과 단 사이, 몬스터는 안 올라옴)
+#   새 (#310): '%' 갈라진 틈 (숨은 틈 = 열쇠 방 들머리 — 곡괭이질로 벌림) · '*' 빛의 틈 (맨 아래, 1.5엔 막힘 — 2.0에 사막 출입구)
+#              'L' 사전 받침대 (뿌리 쉼터)
 #   새: 'R' 첫 기록 (벽에 새긴 옛 글자 — [확인] = 한 줄. 깊이 갈수록 또렷, 빛의 틈 쪽은 모래에 깎여 흐림)
 #       ※ 사막 맵 초안(desert_map.py)의 랜드마크 글자 'R'은 사막을 만들 때 다른 글자로 바꿀 것
 # 검사: 줄 길이 · P 하나 · 모든 물건이 시작에서 닿음 · 문을 안 열면 보스·빛의 틈에 못 감 · 열쇠는 문 없이 닿음 ·
@@ -25,8 +27,8 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "Builds", "maps")
 W, H = 48, 76
-WALK = set(".:,PD=")
-OBJECTS = set("FCBKIRN")
+WALK = set(".:,PD=%")   # % = 벌린 뒤의 틈 (검사는 벌렸다고 보고, 따로 "틈 없이 열쇠에 못 감"을 봄)
+OBJECTS = set("FCBKIRNL")
 BLOCK_DECOR = "Q"
 HERO_LIGHT = 3.5      # 동굴과 같음 (아라와 함께면 +1)
 STONE_LIGHT = 6.0
@@ -250,6 +252,10 @@ def wall_obj(c, x, y):
 obj("P", 9, 9); obj("F", 6, 7); obj("N", 13, 6)                 # 뿌리 쉼터 — 시작 · 샘 · 인물(옛 광부, 안)
 g[58][7] = "B"                                                    # 보스 (후보) — 문 안
 obj("K", 44, 38)                                                  # 열쇠 — 셋째 단 숨은 틈
+obj("L", 5, 10)                                                   # 사전 받침대 — 뿌리 쉼터 (#310, 보스가 있는 맵마다)
+for x in (40, 41):                                                # 갈라진 틈 — 숨은 틈(열쇠 방) 들머리, 곡괭이질로 벌림 (#310 사용자)
+    assert g[40][x] == ":", (x, g[40][x])
+    g[40][x] = "%"
 STONES = [(40, 7), (9, 23), (24, 39), (41, 47), (38, 57), (21, 62)]
 for x, y in STONES:                                               # 글자 반딧돌 6 (단마다 한두 개)
     obj("I", x, y)
@@ -271,7 +277,7 @@ for _ in range(900):                                              # 석순·버�
     if placed >= 16:
         break
     x, y = rng.randrange(3, W - 3), rng.randrange(3, H - 3)
-    if any(g[yy][xx] in BLOCK_DECOR + "ICKFPNRB=G" for yy in range(y - 3, y + 4) for xx in range(x - 3, x + 4)
+    if any(g[yy][xx] in BLOCK_DECOR + "ICKFPNRB=G%L" for yy in range(y - 3, y + 4) for xx in range(x - 3, x + 4)
            if 0 <= xx < W and 0 <= yy < H):
         continue
     if open_around(x, y):
@@ -322,6 +328,8 @@ if touches(closed, *boss) or crack in closed:
     problems.append(("문을 안 열어도 보스·빛의 틈에 감",))
 if not touches(closed, *key):
     problems.append(("열쇠에 문 없이 못 감",))
+if touches(flood(start, walk=set(WALK) - {"%"}), *key):
+    problems.append(("틈을 안 벌려도 열쇠에 감",))
 no_stairs = flood(start, walk=set(WALK) - {"="})
 if any(c[1] > TERRACES[0][2] for c in no_stairs):
     problems.append(("계단 없이 아래 단으로 감",))
@@ -329,19 +337,21 @@ assert sum(r.count("P") for r in g) == 1
 if problems:
     sys.exit(f"문제: {problems}")
 
+g[H - 1][26] = "*"                     # 맨 아래 출입구 자리 = 빛의 틈 (1.5엔 막힘 — 2.0에 다시 'D'로, #310)
 text = "\n".join("".join(r) for r in g) + "\n"
 os.makedirs(OUT, exist_ok=True)
 with open(os.path.join(OUT, "DeepCaveMap.txt"), "w", encoding="utf-8") as f:
     f.write(text)
 walk = sum(1 for y in range(H) for x in range(W) if g[y][x] in WALK)
-counts = {c: text.count(c) for c in "CIKGBRN=Q~,"}
+counts = {c: text.count(c) for c in "CIKGBRNL%*=Q~,"}
 print(f"{W}x{H} 걸을 칸 {walk} (동굴 약 1,320칸의 {walk / 1320:.2f}배) · {counts}")
 
 # ---------------------------------------------------------------- 미리보기 (색 + 이름표)
 COLORS = {"#": (58, 62, 70), ":": (128, 118, 104), ".": (170, 150, 116), ",": (96, 150, 120), "~": (36, 32, 58),
-          "P": (170, 150, 116), "D": (90, 60, 40), "G": (200, 40, 40), "Q": (92, 84, 74), "=": (196, 176, 140)}
+          "P": (170, 150, 116), "D": (90, 60, 40), "G": (200, 40, 40), "Q": (92, 84, 74), "=": (196, 176, 140),
+          "%": (30, 30, 36), "*": (250, 226, 160)}
 OBJ_COLORS = {"C": (255, 220, 40), "I": (120, 220, 255), "B": (200, 0, 0), "F": (0, 200, 255), "K": (255, 170, 0),
-              "R": (255, 140, 200), "N": (255, 255, 255)}
+              "R": (255, 140, 200), "N": (255, 255, 255), "L": (160, 110, 255)}
 S = 13
 LEGEND_W = 430
 try:
@@ -374,13 +384,14 @@ for name, x, y in places:
 for k, (name, y0, y1) in enumerate(TERRACES):     # 단 표시 (왼쪽 가장자리 띠)
     d.rectangle([0, y0 * S, 5, (y1 + 1) * S - 1], fill=[(230, 210, 120), (210, 170, 90), (170, 120, 70), (120, 80, 60)][k])
 lx, ly = W * S + 16, 16
-d.text((lx, ly), f"깊은 동굴 {W}×{H} (1.5 초안)", font=font, fill=(0, 0, 0)); ly += 34
+d.text((lx, ly), f"깊은 동굴 {W}×{H} (1.5)", font=font, fill=(0, 0, 0)); ly += 34
 for c, label in [("I", f"글자 반딧돌 ({len(STONES)})"), ("R", f"첫 기록 — 벽에 새긴 옛 글자 ({len(RECORDS)})"), ("C", "보물상자 (6)"),
-                 ("K", "보스 방 열쇠"), ("B", "보스 (후보)"), ("F", "회복의 샘"), ("N", "인물 (안: 옛 광부)")]:
+                 ("K", "보스 방 열쇠"), ("B", "보스 (파묻두더지)"), ("F", "회복의 샘"), ("N", "인물 (옛 광부)"), ("L", "사전 받침대")]:
     d.ellipse([lx, ly, lx + 14, ly + 14], fill=OBJ_COLORS[c], outline=(0, 0, 0))
     d.text((lx + 22, ly - 3), label, font=font, fill=(0, 0, 0)); ly += 26
 for c, label in [("=", "계단 (단과 단 사이)"), (",", "빛이끼 덤불 (몬스터 서식지)"), (".", "다져진 길 (큰길)"), (":", "바위 바닥 (조우 없음)"),
-                 ("#", "바위벽 · 단 사이 턱 (막힘)"), ("~", "먹물 웅덩이 (먹물도롱뇽)"), ("G", "보스 방 문"), ("D", "출입구")]:
+                 ("#", "바위벽 · 단 사이 턱 (막힘)"), ("~", "먹물 웅덩이 (먹물도롱뇽)"), ("G", "보스 방 문"), ("D", "출입구"),
+                 ("%", "갈라진 틈 (곡괭이질 — 열쇠 방)"), ("*", "빛의 틈 (1.5엔 막힘)")]:
     d.rectangle([lx, ly, lx + 14, ly + 14], fill=COLORS[c], outline=(0, 0, 0))
     d.text((lx + 22, ly - 3), label, font=font, fill=(0, 0, 0)); ly += 26
 ly += 6

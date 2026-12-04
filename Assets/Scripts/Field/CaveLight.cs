@@ -9,18 +9,20 @@ namespace WordRPG.Field
     {
         public Vector2 Center;
         public float Radius;
+        public float Strength; // 가장 밝은 곳의 밝기 (보통 1, 빛의 틈에서 멀어질수록 약한 빛 — #310)
 
-        public LightSource(Vector2 center, float radius)
+        public LightSource(Vector2 center, float radius, float strength = 1f)
         {
             Center = center;
             Radius = radius;
+            Strength = strength;
         }
 
-        // 그 점의 밝기 0~1: 가운데는 1, 반지름 바깥은 0, 가장자리 Falloff칸에 걸쳐 부드럽게
+        // 그 점의 밝기 0~Strength: 가운데는 Strength, 반지름 바깥은 0, 가장자리 Falloff칸에 걸쳐 부드럽게
         public float At(Vector2 point)
         {
             float d = Vector2.Distance(Center, point);
-            return Mathf.Clamp01((Radius - d) / CaveLight.Falloff);
+            return Mathf.Clamp01((Radius - d) / CaveLight.Falloff) * Strength;
         }
     }
 
@@ -39,6 +41,11 @@ namespace WordRPG.Field
         public const float EyesBelow = 0.3f;   // 이보다 어두운 곳의 몬스터는 눈 두 개만 보인다
         public const float AllLitGlow = 0.35f; // 반딧돌을 모두 밝히면 천장의 반딧불이 깨어나 동굴 전체가 이만큼 은은하게 (#113)
         public const float StoneGrowSeconds = 0.9f; // 밝힌 순간 빛이 퍼져 나가는 시간
+        // 빛의 틈 (#310 깊은 동굴, GDD 9-18): 틈에서 걸어서 CrackReach칸까지 빛이 새어 들고, 가까울수록 밝다 (벽 너머로는 새지 않게 걷는 거리로).
+        // 1.5엔 모래에 막혀 조금만 — 2.0에서 틈이 열리면 더 멀리 (Tools/deep_cave_map.py 미리보기 CRACK_OPEN 30)
+        public const float CrackReach = 13f;
+        public const float CrackSpot = 1.4f;   // 걸을 수 있는 칸마다 놓는 작은 빛의 반지름
+        public const float CrackGlow = 3f;     // 틈 자체의 빛
 
         public static float HeroLightRadius(bool withCompanion) => HeroRadius + (withCompanion ? TorchBonus : 0f);
 
@@ -62,10 +69,52 @@ namespace WordRPG.Field
                     case FieldTile.Door:
                         lights.Add(new LightSource(center, DoorRadius));
                         break;
+                    case FieldTile.LightCrack:
+                        lights.Add(new LightSource(center, CrackGlow));
+                        break;
                     default:
                         if (FieldTiles.Of(tile).IsCamp) lights.Add(new LightSource(center, CampRadius)); // 샘·가게·제단·사전
                         break;
                 }
+            }
+            lights.AddRange(CrackLights(map));
+            return lights;
+        }
+
+        // 빛의 틈에서 새어 드는 빛 (#310): 틈 옆 칸부터 걸어서 CrackReach칸까지, 걸을 수 있는 칸마다 작은 빛 — 밝기 = (1 - 거리/CrackReach)^0.7
+        public static List<LightSource> CrackLights(FieldMap map)
+        {
+            var lights = new List<LightSource>();
+            var cracks = map.FindAll(FieldTile.LightCrack);
+            if (cracks.Count == 0) return lights;
+            var steps = new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+            var distance = new Dictionary<Vector2Int, int>();
+            var queue = new Queue<Vector2Int>();
+            foreach (var crack in cracks)
+            foreach (var step in steps)
+            {
+                var next = crack + step;
+                if (!map.IsWalkable(next) || distance.ContainsKey(next)) continue;
+                distance[next] = 1;
+                queue.Enqueue(next);
+            }
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                int d = distance[cell];
+                if (d >= CrackReach) continue;
+                foreach (var step in steps)
+                {
+                    var next = cell + step;
+                    if (!map.IsWalkable(next) || distance.ContainsKey(next)) continue;
+                    distance[next] = d + 1;
+                    queue.Enqueue(next);
+                }
+            }
+            foreach (var pair in distance)
+            {
+                float strength = Mathf.Pow(Mathf.Clamp01(1f - (pair.Value - 1) / CrackReach), 0.7f);
+                if (strength > 0.02f) lights.Add(new LightSource(new Vector2(pair.Key.x + 0.5f, pair.Key.y + 0.5f), CrackSpot, strength));
             }
             return lights;
         }

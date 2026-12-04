@@ -42,7 +42,9 @@ namespace WordRPG.UI
             bossBattle = boss;
             rematchBattle = rematch;
             HideToast();
-            battle.BeginBattle(enemies, area.Words, OnBattleFinished, intro, area.Theme, boss, rematch);
+            // 깜깜한 곳 = 어두운 지역인데 반딧돌을 다 밝히지 않음 (#310 파묻두더지: 아군이 아무나 때림 / 다 밝혔으면 두더지가 눈부심 — BattleEngine.ArenaDark)
+            bool arenaDark = FieldDarkness.IsDark(area.Theme) && !GlowStones.AllLit(area, session.World);
+            battle.BeginBattle(enemies, area.Words, OnBattleFinished, intro, area.Theme, boss, rematch, arenaDark);
         }
 
         private Music AreaMusic => ThemeLooks.Of(area.Theme).Music; // 테마 표 (#118)

@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ec416e140bfc414b93cb9aa6306ba85, type: 3}
+  m_Name: boss_burrow_mole
+  m_EditorClassIdentifier: WordRPG::WordRPG.Monsters.MonsterSpecies
+  speciesId: boss_burrow_mole
+  displayName: "\uD30C\uBB3B\uB450\uB354\uC9C0"
+  description: "\uB9D0\uC744 \uB545\uC18D\uC5D0 \uD30C\uBB3B\uB294 \uAC70\uB300\uD55C
+    \uB450\uB354\uC9C0. \uCCAB \uAE30\uB85D\uC744 \uBAA8\uB798\uB85C \uD30C\uBB3B\uC5B4
+    \uBE5B\uC758 \uD2C8\uC744 \uB9C9\uC558\uB2E4."
+  role: 0
+  sprite: {fileID: 21300000, guid: c7ce8455b35ac354180b0cccf31e172b, type: 3}
+  placeholderColor: {r: 0.7, g: 0.35, b: 0.3, a: 1}
+  baseStats:
+    maxHp: 130
+    attack: 34
+    defense: 14
+  growthPerLevel:
+    maxHp: 18
+    attack: 5
+    defense: 1
+  skills:
+  - {fileID: 11400000, guid: a4171608b46ab4e449b8b3bba79253fe, type: 2}
+  - {fileID: 11400000, guid: 3d2b0c0254557bc47b316b0dd6132a91, type: 2}
+  - {fileID: 11400000, guid: 83f0025dafe395d40918ccb6b60ae5d3, type: 2}
+  - {fileID: 11400000, guid: ba1091ac2322c374190adeb80d6edadd, type: 2}
+  expReward: 100
+  goldReward: 140
+  drops:
+  - item: {fileID: 11400000, guid: 1e3af499576bc6040a52fac76ed9d294, type: 2}
+    chance: 1
+    count: 3
+  - item: {fileID: 11400000, guid: 4ef0a20b2f82e9c4c8ea2a134a013bf4, type: 2}
+    chance: 1
+    count: 2
+  - item: {fileID: 11400000, guid: d068093b31fa6bd479a9978022d8bc1f, type: 2}
+    chance: 1
+    count: 2
+  - item: {fileID: 11400000, guid: 83903ba43d39288409cddb3a5f7b0f43, type: 2}
+    chance: 1
+    count: 2
+  trainingDummy: 0
+  gimmick: 5
+  gimmickHint: "\uBC18\uB527\uB3CC\uC744 \uB2E4 \uCF20\uB2E4\uBA74 \uC5B4\uB450\uC6B4
+    \uB3D9\uAD74\uC5D0\uC11C \uC801\uC744 \uC2DD\uBCC4\uD560 \uC218 \uC788\uC744
+    \uAC83 \uAC19\uB2E4"
+  minion: {fileID: 11400000, guid: 6e9774ca90a93e44c9aacffbf2654c0f, type: 2}
+  minionLevel: 5
+  fleeTier: 2

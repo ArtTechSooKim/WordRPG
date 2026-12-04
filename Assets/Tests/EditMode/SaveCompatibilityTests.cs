@@ -164,6 +164,8 @@ namespace WordRPG.Tests
             updater.Notices.Mark(UpdateNotices.People.Id);
             Assert.AreSame(UpdateNotices.Courses, updater.Notices.NextUnseen(), "그다음 1.4 단어장 고르기 안내 (#273)");
             updater.Notices.Mark(UpdateNotices.Courses.Id);
+            Assert.AreSame(UpdateNotices.DeepCave, updater.Notices.NextUnseen(), "그다음 1.5 깊은 동굴 안내 (#310)");
+            updater.Notices.Mark(UpdateNotices.DeepCave.Id);
             updater.Tutorials.Clear();
             Assert.IsNull(updater.Notices.NextUnseen(), "튜토리얼 다시 보기로 안내가 다시 뜨지 않음");
             Assert.IsNull(Load(JsonUtility.ToJson(updater.ToSaveData(Now))).Notices.NextUnseen(), "본 기록은 세이브에");
@@ -179,6 +181,8 @@ namespace WordRPG.Tests
             loaded.Notices.Mark(UpdateNotices.People.Id);
             Assert.AreSame(UpdateNotices.Courses, loaded.Notices.NextUnseen(), "1.4 단어장 고르기 안내 (#273)");
             loaded.Notices.Mark(UpdateNotices.Courses.Id);
+            Assert.AreSame(UpdateNotices.DeepCave, loaded.Notices.NextUnseen(), "1.5 깊은 동굴 안내 (#310)");
+            loaded.Notices.Mark(UpdateNotices.DeepCave.Id);
             Assert.IsNull(loaded.Notices.NextUnseen());
 
             Assert.AreEqual("update_1_2_cave", UpdateNotices.Cave.Id, "출시된 id는 바꾸지 않음");

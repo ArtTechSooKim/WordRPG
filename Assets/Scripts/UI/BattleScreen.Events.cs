@@ -50,7 +50,9 @@ namespace WordRPG.UI
                 case BattleEventType.FleeQuiz: return ShowFleeQuiz(e);
                 case BattleEventType.FleeFailed: return ShowFleeFailed();
                 case BattleEventType.QuizAnswered: return ShowQuizAnswered(e);
-                case BattleEventType.SkillUsed: return ShowSkillUsed(e);
+                case BattleEventType.SkillUsed:
+                    if (e.Skill != null && e.Skill.Burrows) Unbury(e.Actor); // 땅굴 공격 — 땅속에서 쑥 (#310)
+                    return ShowSkillUsed(e);
                 case BattleEventType.SkillFailed: return ShowSkillFailed(e);
                 case BattleEventType.Damage: return ShowDamage(e);
                 case BattleEventType.Heal: return ShowHeal(e);
@@ -62,6 +64,12 @@ namespace WordRPG.UI
                 case BattleEventType.Charging: return ShowCharging(e);
                 case BattleEventType.ShieldShattered: return ShowShieldShattered(e);
                 case BattleEventType.ShieldTicked: return ShowShieldTicked(e);
+                case BattleEventType.Burrowed: return ShowBurrowed(e);   // 파묻두더지 (#310 — BattleScreen.Burrow)
+                case BattleEventType.Dazzled: return ShowDazzled(e);
+                case BattleEventType.Adapted: return ShowAdapted(e);
+                case BattleEventType.Groping: return ShowGroping(e);
+                case BattleEventType.DirtThrown: return ShowDirtThrown(e);
+                case BattleEventType.Missed: return ShowMissed(e);
                 default: return 0f; // Victory · Defeat · FleeBlocked
             }
         }
@@ -215,18 +223,21 @@ namespace WordRPG.UI
             return 0.6f;
         }
 
-        // 말줄임덩굴 (#246 사용자): 양옆 자리의 쓰러진 덩굴 카드를 새 카드로
+        // 말줄임덩굴 (#246 사용자): 양옆 자리의 쓰러진 덩굴 카드를 새 카드로. 파묻두더지 (#310)는 구멍에서 두더지 동료 하나
         private float ShowMinionsGrown(BattleEvent e)
         {
-            Cue($"덩굴 자람 {e.Summoned.Count}");
-            Log("덩굴이 순식간에 늘어났다!");
-            Float(e.Actor, "덩굴이 순식간에 늘어났다!", Palette.Gold, 44);
-            Sound.Play(Sfx.VineGrow);
+            bool mole = IsMoleBoss(e.Actor);
+            string line = mole ? "구멍에서 새로운 두더지 동료가 나타났다!" : "덩굴이 순식간에 늘어났다!";
+            Cue(mole ? $"두더지 동료 {e.Summoned.Count}" : $"덩굴 자람 {e.Summoned.Count}");
+            Log(line);
+            Float(e.Actor, line, Palette.Gold, 44);
+            Sound.Play(mole ? Sfx.MoleDig : Sfx.VineGrow);
             GimmickHits++;
             foreach (var unit in e.Summoned)
             {
                 PlaceMinion(unit);
-                PlayFx(unit, Fx.Leaf, 1.4f);
+                if (mole) PlayFx(unit, Fx.Smoke, 1.4f, 1.2f, new Color(0.75f, 0.6f, 0.4f));
+                else PlayFx(unit, Fx.Leaf, 1.4f);
             }
             return 0.9f;
         }

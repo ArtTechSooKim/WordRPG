@@ -42,10 +42,17 @@ MONSTERS = {
     "ink_newt": ("Actor/Monsters/AxolotBlue/SpriteSheet.png", 16),       # 먹물도롱뇽 (먹물 웅덩이에 숨었다 튀어나옴)
     "boss_ellipsis_vine": ("Actor/Boss/GiantBamboo/Idle.png", 62),       # 말줄임덩굴
     "vine_minion": ("Actor/Boss/GiantBamboo/Idle.png", 62),              # 말줄임덩굴이 키우는 덩굴 (#246 — 같은 그림)
+    # 1.5 깊은 동굴 (#310 사용자: 해골·거미·박쥐 새로). 해골은 힐끔해골(Skeleton)과 헷갈리지 않게 SkeletonDemon, 거미·박쥐는 동굴·초원과 다른 색
+    "oldword_skeleton": ("Actor/Characters/SkeletonDemon/SpriteSheet.png", 16),  # 옛말뼈다귀
+    "veil_spider": ("Actor/Monsters/SpiderYellow/SpriteSheet.png", 16),  # 가림거미
+    "echo_bat": ("Actor/Monsters/YellowsBat/SpriteSheet.png", 16),       # 되풀이박쥐
+    "boss_burrow_mole": ("Actor/Monsters/Mole/Mole.png", 16),            # 파묻두더지 (보스 — 필드에선 5×5칸으로 크게)
+    "mole_minion": ("Actor/Monsters/Mole2/Mole2.png", 16),               # 꼬마두더지 (회색 두더지를 흙빛으로 — MONSTER_TINTS)
 }
 # 같은 그림을 다른 색으로 (채널별 곱) — 먹물도롱뇽 = 서고 잉크 웅덩이 같은 남보라
 MONSTER_TINTS = {
     "ink_newt": (0.62, 0.48, 0.92),
+    "mole_minion": (0.88, 0.68, 0.48),
 }
 # 지울 줄 (맨 위 = 0): 떠 있는 유령 발밑의 그림자 줄은 전투 카드에서 빨간 줄로만 보여서 지운다
 MONSTER_CLEAR_ROWS = {
@@ -173,6 +180,7 @@ NPC_SHEETS = {
     "npc_woodcutter": "Actor/Characters/ManGreen/SpriteSheet.png",
     "npc_pilgrim": "Actor/Characters/Shaman/SpriteSheet.png",
     "npc_miner": "Actor/Characters/Caveman/SpriteSheet.png",
+    "npc_old_miner": "Actor/Characters/OldMan/SpriteSheet.png",  # 깊은 동굴 뿌리 쉼터의 늙은 광부 (#310)
     "npc_mule": "Actor/Animals/Donkey/SpriteSheeGreySide.png",  # 23×16 두 장
     "npc_frog": "Actor/Animals/Frog/SpriteSheet.png",           # 16×16 두 장
     # 상점 가판대 안의 상인 (#210)
