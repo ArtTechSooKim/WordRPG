@@ -46,13 +46,12 @@ MONSTERS = {
     "oldword_skeleton": ("Actor/Characters/SkeletonDemon/SpriteSheet.png", 16),  # 옛말뼈다귀
     "veil_spider": ("Actor/Monsters/SpiderYellow/SpriteSheet.png", 16),  # 가림거미
     "echo_bat": ("Actor/Monsters/YellowsBat/SpriteSheet.png", 16),       # 되풀이박쥐
-    "boss_burrow_mole": ("Actor/Monsters/Mole/Mole.png", 16),            # 파묻두더지 (보스 — 필드에선 5×5칸으로 크게)
-    "mole_minion": ("Actor/Monsters/Mole2/Mole2.png", 16),               # 꼬마두더지 (회색 두더지를 흙빛으로 — MONSTER_TINTS)
+    # 파묻두더지(boss_burrow_mole)·꼬마두더지(mole_minion)는 PixelLab으로 그려 바로 넣음 (#311 사용자: 팩 두더지 16px는 심심함 —
+    # 팩 보스를 예시로 48px → 40px로 줄이고 얼굴 손질). 팩에 맞는 그림이 없어 여기 표에 안 넣음 (다시 돌려도 덮어쓰지 않게)
 }
 # 같은 그림을 다른 색으로 (채널별 곱) — 먹물도롱뇽 = 서고 잉크 웅덩이 같은 남보라
 MONSTER_TINTS = {
     "ink_newt": (0.62, 0.48, 0.92),
-    "mole_minion": (0.88, 0.68, 0.48),
 }
 # 지울 줄 (맨 위 = 0): 떠 있는 유령 발밑의 그림자 줄은 전투 카드에서 빨간 줄로만 보여서 지운다
 MONSTER_CLEAR_ROWS = {
