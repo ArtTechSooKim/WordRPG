@@ -209,7 +209,7 @@ MonoBehaviour:
   boss:
     species: {fileID: 11400000, guid: 1476930e20dc645459e0cf79fe4a799f, type: 2}
     level: 24
-    rewardRelic: {fileID: 0}
+    rewardRelic: {fileID: 11400000, guid: 7cc03ddf5a1b9cf498d669f5fe068ef2, type: 2}
     rewardItem: {fileID: 0}
     bossLine: "\uBB3B\uC5B4 \uB450\uBA74\u2026 \uC544\uBB34\uB3C4 \uB2E4\uC2DC \uAEBC\uB0B4\uC9C0
       \uC54A\uC796\uC544."

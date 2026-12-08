@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35710cec1d88f164fb5d9f37dda09273, type: 3}
+  m_Name: relic_fossil
+  m_EditorClassIdentifier: WordRPG::WordRPG.Heroes.RelicData
+  relicId: relic_fossil
+  displayName: "\uC61B\uB9D0 \uD654\uC11D"
+  description: "\uD30C\uBB3B\uB450\uB354\uC9C0\uAC00 \uAD74\uC744 \uD30C\uB2E4 \uCE90\uB0B8
+    \uB3CC. \uC544\uC8FC \uBA3C \uC61B\uB0A0 \uB545\uC5D0 \uBB3B\uD78C \uB9D0\uC774
+    \uD654\uC11D\uC774 \uB418\uC5B4 \uB0A8\uC558\uB2E4. \uADC0\uC5D0 \uB300\uBA74
+    \uBAA8\uB798\uBC14\uB78C \uC18C\uB9AC\uAC00 \uB09C\uB2E4."
+  role: 0
+  icon: {fileID: 0}
+  placeholderColor: {r: 0.75, g: 0.72, b: 0.6, a: 1}
+  skill: {fileID: 11400000, guid: 71a1e3103f4428044a7ab461197e79d8, type: 2}
+  awakenedSkill: {fileID: 11400000, guid: dfcf4124f8ddaae408736510a939bee6, type: 2}
+  awakenLevel: 3
+  baseBonus:
+    maxHp: 0
+    attack: 10
+    defense: 0
+  bonusPerLevel:
+    maxHp: 0
+    attack: 3
+    defense: 0
+  upgradeItem: {fileID: 11400000, guid: 1e3af499576bc6040a52fac76ed9d294, type: 2}
+  upgradeCosts:
+  - itemCount: 1
+    gold: 30
+  - itemCount: 2
+    gold: 60
+  - itemCount: 2
+    gold: 90
+  - itemCount: 3
+    gold: 120
+  - itemCount: 3
+    gold: 150

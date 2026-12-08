@@ -77,6 +77,7 @@ MonoBehaviour:
   relics:
   - {fileID: 11400000, guid: 0a6bb6350c64997468755f814f9f9371, type: 2}
   - {fileID: 11400000, guid: 06210a911078d3644a1fbbd663124d76, type: 2}
+  - {fileID: 11400000, guid: 7cc03ddf5a1b9cf498d669f5fe068ef2, type: 2}
   - {fileID: 11400000, guid: 6342b1987d1925f4ea9d7fe71a94d883, type: 2}
   - {fileID: 11400000, guid: 29358ee9eb0002246a4b541533b5e92d, type: 2}
   - {fileID: 11400000, guid: c3cf9b0f8943bed43976182ff5144417, type: 2}

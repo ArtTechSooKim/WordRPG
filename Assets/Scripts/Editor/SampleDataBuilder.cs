@@ -489,6 +489,14 @@ namespace WordRPG.EditorTools
             var moleClaw = Skill("mole_claw", "발톱 공격", "굴을 파던 커다란 발톱에 힘을 모았다가 힘껏 내리찍는다.", SkillKind.Damage, SkillTarget.SingleEnemy, 370, QuizDirection.EnglishToMeaning,
                 chargeTurns: 1); // 말줄임덩굴(310)보다 센 한 방 — BalanceSimulationTests.BossesGetHarderInStoryOrder
             var minionScratch = Skill("mole_minion_scratch", "꼬마 할퀴기", "작은 앞발로 바지런히 할퀸다.", SkillKind.Damage, SkillTarget.SingleEnemy, 85, QuizDirection.EnglishToMeaning);
+            // 파묻두더지 보상 성유물 (#312 사용자: 두더지 몸이 아니라 '파다가 발견한 보물' — 다른 보스 성유물처럼 보스가 품고 있던 것).
+            // 늦게 얻는 적 하나 큰 한 방 (적 전체 성유물은 많고 하나 공격은 마법 지팡이뿐 — 보스 몸통용). 그림 = Tools/make_fossil_relic.py
+            var fossilWake = Skill("fossil_wake", "화석 깨우기", "화석 속에 굳어 있던 옛말이 깨어나 돌덩이처럼 적 하나에게 날아간다.",
+                SkillKind.Damage, SkillTarget.SingleEnemy, 46, QuizDirection.MeaningToEnglish);
+            var fossilAncient = Skill("fossil_ancient_words", "천 년의 옛말", "천 년 동안 묻혀 있던 옛말이 한꺼번에 깨어나 적 하나에게 쏟아진다.",
+                SkillKind.Damage, SkillTarget.SingleEnemy, 64, QuizDirection.MeaningToEnglish);
+            var fossil = Relic("relic_fossil", "옛말 화석", "파묻두더지가 굴을 파다 캐낸 돌. 아주 먼 옛날 땅에 묻힌 말이 화석이 되어 남았다. 귀에 대면 모래바람 소리가 난다.",
+                MonsterRole.Attacker, new Color(0.75f, 0.72f, 0.6f), fossilWake, fossilAncient, new MonsterStats(0, 10, 0), new MonsterStats(0, 3, 0), glowMoss);
 
             var oldwordSkeleton = Monster("oldword_skeleton", "옛말뼈다귀", "아무도 쓰지 않는 옛말만 덜그럭덜그럭 되뇌는 해골. 글자 화석 사이를 어슬렁거린다.", MonsterRole.Defender,
                 new Color(0.85f, 0.8f, 0.7f), new MonsterStats(38, 15, 14), new MonsterStats(7, 3, 3), new[] { boneRattle, boneThrow },
@@ -541,6 +549,7 @@ namespace WordRPG.EditorTools
                 boss.FindPropertyRelative("species").objectReferenceValue = burrowMole;
                 boss.FindPropertyRelative("level").intValue = 24;
             });
+            SetBossRewardRelicIfEmpty(deepCavePath, fossil); // #312 — 에셋은 #310에 이미 만들어짐
 
             // --- 도망 등급 (#84 사용자 결정): 약함 = 항상 도망 / 보통 = 1/4 확률로 단어 문제 / 강함 = 늘 단어 문제 (틀리면 차례를 놓침).
             //     초원의 잉크 슬라임·낙서 박쥐·동굴의 깜빡유령은 약함, 숲·정글·동굴의 보통 몬스터는 보통,
@@ -1664,6 +1673,18 @@ namespace WordRPG.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        // 이미 있는 지역 에셋에 보스 보상 성유물을 나중에 정했을 때 (#312). 사람이 넣은 다른 성유물은 건드리지 않음
+        private static void SetBossRewardRelicIfEmpty(string areaPath, RelicData relic)
+        {
+            var area = AssetDatabase.LoadAssetAtPath<FieldArea>(areaPath);
+            if (area == null || relic == null) return;
+            var so = new SerializedObject(area);
+            var reward = Prop(so, "boss").FindPropertyRelative("rewardRelic");
+            if (reward.objectReferenceValue != null) return;
+            reward.objectReferenceValue = relic;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static void SetRelicDescriptionIf(string relicId, string from, string to)
         {
             var relic = AssetDatabase.LoadAssetAtPath<RelicData>($"{Root}/Relics/{relicId}.asset");
@@ -1990,6 +2011,7 @@ namespace WordRPG.EditorTools
             ["echo_bat_screech"] = SkillFx.Sound, ["echo_bat_bite"] = SkillFx.Claw,
             ["mole_scratch"] = SkillFx.Claw, ["mole_minion_scratch"] = SkillFx.Claw, ["mole_claw"] = SkillFx.Heavy,
             ["mole_burrow_strike"] = SkillFx.Rock, ["mole_dirt_throw"] = SkillFx.Rock,
+            ["fossil_wake"] = SkillFx.Rock, ["fossil_ancient_words"] = SkillFx.Letters, // 옛말 화석 (#312)
         };
 
         private static SkillData Skill(string id, string name, string description, SkillKind kind, SkillTarget target,
