@@ -495,7 +495,7 @@ namespace WordRPG.EditorTools
                 SkillKind.Damage, SkillTarget.SingleEnemy, 46, QuizDirection.MeaningToEnglish);
             var fossilAncient = Skill("fossil_ancient_words", "천 년의 옛말", "천 년 동안 묻혀 있던 옛말이 한꺼번에 깨어나 적 하나에게 쏟아진다.",
                 SkillKind.Damage, SkillTarget.SingleEnemy, 64, QuizDirection.MeaningToEnglish);
-            var fossil = Relic("relic_fossil", "옛말 화석", "파묻두더지가 굴을 파다 캐낸 돌. 아주 먼 옛날 땅에 묻힌 말이 화석이 되어 남았다. 귀에 대면 모래바람 소리가 난다.",
+            var fossil = Relic("relic_fossil", "옛말 화석", "파묻두더지가 굴을 파다 캐낸 모래빛 돌. 말이 모래가 되어 흩어지기 전의 한 마디가 화석으로 굳어 남았다. 귀에 대면 모래바람 소리가 난다.",
                 MonsterRole.Attacker, new Color(0.75f, 0.72f, 0.6f), fossilWake, fossilAncient, new MonsterStats(0, 10, 0), new MonsterStats(0, 3, 0), glowMoss);
 
             var oldwordSkeleton = Monster("oldword_skeleton", "옛말뼈다귀", "아무도 쓰지 않는 옛말만 덜그럭덜그럭 되뇌는 해골. 글자 화석 사이를 어슬렁거린다.", MonsterRole.Defender,
