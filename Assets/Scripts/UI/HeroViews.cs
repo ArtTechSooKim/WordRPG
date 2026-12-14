@@ -369,6 +369,11 @@ namespace WordRPG.UI
             page.countText = UiKit.Display(UiKit.Label("Count", root, "", 40, Palette.Gold, 0.01f, 0.835f, 0.99f, 0.875f, TextAnchor.MiddleLeft));
             page.grid = UiKit.Rect("Grid", root, 0, 0.655f, 1, 0.83f);
             for (int i = 0; i < MaxCells; i++) page.cells.Add(page.BuildCell(i));
+            // 그림 크기는 칸 높이(픽셀)로 정하므로 화면 크기가 정해진 뒤 다시 맞춤 — 처음 연 순간의 크기로 굳으면 그림이 '+0'에 가려질 만큼 작아짐 (#313)
+            page.grid.gameObject.AddComponent<SizeWatcher>().Changed = () =>
+            {
+                if (page.Root.activeInHierarchy) page.LayoutCells();
+            };
             page.BuildDetail(UiKit.RoundPanel("RelicDetail", root, Palette.PanelLight, UiKit.RadiusLg, 0, 0, 1, 0.64f));
             return page;
         }
