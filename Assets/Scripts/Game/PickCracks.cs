@@ -24,6 +24,13 @@ namespace WordRPG.Game
             return session.Inventory.GetCount(tool) > 0 || session.Hero.Knows(tool);
         }
 
+        // 빛의 틈 앞에서 화석이 떨리는지 (#314 사용자 — 2.0 고리 ①): 이 지역 보스의 보상 성유물(깊은 동굴 = 옛말 화석)을 가졌음
+        public static bool FossilStirs(FieldArea area, Heroes.Hero hero)
+        {
+            var fossil = area != null && area.Boss != null ? area.Boss.RewardRelic : null;
+            return fossil != null && hero != null && hero.Owns(fossil);
+        }
+
         // 붙어 있는 틈 칸 한 덩어리 (두 칸 통로면 두 칸 — 한 번에 벌어짐)
         public static List<Vector2Int> Group(FieldArea area, Vector2Int cell)
         {

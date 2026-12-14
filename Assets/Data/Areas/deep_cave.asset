@@ -227,6 +227,7 @@ MonoBehaviour:
   glowStoneRelic: {fileID: 0}
   requiresFullVersion: 1
   storyOrder: 6
+  springOpenedByBossOf: {fileID: 11400000, guid: 3eaceaca8882957449f036b992066ba9, type: 2}
   asksReviewAfterBoss: 0
   dictionaryName: "\uAE4A\uC740 \uB3D9\uAD74\uC758 \uC0AC\uC804"
   goldRaccoonSpots: []

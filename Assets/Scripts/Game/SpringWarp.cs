@@ -61,8 +61,16 @@ namespace WordRPG.Game
             if (areas == null) return new List<FieldArea>();
             var list = areas.Where(area => area != null).ToList();
             if (!IsOpen(list, world)) return new List<FieldArea>();
-            return list.Where(area => area != here && (ownsFullVersion || !area.RequiresFullVersion) && HasSeenSpring(area, world))
+            return list.Where(area => area != here && (ownsFullVersion || !area.RequiresFullVersion) && CanReach(area, world))
                 .OrderBy(area => area.StoryOrder).ToList();
+        }
+
+        // 이미 본 샘 — 또는 길을 여는 보스를 이미 이겨서 미리 열린 샘 (#314 사용자: 1.5 깊은 동굴은 말줄임덩굴을 이긴 사람에게 바로)
+        public static bool CanReach(FieldArea area, WorldState world)
+        {
+            if (SpringOf(area.Map) == null) return false;
+            var openedBy = area.SpringOpenedByBossOf;
+            return HasSeenSpring(area, world) || (openedBy != null && world.IsBossDefeated(openedBy.BossId));
         }
 
         // 샘 길은 첫 보스(이야기 순서로 가장 앞 지역의 보스 = 서고의 까먹대왕)를 물리친 뒤에 열림 (#232 사용자: 그 전엔 서고와 초원을

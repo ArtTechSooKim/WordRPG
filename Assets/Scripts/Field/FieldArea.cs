@@ -179,6 +179,9 @@ namespace WordRPG.Field
         [Tooltip("이야기 순서 (샘 이동 창에 나오는 순서, #216). 새 지역은 맨 뒤 번호로")]
         [SerializeField] private int storyOrder;
 
+        [Tooltip("이 지역 보스를 이긴 사람은 이 지역의 샘을 아직 못 봤어도 샘으로 바로 올 수 있음 (#314 사용자: 깊은 동굴 = 동굴 — 업데이트 전에 말줄임덩굴을 이긴 사람이 계단까지 다시 걷지 않게). 비우면 본 샘만")]
+        [SerializeField] private FieldArea springOpenedByBossOf;
+
         [Tooltip("이 지역 보스를 이긴 뒤 후기를 부탁함 (#252 사용자: 동굴). 세이브마다 한 번 — ReviewPrompt")]
         [SerializeField] private bool asksReviewAfterBoss;
 
@@ -220,6 +223,7 @@ namespace WordRPG.Field
         public bool HasDictionary => !string.IsNullOrEmpty(dictionaryName);
         public bool RequiresFullVersion => requiresFullVersion;
         public int StoryOrder => storyOrder;
+        public FieldArea SpringOpenedByBossOf => springOpenedByBossOf != null && springOpenedByBossOf.Boss != null ? springOpenedByBossOf : null;
         public bool AsksReviewAfterBoss => asksReviewAfterBoss;
         public ItemData BossKey => bossKey;
         public int BossGateWords => bossGateWords;

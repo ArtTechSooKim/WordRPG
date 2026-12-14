@@ -299,6 +299,21 @@ namespace WordRPG.Tests
             Assert.IsTrue(Touches(shut, chestCells[index]), "곡괭이는 틈을 벌리기 전에 얻음");
         }
 
+        // #314 사용자 (2.0 고리 ①): 옛말 화석을 가지고 빛의 틈 앞에 서면 화석이 떨림 — 2.0에서 화석이 틈을 엶
+        [Test]
+        public void TheFossilStirsAtTheLightCrack()
+        {
+            var area = Load("deep_cave");
+            var fossil = area.Boss.RewardRelic;
+            Assert.AreEqual("relic_fossil", fossil.RelicId, "파묻두더지의 보상 = 옛말 화석");
+            var session = GameSession.NewGame(TestData.Hero(new MonsterStats(100, 10, 10)), 3);
+            Assert.IsFalse(PickCracks.FossilStirs(area, session.Hero), "화석이 없으면 바람 냄새만");
+            session.Hero.AddRelic(fossil);
+            Assert.IsTrue(PickCracks.FossilStirs(area, session.Hero));
+            Assert.IsFalse(PickCracks.FossilStirs(Load("cave"), session.Hero), "다른 지역 보스의 보상이 아님");
+            Assert.IsFalse(PickCracks.FossilStirs(null, session.Hero), "데이터가 없어도 안전");
+        }
+
         [Test]
         public void TheLightCrackLeaksLightAlongTheWayNotThroughWalls()
         {

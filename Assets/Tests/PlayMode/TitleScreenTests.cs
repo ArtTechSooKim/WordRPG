@@ -316,6 +316,7 @@ namespace WordRPG.Tests
             FindButton(dialog, "DialogConfirmButton").onClick.Invoke();
             Assert.IsTrue(title.IsDialogOpen, "마지막 1.5 깊은 동굴 안내 (#310)");
             StringAssert.Contains("1.5 업데이트 안내", AllText(dialog));
+            StringAssert.Contains("이미 물리쳤다면 샘에서 바로 갈 수 있어요!", AllText(dialog), "말줄임덩굴을 이긴 사람은 샘에서 바로 (#314 사용자)");
             CollectionAssert.Contains(system.Load().Data.Notices, UpdateNotices.DeepCave.Id);
             FindButton(dialog, "DialogConfirmButton").onClick.Invoke();
             Assert.IsFalse(title.IsDialogOpen);

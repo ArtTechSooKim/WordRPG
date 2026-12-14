@@ -653,6 +653,8 @@ namespace WordRPG.EditorTools
             SetExitsIfMismatch(cavePath, (deepCavePath, 0, cavePath), (junglePath, 0, null));
             SetExitDoorIf(junglePath, 0, 0, 1);
             SetExitsIfMismatch(deepCavePath, (cavePath, 0, null));
+            // 말줄임덩굴을 이긴 사람은 깊은 동굴의 샘(계단 바로 아래 쉼터)으로 바로 (#314 사용자 — 업데이트 전에 이긴 사람이 계단까지 다시 걷지 않게)
+            SetSpringOpenedBy(deepCavePath, cavePath);
             BuildCourses();
             BuildGiftEvents();
             BuildUpdateMails();
@@ -1527,6 +1529,15 @@ namespace WordRPG.EditorTools
             if (area == null) return;
             var so = new SerializedObject(area);
             Prop(so, "storyOrder").intValue = order;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetSpringOpenedBy(string areaPath, string bossAreaPath)
+        {
+            var area = AssetDatabase.LoadAssetAtPath<FieldArea>(areaPath);
+            if (area == null) return;
+            var so = new SerializedObject(area);
+            Prop(so, "springOpenedByBossOf").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FieldArea>(bossAreaPath);
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

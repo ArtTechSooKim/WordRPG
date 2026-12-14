@@ -22,6 +22,7 @@ namespace WordRPG.UI
         public int DigHits => dig != null ? dig.Hits : 0;
         public int CracksOpened { get; private set; }
         public string LastRecordRead { get; private set; }
+        public string LastLightCrackLine { get; private set; } // 테스트용
 
         // 첫 기록 [확인]: 주인공이 벽의 옛 글자를 읽음 (글 = FieldArea records — 사용자 글)
         private void ReadRecord(Vector2Int cell)
@@ -39,10 +40,14 @@ namespace WordRPG.UI
             bubbleKeepUntil = Time.unscaledTime + 1.5f;
         }
 
-        // 빛의 틈 [확인]: 1.5엔 모래에 막혀 지나갈 수 없음 (2.0에서 사막으로)
+        // 빛의 틈 [확인]: 1.5엔 모래에 막혀 지나갈 수 없음 (2.0에서 사막으로). 옛말 화석을 가졌으면 화석이 떨림 —
+        // 2.0에서 화석이 틈을 엶 (#314 사용자 GDD 9-18 '2.0 고리' ①: 첫 기록 '첫 기록을 기억하는 이가 길을 열리라')
         private void TouchLightCrack()
         {
-            bubble.Say("모래에 꽉 막혀 지나갈 수 없다.\n바람에서 모래 냄새가 나… 이 너머엔 뭐가 있을까?", 5f);
+            LastLightCrackLine = PickCracks.FossilStirs(area, session.Hero)
+                ? "모래에 꽉 막혀 지나갈 수 없다.\n화석이 희미하게 떨린다… 아직은 모래가 너무 두꺼워"
+                : "모래에 꽉 막혀 지나갈 수 없다.\n바람에서 모래 냄새가 나… 이 너머엔 뭐가 있을까?";
+            bubble.Say(LastLightCrackLine, 5f);
             bubbleKeepUntil = Time.unscaledTime + 1.5f;
         }
 

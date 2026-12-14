@@ -111,5 +111,34 @@ namespace WordRPG.Tests
             CollectionAssert.DoesNotContain(SpringWarp.Destinations(all, areas["meadow"], world, false), areas["forest"]);
             CollectionAssert.Contains(SpringWarp.Destinations(all, areas["meadow"], world, false), library, "무료 지역은 그대로");
         }
+
+        // #314 사용자: 업데이트 전에 말줄임덩굴을 이긴 사람은 깊은 동굴에 가 본 적이 없어도 샘에서 바로 (계단 바로 아래 쉼터의 샘으로)
+        [Test]
+        public void TheDeepCaveSpringIsOpenToThoseWhoBeatTheVine()
+        {
+            var areas = RealAreas();
+            var all = areas.Values.ToList();
+            var deep = areas["deep_cave"];
+            var world = new WorldState();
+            world.MarkBossDefeated(areas["library"].BossId);
+            foreach (var id in new[] { "meadow", "library", "forest", "jungle", "cave" }) See(world, areas[id]);
+            CollectionAssert.DoesNotContain(SpringWarp.Destinations(all, areas["cave"], world, true), deep, "말줄임덩굴 전엔 안 나옴");
+
+            world.MarkBossDefeated(areas["cave"].BossId);
+            Assert.IsFalse(world.IsExplored(deep.AreaId, SpringWarp.SpringOf(deep.Map).Value), "깊은 동굴엔 아직 안 가 봄");
+            CollectionAssert.Contains(SpringWarp.Destinations(all, areas["meadow"], world, true), deep, "어느 샘에서든 바로");
+            CollectionAssert.Contains(SpringWarp.Destinations(all, areas["cave"], world, true), deep);
+            CollectionAssert.DoesNotContain(SpringWarp.Destinations(all, areas["meadow"], world, false), deep, "정식판 지역은 그대로");
+
+            // 미리 열리는 샘은 그 지역으로 가는 길을 여는 보스와 같아야 함 (다른 지역은 이야기 순서대로 — 본 샘만)
+            foreach (var area in all)
+            {
+                if (area.SpringOpenedByBossOf == null) continue;
+                Assert.AreEqual("deep_cave", area.AreaId, "미리 열리는 샘은 깊은 동굴만 (사용자 #314)");
+                bool opensTheWay = all.Any(from => from.Exits.Any(exit => exit.Target == area && exit.OpenedByBossOf == area.SpringOpenedByBossOf));
+                Assert.IsTrue(opensTheWay, $"{area.name}: 길을 여는 보스와 같은 보스");
+            }
+            Assert.AreSame(areas["cave"], deep.SpringOpenedByBossOf);
+        }
     }
 }
