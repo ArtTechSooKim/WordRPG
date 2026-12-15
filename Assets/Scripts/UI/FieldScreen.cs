@@ -317,7 +317,7 @@ namespace WordRPG.UI
             GiveFullVersionGift(); // 이미 산 사람도 한 번 (#233)
             DeliverMail(); // 업데이트 편지 같은 메일 (#275)
             if (NeedsPrologue) StartCoroutine(Prologue()); // (못 본 입장 영상) → 모습·이름 → (새 게임이면 프롤로그) → 걷기 안내
-            else if (showTutorials && !session.Tutorials.Has(TutorialProgress.Field)) StartCoroutine(FieldGuide());
+            else if (showTutorials) StartFieldGuideIfDue();
             return true;
         }
 

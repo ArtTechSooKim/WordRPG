@@ -42,6 +42,7 @@ namespace WordRPG.Game
         };
 
         private readonly HashSet<string> seen = new HashSet<string>();
+        private bool replayRequested; // [튜토리얼 다시 보기]를 눌렀음 — 세이브에 남지 않음 (앱을 다시 켜면 잊음)
 
         public TutorialProgress() { }
 
@@ -55,7 +56,16 @@ namespace WordRPG.Game
         public bool Has(string id) => seen.Contains(id);
         public void Mark(string id) => seen.Add(id);
         // 튜토리얼 다시 보기: 본 안내·빨간 점을 지움 (입장 영상을 본 기록은 남김)
-        public void Clear() => seen.RemoveWhere(id => id != Intro);
+        public void Clear()
+        {
+            seen.RemoveWhere(id => id != Intro);
+            replayRequested = true;
+        }
+
+        // 필드에 들어올 때 걷기·달리기 안내('여기를 끌어서 이동')를 띄울지 (#316): 아직 안 봤고, 처음 하는 사람(싸운 적 없음)이거나
+        // [튜토리얼 다시 보기]를 눌렀을 때만. 안내는 끝까지 밀어 달려 봐야 끝나는데, 그 전에 앱을 끈 세이브는 기록이 없어서
+        // 한참 하던 사람에게도 켤 때마다 다시 떴음 (1.5 (1) 사용자: 업데이트 안내 [확인] 뒤 '여기를 끌어서 이동') → 싸워 본 사람은 본 것으로
+        public bool FieldGuideDue(int battlesFought) => !Has(Field) && (battlesFought == 0 || replayRequested);
 
         public void MarkAll()
         {

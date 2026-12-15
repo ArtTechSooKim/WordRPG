@@ -379,6 +379,17 @@ namespace WordRPG.UI
             if (!fieldTutorialRunning) StartCoroutine(FieldGuide());
         }
 
+        // 필드에 들어올 때 걷기 안내 (#316): 처음 하는 사람·[튜토리얼 다시 보기]만. 싸워 본 사람인데 기록이 없으면(안내 중간에 앱을 끔) 본 것으로
+        private void StartFieldGuideIfDue()
+        {
+            if (session.Tutorials.FieldGuideDue(session.Record.BattlesFought)) StartCoroutine(FieldGuide());
+            else if (!session.Tutorials.Has(TutorialProgress.Field))
+            {
+                session.Tutorials.Mark(TutorialProgress.Field);
+                SaveNow();
+            }
+        }
+
         // 처음 필드에 들어오면 (#61, 사용자 피드백 '글이 너무 많다'): 스틱 받침 위에서 손끝이 끄는 모습 + 바로 위에 한 줄
         // (#65 기기 확인: 넓은 스틱 영역 기준이라 안내가 너무 멀었음 → 받침 기준) → 두 칸 걸어 보면 →
         // 끝까지 미는 모습 + 한 줄 → 달려 보면 끝. 화면을 막지 않고, 그동안만 몬스터가 나오지 않는다.

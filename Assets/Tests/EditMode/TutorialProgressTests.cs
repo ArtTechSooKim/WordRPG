@@ -43,6 +43,25 @@ namespace WordRPG.Tests
             CollectionAssert.DoesNotContain(TutorialProgress.All, TutorialProgress.Intro, "다시 보기 목록이 아님");
         }
 
+        // #316 걷기 안내는 처음 하는 사람과 [튜토리얼 다시 보기]만 — 안내 중간에 앱을 꺼서 기록이 없는 세이브도 싸워 봤으면 다시 안 뜸
+        [Test]
+        public void FieldGuideIsOnlyForNewPlayersOrReplay()
+        {
+            var progress = new TutorialProgress();
+            Assert.IsTrue(progress.FieldGuideDue(0), "새 게임");
+            Assert.IsFalse(progress.FieldGuideDue(12), "기록이 없어도 싸워 본 사람은 안 뜸 (1.5 (1) 사용자)");
+
+            progress.Mark(TutorialProgress.Field);
+            Assert.IsFalse(progress.FieldGuideDue(0), "본 사람");
+
+            progress.Clear(); // [튜토리얼 다시 보기]
+            Assert.IsTrue(progress.FieldGuideDue(12), "다시 보기를 누르면 하던 사람도");
+
+            var reloaded = new TutorialProgress(progress.Seen); // 다시 켬 — 다시 보기를 누른 것은 세이브에 안 남음
+            Assert.IsFalse(reloaded.FieldGuideDue(12));
+            Assert.IsTrue(reloaded.FieldGuideDue(0));
+        }
+
         // #138 1.1의 영상 기록(intro_video)은 못 열어도 남았으므로 인정하지 않음 → 1.2로 업데이트하면 한 번 더
         [Test]
         public void OldIntroRecordDoesNotCount()

@@ -71,7 +71,7 @@ namespace WordRPG.UI
             Sound.PlayMusic(AreaMusic);
 
             heroSetupRunning = false;
-            if (showTutorials && !session.Tutorials.Has(TutorialProgress.Field)) StartCoroutine(FieldGuide());
+            if (showTutorials) StartFieldGuideIfDue();
         }
 
         private void MarkIntroSeen()

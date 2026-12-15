@@ -195,6 +195,24 @@ namespace WordRPG.Tests
             yield return null;
         }
 
+        // #316 (1.5 (1) 사용자: 업데이트 뒤 켜자마자 '여기를 끌어서 이동'): 걷기 안내 중간(달려 보기 전)에 앱을 끈 세이브는 기록이 없음
+        // → 싸워 본 사람이면 다시 띄우지 않고 본 것으로 저장
+        [UnityTest]
+        public IEnumerator WalkGuideDoesNotReturnForPlayersWhoHaveFought()
+        {
+            var session = NewSession();
+            session.Record.RecordBattle(true, 3, 0);
+            session.Tutorials.Mark(TutorialProgress.Confirm);
+            var field = CreateField(session);
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.IsFalse(field.Guide.IsShowing && field.Guide.CurrentText.Contains("끌어서 이동"), "하던 사람에게 걷기 안내가 다시 뜸");
+            Assert.IsTrue(session.Tutorials.Has(TutorialProgress.Field), "본 것으로");
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
         // 설정 > [튜토리얼 다시 보기]: 걷기 안내부터 다시
         [UnityTest]
         public IEnumerator ReplayFromSettingsShowsTheWalkGuideAgain()

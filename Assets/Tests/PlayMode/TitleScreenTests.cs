@@ -386,6 +386,7 @@ namespace WordRPG.Tests
             FindButton(title.transform.Find("TitleCanvas/SafeArea/SettingsView"), "TutorialReplayButton").onClick.Invoke();
             Assert.AreEqual(false, started, "이어서 시작");
             Assert.IsFalse(manager.Session.Tutorials.Has(TutorialProgress.Field), "안내를 다시 볼 수 있게");
+            Assert.IsTrue(manager.Session.Tutorials.FieldGuideDue(99), "싸워 본 사람도 다시 보기를 누르면 필드에서 걷기 안내 (#316)");
 
             Object.Destroy(title.gameObject);
             yield return null;
