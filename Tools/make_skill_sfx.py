@@ -27,6 +27,10 @@ FF = imageio_ffmpeg.get_ffmpeg_exe()
 CC0 = os.path.join(ROOT, "Builds", "music_pilot", "glass", "pack75")
 # CC0 녹음 (#239): OpenGameArt 'Ice breaking/shattering' (IgnasD) — 얼음이 갈라지는 '저저적'. 깃 밖 사본 (라이선스 페이지 사본은 ice 폴더)
 ICE = os.path.join(ROOT, "Builds", "music_pilot", "glass", "ice", "files", "IceShatters")
+# CC0 녹음 (#318 곡괭이 '깡'): OpenGameArt '100 CC0 metal and wood SFX' (rubberduck) · 'Metal Impact Sounds' (BMacZero) · 'Breaking Rock' (themightyglider) —
+# 깃 밖 사본, 라이선스 페이지 사본은 _license 폴더. 표의 폴더 칸에 이 값을 쓰면 .ogg/.wav를 그대로 읽음
+PICK = os.path.join(ROOT, "Builds", "music_pilot", "pickaxe")
+METAL100, METALIMPACT, ROCKBREAK = (os.path.join(PICK, d) for d in ("metal100", "metalimpact", "rockbreak"))
 # 얇은 유리처럼 높은 소리는 덜 깎음 (#239 — 사용자가 이 깎기로 듣고 고름)
 SOFT_TONE = "highshelf=f=3000:g=-6,lowpass=f=8000"
 GLASS_TONE = "highshelf=f=5000:g=-4,lowpass=f=11000"  # 유리 깨짐 (#242 사용자: SOFT_TONE은 너무 작고 '탁' 같음) — 반짝임(2~5kHz)은 두고 아주 높은 쇳소리만 조금
@@ -102,6 +106,9 @@ SOUNDS = {
 def source(folder, file, sounds):
     if folder in (CC0, ICE):
         return os.path.join(folder, file + ".ogg")
+    if folder in (METAL100, METALIMPACT, ROCKBREAK):
+        ogg = os.path.join(folder, file + ".ogg")
+        return ogg if os.path.exists(ogg) else os.path.join(folder, file + ".wav")
     return os.path.join(sounds, folder, file + ".wav")
 
 

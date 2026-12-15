@@ -83,7 +83,8 @@ namespace WordRPG.UI
             }
             bubble.Hide();
             transitioning = false;
-            crackDialog.Show("곡괭이질을 해 볼까?", $"단어의 뜻을 맞힐 때마다 '깡!' — {PickCracks.HitsNeeded}번 맞히면 틈이 벌어진다.\n틀려도 괜찮아요.",
+            // #318 사용자: 설명엔 '깡!' 대신 곡괭이로 깬다고만 ('깡'은 소리로)
+            crackDialog.Show("곡괭이질을 해 볼까?", $"단어의 뜻을 맞힐 때마다 곡괭이로 틈을 깬다.\n{PickCracks.HitsNeeded}번 깨면 틈이 벌어진다. 틀려도 괜찮아요.",
                 "해 보기", false, () => StartDig(cell), "skill_attack", "나중에");
         }
 
@@ -116,7 +117,7 @@ namespace WordRPG.UI
             var look = new PreemptLook
             {
                 Banner = "곡괭이질!",
-                BannerSub = "뜻을 맞히면 깡!",
+                BannerSub = "뜻을 맞히면 곡괭이로 깬다!",
                 HitTitle = "깡!",
                 HitSub = dig.Hits + 1 >= PickCracks.HitsNeeded ? "틈이 벌어졌다!" : $"틈이 조금 벌어졌다 ({dig.Hits + 1}/{PickCracks.HitsNeeded})",
                 MissTitle = "틱…",
