@@ -92,8 +92,11 @@ SOUNDS = {
     "frogcharge": ([(ELEMENT, "Bubble", 0, 0, "asetrate=44100*0.6,aresample=44100,atrim=0:0.45,asetpts=PTS-STARTPTS,afade=t=out:st=0.33:d=0.12"),
                     (ELEMENT, "Bubble", -3, 260, "asetrate=44100*0.55,aresample=44100,atrim=0:0.5,asetpts=PTS-STARTPTS,afade=t=out:st=0.38:d=0.12")], 0, -9.0),
     # 1.5 깊은 동굴 (#310 사용자): 곡괭이질 — 맞히면 '깡'(쇠가 바위를 때리고 울림), 틀리면 '틱'(가볍게 긁히고 부스러기가 조금)
-    "pickaxeclang": ([(HIT, "Impact4", 0, 0, "atrim=0:0.3,asetpts=PTS-STARTPTS"), (HIT, "Hit3", -4, 0),
-                      (BONUS, "Coin3", -16, 15, "asetrate=44100*0.7,aresample=44100,atrim=0:0.35,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.15")], 0, -5.0),
+    # #319 사용자: 후보 B(CC0 쇠 소리 + 돌 맞는 소리) + 예전 '둥'(팩 Impact4·Hit3·Coin3 — 예전처럼 TONE으로 깎은 채) + 더 크게(리미터로 평균을 키움, 최고 -1dB)
+    "pickaxeclang": ([(METAL100, "metal_hit_03", 0, 0), (CC0, "bfh1_rock_hit_01", -6, 0),
+                      (HIT, "Impact4", -2, 0, "atrim=0:0.3,asetpts=PTS-STARTPTS," + TONE), (HIT, "Hit3", -6, 0, TONE),
+                      (BONUS, "Coin3", -18, 15, "asetrate=44100*0.7,aresample=44100,atrim=0:0.35,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.15")],
+                     0, 5.0, {"tone": SOFT_TONE + ",alimiter=limit=0.89:attack=1:release=40:level=0", "lift": False}),
     "pickaxetick": ([(HIT, "Hit9", -2, 0, "atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.08:d=0.04"),
                      (ELEMENT, "Grass2", -10, 70, "atrim=0:0.25,asetpts=PTS-STARTPTS,afade=t=out:st=0.15:d=0.1,highpass=f=400")], 0, -10.0),
     # 파묻두더지 (#310): 흙을 파헤치는 '사바박' — 풀 소리를 낮춰 흙처럼 + 둔탁한 '퍽'
