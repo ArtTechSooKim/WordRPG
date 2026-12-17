@@ -266,7 +266,15 @@ namespace WordRPG.UI
             Log($"{e.Target.DisplayName} 쓰러졌다!");
             Sound.Play(Sfx.Faint);
             PlayFx(e.Target, Fx.Smoke);
+            Vanish(e.Target, 0.45f);
             return 0.5f;
+        }
+
+        // 쓰러진 적은 연기 속에서 카드가 사라짐 (#320 사용자). 아군은 어둡게 남음 — 쓰러진 동료는 샘에서 회복 (#294)
+        private void Vanish(BattleUnit unit, float seconds)
+        {
+            if (unit == null || unit.IsPlayerSide || !viewOf.TryGetValue(unit, out var view)) return;
+            StartCoroutine(view.Vanish(seconds * animationScale));
         }
 
         // 보스전에서 이긴 순간 쓰러지는 보스 — 결정타의 느린 화면 그대로 (뒤이어 PlayEvents가 화면을 다시 밝히고 기다림)
@@ -278,6 +286,7 @@ namespace WordRPG.UI
             Log($"{e.Target.DisplayName} 쓰러졌다!");
             Sound.Play(Sfx.Faint, 0.7f);
             PlayFx(e.Target, Fx.Smoke, 2.5f, 1.4f);
+            Vanish(e.Target, 1.2f); // 느린 화면이라 천천히
         }
 
         // 라운드가 바뀌면 화면을 실제 값 그대로 (보호막 턴 #294 포함). 수련은 라운드 대신 '수련'

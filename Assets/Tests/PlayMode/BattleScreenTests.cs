@@ -291,6 +291,48 @@ namespace WordRPG.Tests
             yield return null;
         }
 
+        // #320 사용자: 쓰러진 적은 카드가 사라짐 (HP 0인 꼬마두더지 카드가 그대로 남아 있었음) — 남은 적·자리는 그대로
+        [UnityTest]
+        public IEnumerator DefeatedEnemyCardDisappears()
+        {
+            var strike = TestData.Skill("strike", SkillKind.Damage, SkillTarget.SingleEnemy, 40);
+            var hero = Hero(new MonsterStats(999, 300, 10), strike);
+            var enemy = TestData.Species("enemy", new MonsterStats(10, 1, 0), new MonsterStats(0, 0, 0), strike);
+            var table = Table(enemy);
+            Set(table, "minGroupSize", 2);
+            Set(table, "maxGroupSize", 2);
+            var go = new GameObject("BattleScreenUnderTest");
+            var screen = go.AddComponent<BattleScreen>();
+            screen.Configure(table, Words(), GameSession.NewGame(hero, 1), animScale: 0.01f);
+            yield return null;
+            yield return null;
+            var root = screen.transform;
+            Assert.AreEqual(2, screen.Engine.Enemies.Count);
+            yield return WaitFor(() =>
+            {
+                var engine = screen.Engine;
+                if (engine.Enemies[0].IsDefeated || engine.Enemies[1].IsDefeated) return true;
+                var confirm = ActiveButton(root, "CardConfirmButton");
+                if (confirm != null) confirm.onClick.Invoke();
+                else if (engine.Phase == BattlePhase.AnsweringQuiz && engine.CurrentQuestion != null)
+                    ActiveButton(root, $"Choice_{engine.CurrentQuestion.CorrectIndex}")?.onClick.Invoke();
+                else (ActiveButton(root, "Enemy_0") ?? ActiveButton(root, "Intensity_0") ?? ActiveButton(root, "SkillButton_0"))?.onClick.Invoke();
+                return false;
+            }, 10f);
+            int gone = screen.Engine.Enemies[0].IsDefeated ? 0 : 1;
+            Assert.IsFalse(screen.Engine.Enemies[1 - gone].IsDefeated, "한 차례에 하나만 쓰러짐");
+            var goneCard = FindButton(root, $"Enemy_{gone}");
+            var leftCard = FindButton(root, $"Enemy_{1 - gone}");
+            float CardAlpha(Button card) => card.transform.Find("Card").GetComponent<CanvasGroup>().alpha;
+            yield return WaitFor(() => CardAlpha(goneCard) <= 0.001f, 3f);
+            Assert.AreEqual(0f, CardAlpha(goneCard), 0.001f, "쓰러진 적의 카드는 사라짐");
+            Assert.IsFalse(goneCard.interactable, "사라진 카드는 누를 수 없음");
+            Assert.IsTrue(goneCard.gameObject.activeInHierarchy, "자리는 남김 — 다른 카드가 움직이지 않게");
+            Assert.AreEqual(1f, CardAlpha(leftCard), 0.001f, "남은 적은 그대로");
+            Object.Destroy(go);
+            yield return null;
+        }
+
         // #238 사용자 ㉑ 아이디어 1: 헷갈너구리와 싸울 땐 보기 버튼이 2초마다 자리를 섞음 (섞이기 직전에 흔들림). 누른 버튼 = 그 버튼의 보기
         [UnityTest]
         public IEnumerator TheMuddleRaccoonShufflesTheChoiceButtons()

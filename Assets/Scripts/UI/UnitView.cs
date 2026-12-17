@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using WordRPG.Battle;
@@ -28,6 +29,10 @@ namespace WordRPG.UI
         private Image shieldAura;
         private Color shieldColor = new Color(0.6f, 0.85f, 1f);
         private Color baseColor;
+        private CanvasGroup cardGroup; // 카드 모습만 (효과 그림은 Root 아래라 같이 흐려지지 않음)
+
+        public bool Vanished { get; private set; } // 쓰러진 적 — 카드가 사라짐 (#320)
+        public float CardAlpha => cardGroup.alpha; // 테스트용
 
         // HP 막대 채움의 오른쪽 끝 (회복 때 차오르는 빛이 따라감 — #137)
         public Vector3 HpEdgeWorld => hpFill.TransformPoint(new Vector3(hpFill.rect.xMax, hpFill.rect.center.y, 0f));
@@ -48,6 +53,7 @@ namespace WordRPG.UI
 
             var card = UiKit.RoundPanel("Card", view.Root, Palette.Panel, UiKit.RadiusLg);
             card.raycastTarget = false;
+            view.cardGroup = card.gameObject.AddComponent<CanvasGroup>();
 
             view.art = UiKit.RoundPanel("Art", card.transform, Palette.PanelLight, UiKit.RadiusMd, 0.06f, 0.42f, 0.94f, 0.95f);
             view.art.raycastTarget = false;
@@ -152,14 +158,30 @@ namespace WordRPG.UI
 
         public void SetFrame(Color? color)
         {
-            frame.color = color ?? Color.clear;
+            frame.color = Vanished ? Color.clear : color ?? Color.clear;
         }
 
         public void SetSelectable(bool selectable, Action onClick = null)
         {
             Button.onClick.RemoveAllListeners();
             if (onClick != null) Button.onClick.AddListener(() => onClick());
-            Button.interactable = selectable;
+            Button.interactable = selectable && !Vanished;
+        }
+
+        // 쓰러진 적의 카드가 서서히 사라짐 (#320 사용자: HP 0인 꼬마두더지 카드가 그대로 남아 있었음). 자리는 비워 둠 — 다른 카드가 움직이지 않게
+        public IEnumerator Vanish(float seconds)
+        {
+            Vanished = true;
+            SetFrame(null);
+            SetSelectable(false);
+            float from = cardGroup.alpha;
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                if (cardGroup == null) yield break;
+                cardGroup.alpha = Mathf.Lerp(from, 0f, t / seconds);
+                yield return null;
+            }
+            if (cardGroup != null) cardGroup.alpha = 0f;
         }
     }
 }
