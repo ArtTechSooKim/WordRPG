@@ -8,7 +8,7 @@ using WordRPG.Words;
 
 namespace WordRPG.UI
 {
-    // 필드 > 1.5 깊은 동굴 (#310 사용자, GDD 9-18): 첫 기록 'R'(벽 글 읽기) · 갈라진 틈 '%'(곡괭이질 — 선제공격처럼 단어 문제, 세 번 '깡'이면 벌어짐) ·
+    // 필드 > 1.5 깊은 동굴 (#310 사용자, GDD 9-18): 첫 기록 'R'(벽 글 읽기) · 갈라진 틈 '%'(곡괭이질 — 선제공격처럼 단어 문제, 연속 세 번 '깡'이면 벌어짐, 틀리면 '팅' 처음부터 #321) ·
     // 빛의 틈 '*'(1.5엔 모래에 막혀 빛만 — 2.0에 사막 출입구). 규칙은 PickCracks·PickaxeDig·FieldArea.RecordLine, 빛은 CaveLight.CrackLights
     public partial class FieldScreen
     {
@@ -21,6 +21,7 @@ namespace WordRPG.UI
         public bool IsDigging => dig != null;          // 테스트용
         public int DigHits => dig != null ? dig.Hits : 0;
         public int CracksOpened { get; private set; }
+        public int DigFails { get; private set; } // 테스트용 — '팅'으로 끝난 곡괭이질 수 (#321)
         public string LastRecordRead { get; private set; }
         public string LastLightCrackLine { get; private set; } // 테스트용
 
@@ -83,8 +84,8 @@ namespace WordRPG.UI
             }
             bubble.Hide();
             transitioning = false;
-            // #318 사용자: 설명엔 '깡!' 대신 곡괭이로 깬다고만 ('깡'은 소리로)
-            crackDialog.Show("곡괭이질을 해 볼까?", $"단어의 뜻을 맞힐 때마다 곡괭이로 틈을 깬다.\n{PickCracks.HitsNeeded}번 깨면 틈이 벌어진다. 틀려도 괜찮아요.",
+            // #318 사용자: 설명엔 '깡!' 대신 곡괭이로 깬다고만 ('깡'은 소리로) · #321: 한 번이라도 틀리면 처음부터
+            crackDialog.Show("곡괭이질을 해 볼까?", $"단어의 뜻을 맞힐 때마다 곡괭이로 틈을 깬다.\n{PickCracks.HitsNeeded}번 연속으로 깨면 틈이 벌어진다.\n한 번이라도 틀리면 처음부터!",
                 "해 보기", false, () => StartDig(cell), "skill_attack", "나중에");
         }
 
@@ -120,9 +121,9 @@ namespace WordRPG.UI
                 BannerSub = "뜻을 맞히면 곡괭이로 깬다!",
                 HitTitle = "깡!",
                 HitSub = dig.Hits + 1 >= PickCracks.HitsNeeded ? "틈이 벌어졌다!" : $"틈이 조금 벌어졌다 ({dig.Hits + 1}/{PickCracks.HitsNeeded})",
-                MissTitle = "틱…",
-                MissSub = "돌 부스러기만 떨어졌다",
-                TimeoutSub = "시간 초과! 돌 부스러기만 떨어졌다",
+                MissTitle = "팅!", // #321 사용자: 틀리면 곡괭이가 튕겨 나오고 처음부터
+                MissSub = "곡괭이가 튕겨 나왔다… 처음부터 다시",
+                TimeoutSub = "시간 초과! 곡괭이가 튕겨 나왔다… 처음부터 다시",
                 HitSound = Sfx.PickaxeClang,
                 MissSound = Sfx.PickaxeTick,
                 Slash = false
@@ -138,8 +139,18 @@ namespace WordRPG.UI
                 StartCoroutine(FieldFx.Play(transform, CellCenter(digCell), Fx.Rock, correct ? 1.3f : 0.6f, animationScale, 14,
                     tint: correct ? new Color(1f, 0.92f, 0.75f) : new Color(0.7f, 0.65f, 0.6f)));
                 if (dig.Done) StartCoroutine(OpenCrack(digCell));
+                else if (dig.Failed) StopDig();
                 else StartCoroutine(SwingAgain());
             }, Focus, TilePixels, 0, settings != null && settings.Vibration, look);
+        }
+
+        // '팅' — 이번 곡괭이질은 끝 (#321). 다시 [확인]하면 처음부터
+        private void StopDig()
+        {
+            dig = null;
+            digQuiz = null;
+            DigFails++;
+            interactCooldown = 0.8f; // 도장을 보는 동안 [확인]이 바로 다시 열지 않게
         }
 
         private IEnumerator SwingAgain()

@@ -231,18 +231,36 @@ namespace WordRPG.Tests
         }
 
         [Test]
-        public void ThreeClangsOpenItAndMissesOnlyTick()
+        public void ThreeClangsInARowOpenIt()
         {
             var dig = new PickaxeDig();
             Assert.IsTrue(dig.Swing(true), "깡");
-            Assert.IsFalse(dig.Swing(false), "틱");
-            Assert.AreEqual(1, dig.Hits);
+            Assert.IsTrue(dig.Swing(true));
             Assert.IsFalse(dig.Done);
-            dig.Swing(true);
-            dig.Swing(true);
-            Assert.IsTrue(dig.Done, "세 번 깡");
-            Assert.AreEqual(4, dig.Swings);
+            Assert.IsTrue(dig.Swing(true));
+            Assert.IsTrue(dig.Done, "연속 세 번 깡");
+            Assert.IsFalse(dig.Failed);
+            Assert.AreEqual(3, dig.Swings);
             Assert.IsFalse(dig.Swing(true), "다 벌어지면 끝");
+            Assert.AreEqual(3, dig.Swings);
+        }
+
+        // #321 사용자: 한 번이라도 틀리면 '팅' 하고 끝 — 다시 하면 처음부터 (예전엔 틀려도 다음 문제)
+        [Test]
+        public void OneMissEndsTheDig()
+        {
+            var dig = new PickaxeDig();
+            dig.Swing(true);
+            dig.Swing(true);
+            Assert.IsFalse(dig.Swing(false), "팅");
+            Assert.IsTrue(dig.Failed);
+            Assert.IsTrue(dig.Over);
+            Assert.IsFalse(dig.Done, "두 번 깡이어도 안 벌어짐");
+            Assert.IsFalse(dig.Swing(true), "끝난 뒤엔 더 휘두를 수 없음");
+            Assert.AreEqual(2, dig.Hits);
+            Assert.AreEqual(3, dig.Swings);
+            var again = new PickaxeDig();
+            Assert.AreEqual(0, again.Hits, "다시 하면 처음부터");
         }
     }
 

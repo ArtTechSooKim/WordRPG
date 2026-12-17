@@ -155,7 +155,8 @@
      입구 = 동굴 맵 맨 위 'D'(말줄임덩굴을 이기면 열림) — 동굴 출입구 번호가 밀려 정글 0 ↔ 동굴 **1**, 동굴 0 ↔ 깊은 동굴 0. 같은 테마 출입구도 특수 그림 Tiles/{테마}_Door_{테마} (`FieldArt.ForDoor`, 돌계단 = Cave_Door_Cave).
      맵 글자: '=' 돌계단 · 'R' 첫 기록([확인] = FieldArea `records` 한 줄, 맵 순서 — 글은 시놉시스 그대로) · '%' 갈라진 틈(이어진 덩어리 = 하나, 규칙 `PickCracks`, 세이브 = WorldState 이벤트 `crack:{id}`) ·
      '*' 빛의 틈(1.5엔 막힘 — 걸음 거리로 퍼지는 따뜻한 빛 `CaveLight.CrackLights`, 2.0에 사막 출입구 — **옛말 화석이 틈을 엶** #314 사용자, 1.5엔 화석을 가지면 혼잣말 '화석이 희미하게 떨린다…' `PickCracks.FossilStirs`). 곡괭이질 = FieldArea `crackTool`(기술문서 곡괭이질 — **가지고만 있어도**, 무너진 갱도 상자) →
-     선제공격과 같은 QTE(`PreemptView` + `PreemptLook` 글·소리 바꾸기) 한 문제씩, 맞히면 '깡'·틀리면 '틱', 깡 3번 = 벌어짐 (`PickaxeDig`, 화면 `FieldScreen.DeepCave`). 열쇠 K는 틈 안 (DeepCaveDataTests).
+     선제공격과 같은 QTE(`PreemptView` + `PreemptLook` 글·소리 바꾸기) 한 문제씩, 맞히면 '깡', 연속 깡 3번 = 벌어짐 · 한 번이라도 틀리면 '팅' 하고 끝 → 다시 하면 처음부터 (#321 사용자, `PickaxeDig.Failed`, 화면 `FieldScreen.DeepCave`). 열쇠 K는 틈 안 (DeepCaveDataTests).
+     **2.0에선 깊은 동굴 보스 뒤 '시작 지점으로 돌아갈까요?'를 없앰** (#321 사용자 — 그대로 있어야 빛의 틈 → 사막으로 이어짐, GDD 9-18)
      맵 원본 = `python Tools/deep_cave_map.py` → Builds/maps/DeepCaveMap.txt → 상수, 그림 = `python Tools/make_deep_cave_art.py`. 보스 파묻두더지 = 기믹 Burrow (아래 보스 기믹) ·
      보상 성유물 옛말 화석 `relic_fossil` (#312 — 두더지가 파다 캐낸 보물, 적 하나 공격 46 → 64, 그림 = `python Tools/make_fossil_relic.py` 손으로 찍은 16px)
    - 통로는 두 칸 너비 (사용자 요청 #67): 새 맵은 `python Tools/widen_maps.py --only {상수} [--apply]`로 한 칸 통로를 넓힘 (상수·에셋 같이)

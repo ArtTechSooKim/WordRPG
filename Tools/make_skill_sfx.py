@@ -97,8 +97,9 @@ SOUNDS = {
                       (HIT, "Impact4", -2, 0, "atrim=0:0.3,asetpts=PTS-STARTPTS," + TONE), (HIT, "Hit3", -6, 0, TONE),
                       (BONUS, "Coin3", -18, 15, "asetrate=44100*0.7,aresample=44100,atrim=0:0.35,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.15")],
                      0, 5.0, {"tone": SOFT_TONE + ",alimiter=limit=0.89:attack=1:release=40:level=0", "lift": False}),
-    "pickaxetick": ([(HIT, "Hit9", -2, 0, "atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.08:d=0.04"),
-                     (ELEMENT, "Grass2", -10, 70, "atrim=0:0.25,asetpts=PTS-STARTPTS,afade=t=out:st=0.15:d=0.1,highpass=f=400")], 0, -10.0),
+    # #321 사용자: 틀리면 '팅' 하고 곡괭이가 튕겨 나옴 (처음부터) — 후보 1: CC0 짧은 쇠 '팅'(clink2) + 돌 부스러기 조금. 예전 '틱' = 팩 Hit9 + Grass2 (-10)
+    "pickaxetick": ([(METALIMPACT, "clink2", 0, 0),
+                     (ROCKBREAK, "rock_break", -16, 60, "atrim=0:0.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.1")], 0, -5.0, {"tone": SOFT_TONE}),
     # 파묻두더지 (#310): 흙을 파헤치는 '사바박' — 풀 소리를 낮춰 흙처럼 + 둔탁한 '퍽'
     "moledig": ([(ELEMENT, "Grass", 2, 0, "asetrate=44100*0.75,aresample=44100,atrim=0:0.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.1"),
                  (ELEMENT, "Grass", -2, 140, "asetrate=44100*0.7,aresample=44100,atrim=0:0.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.1"),

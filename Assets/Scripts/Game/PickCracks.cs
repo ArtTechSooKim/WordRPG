@@ -5,8 +5,9 @@ using WordRPG.Field;
 namespace WordRPG.Game
 {
     // 깊은 동굴의 갈라진 틈 '%' (#310 사용자): 틈 사이로 반짝이는 것(열쇠)이 보임 → 기술문서 '곡괭이질'이 있으면(배우지 않고 가방에만 있어도)
-    // [확인]으로 곡괭이질 — 선제공격처럼 단어 한 문제, 맞히면 '깡' 하고 틈이 조금 벌어지고, 틀리면 '틱' 하고 부스러기만 → 다음 문제.
-    // 모두 HitsNeeded번 맞히면 틈이 벌어져 지나갈 수 있음 (세이브 = WorldState 이벤트 — 세이브 칸 없음). 도중에 그만두면 처음부터
+    // [확인]으로 곡괭이질 — 선제공격처럼 단어 한 문제, 맞히면 '깡' 하고 틈이 조금 벌어짐 → 다음 문제.
+    // HitsNeeded번 연속으로 맞히면 틈이 벌어져 지나갈 수 있음 (세이브 = WorldState 이벤트 — 세이브 칸 없음).
+    // 한 번이라도 틀리면 '팅' 하고 곡괭이가 튕겨 나와 끝 — 다시 하면 처음부터 (#321 사용자: 기회를 너무 계속 줌)
     public static class PickCracks
     {
         public const int HitsNeeded = 3;
@@ -62,19 +63,22 @@ namespace WordRPG.Game
         }
     }
 
-    // 곡괭이질 한 번의 흐름 (#310): 문제마다 Swing(맞혔는지) → HitsNeeded번 맞히면 Done. 틀려도 벌점 없이 다음 문제
+    // 곡괭이질 한 번의 흐름 (#310): 문제마다 Swing(맞혔는지) → HitsNeeded번 연속으로 맞히면 Done, 한 번이라도 틀리면 Failed (#321)
     public class PickaxeDig
     {
         public int Hits { get; private set; }
         public int Swings { get; private set; }
+        public bool Failed { get; private set; } // '팅' — 곡괭이가 튕겨 나옴, 이번 곡괭이질은 끝
         public bool Done => Hits >= PickCracks.HitsNeeded;
+        public bool Over => Done || Failed;
 
         // 반환 = 이번에 '깡' (맞힘)
         public bool Swing(bool correct)
         {
-            if (Done) return false;
+            if (Over) return false;
             Swings++;
             if (correct) Hits++;
+            else Failed = true;
             return correct;
         }
     }

@@ -31,7 +31,7 @@ namespace WordRPG.UI
         FrogCharge,  // 빈칸두꺼비가 혀 날름 힘을 모을 때 '꾸르륵' (#270 사용자 F2 — 유령 웃음 대신, make_skill_sfx.py)
         // 1.5 깊은 동굴 (#310 — make_skill_sfx.py)
         PickaxeClang, // 곡괭이질 — 맞히면 '깡' (틈이 조금 벌어짐)
-        PickaxeTick,  // 곡괭이질 — 틀리면 '틱' (부스러기만)
+        PickaxeTick,  // 곡괭이질 — 틀리면 '팅' (곡괭이가 튕겨 나옴, #321 — 예전엔 '틱' 부스러기)
         MoleDig       // 파묻두더지가 땅굴을 팔 때·흙뿌리기·구멍에서 두더지 동료
     }
 
