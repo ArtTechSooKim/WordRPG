@@ -213,6 +213,49 @@ namespace WordRPG.Tests
             Assert.AreEqual(0, session.Inventory.GetCount(great));
             yield return new WaitForSecondsRealtime(1.5f);
             Assert.IsFalse(field.GiftOpen, "이번에 켠 동안은 다시 안 뜸 (다음에 켜면)");
+
+            // #323 사용자: [나중에]를 눌렀더니 그냥 사라짐 → 메일함 맨 위에 선물 줄 (빨간 점) — 누르면 다시 안내 창
+            Assert.IsTrue(field.MailDotVisible, "받을 선물이 메일함에 있음");
+            yield return Press(field, "MailButton");
+            var mailbox = field.MailboxScreen;
+            Assert.AreEqual(1, mailbox.RowCount);
+            StringAssert.Contains("크리스마스 선물", mailbox.RowText(0));
+            StringAssert.Contains("12월 31일까지", mailbox.RowText(0));
+            StringAssert.DoesNotContain("상처약", mailbox.RowText(0), "선물은 받기 전까지 비밀 (사용자)");
+            StringAssert.DoesNotContain("물약", mailbox.RowText(0));
+            Assert.IsNull(ActiveButton(field.transform, "MailDelete_christmas"), "메일이 아니라 지우기 없음");
+            yield return Press(field, "GiftRow_christmas");
+            Assert.IsFalse(mailbox.IsOpen, "메일함을 닫고");
+            Assert.IsTrue(field.GiftOpen, "선물 퀴즈 안내 창");
+            Assert.AreEqual(GiftQuizView.Stage.Intro, field.GiftView.Current);
+
+            // 다 풀면 선물 줄이 사라지고 편지가 들어옴
+            yield return Press(field, "GiftStartButton");
+            for (int i = 0; i < 3; i++)
+            {
+                yield return Press(field, $"GiftChoice_{CorrectChoice(field.GiftView)}");
+                yield return Press(field, "GiftNextButton");
+            }
+            Assert.IsTrue(session.World.HasEvent("christmas_2026"));
+            field.GiftView.Hide();
+            yield return Press(field, "MailButton");
+            Assert.AreEqual(1, mailbox.RowCount);
+            StringAssert.Contains("크리스마스 편지", mailbox.RowText(0));
+            Assert.IsNull(ActiveButton(field.transform, "GiftRow_christmas"));
+        }
+
+        // #323 사용자: 처음부터 했더니 크리스마스 창이 촌장 컷씬 때 뜸 → 첫 승리 뒤 목표 안내(촌장 이야기·목표 갱신)가 끝난 뒤
+        [UnityTest]
+        public IEnumerator WaitsUntilTheFirstWinGoalReminderEnds()
+        {
+            var session = Session(played: false);
+            var field = CreateField(session, December);
+            field.HoldGiftForGoalReminder(true);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsFalse(field.GiftOpen, "목표 안내 중엔 안 뜸");
+            field.HoldGiftForGoalReminder(false);
+            yield return WaitFor(() => field.GiftOpen, 2f);
+            Assert.IsTrue(field.GiftOpen, "끝나면 뜸");
         }
 
         [UnityTest]

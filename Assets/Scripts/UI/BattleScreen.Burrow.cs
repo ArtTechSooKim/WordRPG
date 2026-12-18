@@ -8,19 +8,20 @@ using WordRPG.Monsters;
 namespace WordRPG.UI
 {
     // 전투 > 파묻두더지 (#310 사용자 — GDD 9-18): 땅굴(보스 카드가 땅속으로 · 그동안 고를 수 없음) · 눈부심 · 어둠 ·
-    // 흙뿌리기(화면이 얼룩덜룩 — 다음 문제가 뜨면 크리티컬 시간의 반쯤에 걸쳐 서서히 사라짐) · 구멍에서 두더지 동료.
+    // 흙뿌리기(화면이 얼룩덜룩 — 다음 문제에 답할 때까지 그대로, 답하면 서서히 사라짐 #323) · 구멍에서 두더지 동료.
     // 규칙은 BattleEngine (ArenaDark · IsHidden · 사건 Burrowed·Dazzled·Adapted·Groping·DirtThrown·Missed)
     public partial class BattleScreen
     {
         private const float BuriedAlpha = 0.22f;  // 땅속 보스 카드 (흐릿하게 — 어디 있는지는 보이게)
         private const float DirtAlpha = 0.93f;    // 흙 얼룩 (Linear 색공간 — 진하게)
+        private const float DirtFadeSeconds = 0.6f; // 답한 뒤 흙이 사라지는 시간
         // 반딧돌을 다 밝히고도 졌을 때 (어둠 조언 대신)
         private const string BurrowLitHint = "파묻두더지가 땅속에 숨으면 보호막·회복으로 버티고, 두더지 동료는 광역 공격으로 한 번에 쓸어 버리자";
 
         private bool arenaDark;          // 깜깜한 곳에서 싸움 (그 지역 반딧돌을 다 밝히지 않음) — BeginBattle
         private Image dirt;              // 흙뿌리기 얼룩 한 장 (화면 전체, 누르기는 통과)
         private Texture2D dirtTexture;
-        private bool dirtPending;        // 흙이 튄 채 — 다음 문제가 뜨면 서서히 사라짐
+        private bool dirtPending;        // 흙이 튄 채 — 다음 문제에 답하면 서서히 사라짐
         private Coroutine dirtFade;
         private readonly System.Random dirtRng = new System.Random(); // 얼룩 모양 (전투 규칙의 rng와 따로)
 
@@ -116,7 +117,7 @@ namespace WordRPG.UI
             return 0.7f;
         }
 
-        // 흙뿌리기: 화면에 흙이 튐 → 다음 문제가 뜨면 서서히 사라짐
+        // 흙뿌리기: 화면에 흙이 튐 → 다음 문제에 답하면 서서히 사라짐
         private float ShowDirtThrown(BattleEvent e)
         {
             Cue($"흙 {e.Actor.DisplayName}");
@@ -159,13 +160,18 @@ namespace WordRPG.UI
             dirtPending = true;
         }
 
-        // 문제가 뜰 때 (AskQuestion): 튄 흙이 있으면 크리티컬 시간의 반쯤에 걸쳐 서서히 사라짐 (#310 사용자: 마리오카트 먹물처럼)
-        private void FadeDirtOnQuestion()
+        // 문제가 뜰 때 (AskQuestion): 튄 흙은 문제 창 위에 그대로 (#310 사용자: 마리오카트 먹물처럼)
+        private void RaiseDirtOnQuestion()
+        {
+            if (dirtPending && dirt != null) dirt.transform.SetAsLastSibling();
+        }
+
+        // 단어 하나에 답하면 (맞힘·틀림·시간 초과) 서서히 사라짐 (#323 사용자: 예전엔 크리티컬 시간의 반에 사라져서 너무 금방)
+        private void FadeDirtAfterAnswer()
         {
             if (!dirtPending || dirt == null) return;
             dirtPending = false;
-            dirt.transform.SetAsLastSibling();
-            dirtFade = StartCoroutine(FadeDirt(battleConfig.CriticalTimeSeconds * 0.5f));
+            dirtFade = StartCoroutine(FadeDirt(DirtFadeSeconds));
         }
 
         private IEnumerator FadeDirt(float seconds)

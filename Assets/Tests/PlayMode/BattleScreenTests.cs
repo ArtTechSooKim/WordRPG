@@ -220,6 +220,47 @@ namespace WordRPG.Tests
             yield return null;
         }
 
+        // #323 사용자: 흙 얼룩이 너무 금방 사라짐 → 다음 문제에서 단어 하나에 답할 때(맞히든 틀리든)까지 그대로, 답하면 사라짐
+        [UnityTest]
+        public IEnumerator ThrownDirtStaysUntilAWordIsAnswered()
+        {
+            var strike = TestData.Skill("strike", SkillKind.Damage, SkillTarget.SingleEnemy, 1);
+            var hero = Hero(new MonsterStats(999, 10, 10), strike);
+            var dirtSkill = TestData.Skill("dirt", SkillKind.Damage, SkillTarget.SingleEnemy, 1).Set("throwsDirt", true);
+            var mole = TestData.Species("mole", new MonsterStats(999, 1, 50), new MonsterStats(0, 0, 0), dirtSkill).Set("displayName", "두더지");
+            var go = new GameObject("BattleScreenUnderTest");
+            var screen = go.AddComponent<BattleScreen>();
+            screen.Configure(Table(mole), Words(), GameSession.NewGame(hero, 1), animScale: 0.01f,
+                config: new BattleConfig(answerTimeLimitSeconds: 8f, criticalTimeSeconds: 0.3f, criticalMultiplier: 1.5f, variance: 0f,
+                    expPerCorrectAnswer: 2));
+            yield return null;
+            yield return null;
+            var root = screen.transform;
+            // 첫 문제는 맞혀서 넘기고, 흙을 맞은 뒤의 문제까지
+            yield return WaitFor(() =>
+            {
+                var engine = screen.Engine;
+                bool asking = engine.Phase == BattlePhase.AnsweringQuiz && engine.CurrentQuestion != null
+                              && ActiveButton(root, $"Choice_{engine.CurrentQuestion.CorrectIndex}") != null;
+                if (asking && screen.DirtThrows > 0) return true;
+                if (asking) ActiveButton(root, $"Choice_{engine.CurrentQuestion.CorrectIndex}").onClick.Invoke();
+                else (ActiveButton(root, "CardConfirmButton") ?? ActiveButton(root, "Intensity_0") ?? ActiveButton(root, "SkillButton_0"))?.onClick.Invoke();
+                return false;
+            }, 10f);
+            Assert.Greater(screen.DirtThrows, 0, "흙을 맞음");
+            Assert.IsTrue(screen.DirtVisible, "문제가 떠도 흙은 그대로");
+
+            yield return new WaitForSecondsRealtime(0.8f); // 예전엔 크리티컬 시간의 반(0.15초)에 사라졌음
+            Assert.IsTrue(screen.DirtVisible, "답하기 전까진 그대로");
+
+            int wrong = (screen.Engine.CurrentQuestion.CorrectIndex + 1) % screen.Engine.CurrentQuestion.Choices.Count;
+            ActiveButton(root, $"Choice_{wrong}").onClick.Invoke(); // 틀려도
+            yield return new WaitForSecondsRealtime(1.0f);
+            Assert.IsFalse(screen.DirtVisible, "답하면 사라짐");
+            Object.Destroy(go);
+            yield return null;
+        }
+
         // #237 사용자 ㉝: 빈칸 울음을 맞은 다음 차례엔 문제 단어 글자의 25%가 빈칸 (s_cur_ty처럼)
         [UnityTest]
         public IEnumerator TheFrogBlanksEveryWordAndFillsItAfterTheAnswer()

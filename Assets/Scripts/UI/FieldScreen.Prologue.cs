@@ -189,6 +189,21 @@ namespace WordRPG.UI
         // #293부터 초원에선 촌장이 먼저 달려와 이야기하고 상처약을 줌 (FieldScreen.Cutscenes FirstWinCutscene) → 안내는 '목표 갱신!'
         private IEnumerator GoalReminder()
         {
+            goalReminderRunning = true; // 그동안 크리스마스 선물 창이 끼어들지 않게 (#323)
+            try
+            {
+                yield return GoalReminderSteps();
+            }
+            finally
+            {
+                goalReminderRunning = false;
+            }
+        }
+
+        private bool goalReminderRunning;
+
+        private IEnumerator GoalReminderSteps()
+        {
             var goal = Objectives.Current(session, area);
             var boss = goal.Destination != null && goal.Destination.Boss != null ? goal.Destination.Boss.Species : null;
             session.Tutorials.Mark(TutorialProgress.Goal);

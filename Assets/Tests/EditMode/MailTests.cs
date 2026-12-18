@@ -186,13 +186,38 @@ namespace WordRPG.Tests
             Mails.Delete(updated, letter);
             Assert.AreEqual(0, Mails.DeliverUpdateNotes(updated, Today), "지우면 다시 오지 않음");
 
-            // 새 게임: 안내도 메일도 없음 (세이브를 거쳐도)
+            // 새 게임: 지난 안내(1.4) 메일은 없음 (세이브를 거쳐도) — 가장 최근 안내 하나만 받음 (#323, 아래 테스트)
             var fresh = GameSession.NewGame(HeroData);
-            Assert.AreEqual(0, Mails.DeliverUpdateNotes(fresh, Today));
+            Assert.IsNull(fresh.Notices.NextUnseen(), "새 게임은 안내 창을 안 봄");
+            Mails.DeliverUpdateNotes(fresh, Today);
             var reloaded = GameSession.FromSaveData(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(fresh.ToSaveData(DateTime.UtcNow))), null, HeroData);
             Assert.AreEqual(0, Mails.DeliverUpdateNotes(reloaded, Today));
-            Assert.IsEmpty(Mails.Visible(reloaded, find));
+            Assert.IsEmpty(Mails.Visible(reloaded, find), "1.4 안내 메일은 없음");
             Assert.IsFalse(Mails.NeedsAttention(reloaded, find));
+        }
+
+        // #323 사용자: 처음부터 했더니 메일함에 1.5 업데이트 내용이 없음 → 새 게임도 가장 최근 업데이트 안내 하나는 메일함에 (지난 것은 건너뜀)
+        [Test]
+        public void NewGameGetsOnlyTheLatestUpdateNoteInTheMailbox()
+        {
+            var latest = UpdateNotices.LatestWithMail();
+            Assert.AreSame(UpdateNotices.DeepCave, latest);
+            var letters = UpdateNotices.WithMail().Select(n => Mail(n.MailId, MailDelivery.AfterUpdateNotice)).ToArray();
+            var find = Finder(letters);
+
+            var fresh = GameSession.NewGame(HeroData);
+            Assert.AreEqual(1, Mails.DeliverUpdateNotes(fresh, Today), "필드에 들어오면 최근 안내 하나");
+            Assert.AreEqual(0, Mails.DeliverUpdateNotes(fresh, Today), "한 번만");
+            Assert.AreEqual(latest.MailId, Mails.Visible(fresh, find).Single().mail.MailId);
+            Assert.IsTrue(Mails.NeedsAttention(fresh, find), "안 읽음 → 빨간 점");
+
+            // 세이브를 거쳐도 같음 · 지우면 다시 오지 않음
+            var reloaded = GameSession.FromSaveData(JsonUtility.FromJson<SaveData>(JsonUtility.ToJson(fresh.ToSaveData(DateTime.UtcNow))), null, HeroData);
+            Assert.AreEqual(0, Mails.DeliverUpdateNotes(reloaded, Today));
+            Assert.AreEqual(latest.MailId, Mails.Visible(reloaded, find).Single().mail.MailId);
+            Mails.Delete(reloaded, find(latest.MailId));
+            Assert.AreEqual(0, Mails.DeliverUpdateNotes(reloaded, Today));
+            Assert.IsEmpty(Mails.Visible(reloaded, find));
         }
     }
 }

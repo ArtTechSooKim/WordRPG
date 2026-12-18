@@ -105,13 +105,16 @@ namespace WordRPG.Game
         }
 
         // level을 안 주면 HeroData의 시작 레벨. 시작 성유물을 가지고(앞에서부터 끼운 채로) 시작한다.
-        // 업데이트 안내는 모두 본 것으로 (#115 — 새로 시작한 사람은 업데이트한 사람이 아님), 안내 메일도 받지 않음 (#286)
+        // 업데이트 안내 창은 모두 본 것으로 (#115 — 새로 시작한 사람은 업데이트한 사람이 아님).
+        // 안내 메일은 가장 최근 것 하나만 메일함에 (#323 사용자: 처음부터 했더니 메일함에 1.5 업데이트 내용이 없음) — 지난 안내는 건너뜀 (#286)
         public static GameSession NewGame(HeroData heroData, int? level = null)
         {
             var session = new GameSession(CreateHero(heroData, level ?? heroData.StartLevel), new Inventory(), new VocabularyProgress(),
                 new PlayerRecord(), new WorldState());
             session.Notices.MarkAll();
-            foreach (var notice in UpdateNotices.WithMail()) session.Mailbox.Skip(notice.MailId);
+            var latest = UpdateNotices.LatestWithMail();
+            foreach (var notice in UpdateNotices.WithMail())
+                if (notice != latest) session.Mailbox.Skip(notice.MailId);
             return session;
         }
 

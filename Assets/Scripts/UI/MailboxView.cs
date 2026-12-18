@@ -8,7 +8,8 @@ namespace WordRPG.UI
 {
     // 메일함 (#275, Figma '메일함 · 메일함 — 편지 읽기 · 메일함 — 지우기 확인 (#275)', 한 줄 = 컴포넌트 'Mail Row' State=Unread/Read).
     // 목록: 봉투 · 제목 · 보낸 사람·받은 날 · (받을 선물) · '새 편지' · [지우기]. 줄을 누르면 종이 편지(LetterPaper) + (붙은 선물 [선물 받기]) + [지우기]/[닫기].
-    // 읽으면 '새 편지'가 꺼지고 흐려짐. 지우기는 확인 창 — 안 받은 선물은 가방에 넣고 지움 (규칙 Mails)
+    // 읽으면 '새 편지'가 꺼지고 흐려짐. 지우기는 확인 창 — 안 받은 선물은 가방에 넣고 지움 (규칙 Mails).
+    // 안 받은 크리스마스 선물 퀴즈가 있으면 맨 위에 선물 줄 (#323 — 메일이 아니라 지우기 없음, 누르면 선물 퀴즈 안내 창. 무엇을 주는지는 쓰지 않음)
     public class MailboxView
     {
         private const float ScreenW = 1080f, ScreenH = 1920f;
@@ -33,6 +34,8 @@ namespace WordRPG.UI
         private Func<string, MailData> find;
         private Action onChanged;
         private MailData reading;
+        private GiftEvent pendingGift;
+        private Action<GiftEvent> onOpenGift;
 
         public GameObject Root { get; private set; }
         public ConfirmDialog Dialog { get; private set; }
@@ -132,12 +135,15 @@ namespace WordRPG.UI
             reader.SetActive(false);
         }
 
-        // changed: 읽음·선물·지우기마다 (저장 + 메일함 버튼의 점)
-        public void Show(GameSession gameSession, Func<string, MailData> findMail, Action changed)
+        // changed: 읽음·선물·지우기마다 (저장 + 메일함 버튼의 점). gift: 아직 안 받은 선물 퀴즈 (없으면 null) → 누르면 메일함을 닫고 openGift
+        public void Show(GameSession gameSession, Func<string, MailData> findMail, Action changed,
+            GiftEvent gift = null, Action<GiftEvent> openGift = null)
         {
             session = gameSession;
             find = findMail;
             onChanged = changed;
+            pendingGift = gift;
+            onOpenGift = openGift;
             status.text = "";
             Dialog.Hide();
             reader.SetActive(false);
@@ -168,9 +174,36 @@ namespace WordRPG.UI
         {
             foreach (var row in rows) UnityEngine.Object.Destroy(row.Root);
             rows.Clear();
+            if (pendingGift != null) rows.Add(BuildGiftRow(pendingGift));
             var visible = Mails.Visible(session, find);
             foreach (var (mail, state) in visible) rows.Add(BuildRow(mail, state));
-            empty.gameObject.SetActive(visible.Count == 0);
+            empty.gameObject.SetActive(rows.Count == 0);
+        }
+
+        // 안 받은 선물 퀴즈 한 줄 (#323): 선물 상자 · 이름 · 언제까지 · '선물' — 'Mail Row'와 같은 모양
+        private Row BuildGiftRow(GiftEvent gift)
+        {
+            const float w = 1032f, h = 150f;
+            var panel = UiKit.RoundPanel($"Gift_{gift.EventId}", content, Palette.Panel, UiKit.RadiusMd);
+            panel.gameObject.AddComponent<LayoutElement>().preferredHeight = h;
+            var row = new Row { Root = panel.gameObject, Open = UiKit.AddButton(panel) };
+            row.Open.name = $"GiftRow_{gift.EventId}";
+            row.Open.onClick.AddListener(() =>
+            {
+                Hide();
+                onOpenGift?.Invoke(gift);
+            });
+
+            var box = UiKit.IconImage("GiftBox", panel.transform, UiKit.ArtSprite("Event/gift_box"), 76 / w, 0.5f, 76 / w, 0.5f);
+            box.rectTransform.sizeDelta = new Vector2(80, 80);
+            UiKit.OneLine(UiKit.Label("Subject", panel.transform, gift.DisplayName, 34, Palette.Text,
+                148 / w, 0.5f, 760 / w, 0.86f, TextAnchor.MiddleLeft, FontStyle.Bold, true, 22));
+            UiKit.OneLine(UiKit.Label("Meta", panel.transform, $"퀴즈를 풀면 받아요 · {gift.EndLabel}까지", 26, Palette.TextDim,
+                148 / w, 0.14f, 760 / w, 0.5f, TextAnchor.MiddleLeft));
+            var pill = UiKit.Pill(UiKit.Panel("New", panel.transform, Red, 800 / w, 0.37f, 960 / w, 0.63f));
+            pill.raycastTarget = false;
+            UiKit.OneLine(UiKit.Display(UiKit.Label("Text", pill.transform, "선물", 28, Color.white, 0, 0, 1, 1)));
+            return row;
         }
 
         // 한 줄 (Figma 'Mail Row' 1032×150)

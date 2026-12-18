@@ -73,6 +73,14 @@ namespace WordRPG.Game
                 if (!string.IsNullOrEmpty(notice.MailId)) yield return notice;
         }
 
+        // 메일이 붙은 안내 중 가장 최근 것 — 새 게임은 이것만 메일함에 받음 (#323). 없으면 null
+        public static UpdateNotice LatestWithMail()
+        {
+            UpdateNotice latest = null;
+            foreach (var notice in WithMail()) latest = notice;
+            return latest;
+        }
+
         // 아직 안 본 안내 중 가장 오래된 것 (없으면 null)
         public UpdateNotice NextUnseen()
         {

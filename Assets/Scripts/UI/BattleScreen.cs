@@ -546,7 +546,7 @@ namespace WordRPG.UI
         private IEnumerator AskQuestion(QuizQuestion question, Action<float> onDone)
         {
             ShowPanel(quizPanel);
-            FadeDirtOnQuestion(); // 흙뿌리기 얼룩이 서서히 사라짐 (#310)
+            RaiseDirtOnQuestion(); // 흙뿌리기 얼룩은 답할 때까지 문제 위에 (#310·#323)
             bool blanked = engine != null && engine.WordsBlanked && !engine.IsFleeQuiz; // 빈칸두꺼비와 싸우는 동안 (#237·#245)
             quizPrompt.text = blanked && question.Direction == QuizDirection.EnglishToMeaning ? WordBlanks.Mask(question.Prompt, blankRng) : question.Prompt;
             string hint = (blanked ? "빈칸 단어 — " : "") + (quizHintPrefix ?? "") + (question.Direction == QuizDirection.EnglishToMeaning ? "이 단어의 뜻은?" : "알맞은 영단어는?");
@@ -634,6 +634,7 @@ namespace WordRPG.UI
             if (shuffledOnce) RestoreChoiceAnchors(homes); // 다음 문제는 제자리부터
             if (blanked) ShowFilledWords(question);
             foreach (var button in choiceButtons) button.interactable = false;
+            FadeDirtAfterAnswer(); // 답했으면 흙이 서서히 사라짐 (#323)
             onDone(elapsed);
         }
 

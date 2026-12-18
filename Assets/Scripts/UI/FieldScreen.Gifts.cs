@@ -5,7 +5,8 @@ namespace WordRPG.UI
 {
     // 필드 — 철마다 여는 선물 퀴즈 (#274 사용자: 12월 1~31일에 켠 사람에게 크리스마스 단어 3문제 — 기본 선물 + 맞힌 문제마다 하나 더,
     // 선물은 상자를 열 때까지 비밀, 받은 뒤 개발자의 편지).
-    // 그 시기에 들어오면 바로 뜸 (#275 사용자 — 처음 시작 흐름·걷기 안내 중에는 끝난 뒤). [나중에]면 다음에 켤 때 다시.
+    // 그 시기에 들어오면 바로 뜸 (#275 사용자 — 처음 시작 흐름·걷기 안내 중에는 끝난 뒤, 첫 승리 뒤 촌장 이야기·목표 갱신도 끝난 뒤 #323).
+    // [나중에]면 메일함 맨 위에 '크리스마스 선물' 줄로 남고(#323 사용자: 나중에를 눌렀더니 그냥 사라짐 — 받을 때까지, 그 시기 동안) 다음에 켤 때도 다시.
     // 다 풀면 그 자리에서 소지품에 넣고 저장 → 올해는 다시 안 뜸 (규칙 GiftEvents, 받은 기록 = WorldState 이벤트). 편지는 메일함에도
     public partial class FieldScreen
     {
@@ -18,6 +19,7 @@ namespace WordRPG.UI
         private float giftIdle;
 
         public GiftQuizView GiftView => giftView; // 테스트용
+        public void HoldGiftForGoalReminder(bool hold) => goalReminderRunning = hold; // 테스트용 — 첫 승리 뒤 목표 안내가 도는 것처럼
         public bool GiftOpen => giftView != null && giftView.IsOpen;
 
         // 필드에 가만히 서 있을 때마다 부름. 창을 띄웠으면 true
@@ -29,15 +31,26 @@ namespace WordRPG.UI
                 giftOfferDone = true;
                 return false;
             }
-            if (fieldTutorialRunning || guide.IsShowing) return false; // 걷기·첫 전투 안내를 가리지 않게
+            if (fieldTutorialRunning || guide.IsShowing || goalReminderRunning)
+            {
+                giftIdle = 0f; // 걷기·첫 전투 안내, 첫 승리 뒤 촌장 이야기·목표 갱신을 가리지 않게 — 끝나고 잠깐 뒤에 (#323)
+                return false;
+            }
             giftIdle += dt;
             if (giftIdle < GiftOfferDelay) return false;
             giftOfferDone = true;
-            var gift = GiftEvents.Offer(session, database.SeasonalEvents, LocalClock());
+            var gift = PendingGift();
             if (gift == null) return false;
             OpenGift(gift);
             return true;
         }
+
+        // 오늘 받을 수 있는(아직 안 받은) 선물 퀴즈 — 메일함 맨 위 줄도 이것 (없으면 null)
+        private GiftEvent PendingGift() =>
+            database != null && session != null ? GiftEvents.Offer(session, database.SeasonalEvents, LocalClock()) : null;
+
+        // 메일함 빨간 점: 이번에 켠 동안 선물 창을 이미 띄웠는데 아직 안 받았으면 (처음 시작 흐름 중엔 창보다 먼저 점이 뜨지 않게)
+        private bool GiftWaitsInMailbox => giftOfferDone && PendingGift() != null;
 
         // 안내 창부터 (테스터 메뉴도 이것으로 — 날짜와 상관없이)
         public void OpenGift(GiftEvent gift)
@@ -46,10 +59,12 @@ namespace WordRPG.UI
             if (giftView == null) giftView = GiftQuizView.Create(hudRoot);
             giftEvent = gift;
             giftQuiz = null;
+            giftOfferDone = true; // 메일함·테스터 메뉴에서 열었어도 이번에 켠 동안은 저절로 다시 뜨지 않게
             giftView.ShowIntro(gift, BeginGiftQuiz, () =>
             {
                 giftView.Hide();
-                ShowToast($"{gift.EndLabel}까지 다시 켜면 받을 수 있어요", 3f);
+                ShowToast($"메일함에 넣어 뒀어요 · {gift.EndLabel}까지 받을 수 있어요", 3f);
+                RefreshMailDot();
             });
         }
 
@@ -79,6 +94,7 @@ namespace WordRPG.UI
             var given = GiftEvents.Claim(session, giftEvent, giftQuiz.CorrectCount, LocalClock());
             SaveNow();
             RefreshHud();
+            RefreshMailDot(); // 메일함의 선물 줄이 사라지고 편지가 들어옴
             var letter = giftEvent.Letter;
             giftView.ShowUnwrap(giftEvent, giftQuiz, given, () => giftView.Hide(), () =>
             {

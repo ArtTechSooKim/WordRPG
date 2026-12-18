@@ -29,7 +29,7 @@ namespace WordRPG.UI
         private void OpenMailbox()
         {
             if (mailboxView == null) mailboxView = MailboxView.Create(hudRoot);
-            mailboxView.Show(session, FindMail, MailChanged);
+            mailboxView.Show(session, FindMail, MailChanged, PendingGift(), OpenGift); // 안 받은 크리스마스 선물은 맨 위 줄 (#323)
         }
 
         // 읽음·선물·지우기마다: 저장 + 점 + HUD (선물이면 골드·물약 알약)
@@ -41,7 +41,7 @@ namespace WordRPG.UI
 
         private void RefreshMailDot()
         {
-            if (mailDot != null) mailDot.gameObject.SetActive(session != null && Mails.NeedsAttention(session, FindMail));
+            if (mailDot != null) mailDot.gameObject.SetActive(session != null && (Mails.NeedsAttention(session, FindMail) || GiftWaitsInMailbox));
         }
     }
 }
