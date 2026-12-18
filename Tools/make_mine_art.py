@@ -13,7 +13,8 @@
 
 1.5 광산 (#324, GDD 9-19) 칸도 여기서: 달리는 레일 Cave_Track_auto(까만 바닥 위 레일 — 낭떠러지 다리·바위 속 굴) · 낭떠러지 Cave_Chasm_auto ·
 레일역 Cave_Station(_prop = 랜턴 단 광차) · 도르래 승강기 Cave_Lift(_prop 2×2.5칸) · 큰 바위 더미 Cave_Boulder(_v1·_done) · 벽 횃불 Cave_Torch(_done) +
-Field/torch_off·torch_lit(불꽃 3장) · 승강기 연출 Field/lift_shaft(흙벽)·lift_platform·lift_turn(돌아가는 도르래 6장 #326) · 성유물 Relics/relic_word_ore (낱말 원석)
+Field/torch_off·torch_lit(불꽃 3장) · 승강기 연출 Field/lift_shaft(흙벽)·lift_platform·lift_turn(돌아가는 도르래 6장 #326) · 성유물 Relics/relic_word_ore (낱말 원석) ·
+보스 추격 끝 사다리 Field/mine_ladder(깊은 갱도 벽)·mine_ladder_top(끝 역 옆 구멍) (#328)
 """
 import math
 import os
@@ -578,6 +579,61 @@ def word_ore_relic():
     return outline(img)
 
 
+HOLE, HOLE_RIM, HOLE_RIM_HI = (12, 11, 16, 255), (58, 56, 68, 255), (88, 86, 100, 255)
+
+
+def hole_into(img, cx, cy, rx, ry):
+    """바닥·벽에 뚫린 구멍 (가운데가 까맣고 둘레는 바위 테 — 위쪽 테가 밝음)"""
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2
+            if d <= 0.62:
+                px[x, y] = HOLE
+            elif d <= 1.0:
+                px[x, y] = HOLE_RIM_HI if y + 0.5 < cy else HOLE_RIM
+
+
+def ladder_rails(img, top, bottom, rung_from, dark_below=None):
+    """나무 사다리: 두 기둥(x 3·4 / 11·12) + 6px마다 가로대. dark_below = 이 줄부터는 구멍 속이라 어둡게"""
+    px = img.load()
+    for y in range(top, bottom):
+        dim = dark_below is not None and y >= dark_below
+        for x, c in ((3, WOOD_HI), (4, WOOD_LO), (11, WOOD_HI), (12, WOOD_LO)):
+            px[x, y] = (WOOD_LO if c == WOOD_HI else OUTLINE) if dim else c
+    for y in range(rung_from, bottom - 1, 6):
+        dim = dark_below is not None and y >= dark_below
+        for x in range(5, 11):
+            px[x, y] = WOOD_LO if dim else WOOD
+            px[x, y + 1] = OUTLINE if dim else WOOD_LO
+
+
+def ladder_sprites():
+    """광산 보스 추격 끝 (#328 사용자: 이긴 뒤 사다리로 올라감).
+    mine_ladder = 깊은 갱도 막다른 곳 위 벽에 걸친 사다리 (16×72 — 위 10줄 = 천장으로 난 구멍, 아래 = 사다리 4칸 남짓) ·
+    mine_ladder_top = 광산 끝 역 옆 바닥 구멍으로 삐죽 나온 사다리 끝 (16×16, 주인공이 여기서 올라옴)"""
+    tall = Image.new("RGBA", (16, 72), (0, 0, 0, 0))
+    hole_into(tall, 8, 5.5, 7.5, 5.5)
+    tall = outline(tall)
+    ladder_rails(tall, 3, 72, 8)
+    side_lines(tall, 3, 72)
+    top = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    hole_into(top, 8, 10.5, 7.5, 5)
+    top = outline(top)
+    ladder_rails(top, 1, 15, 3, dark_below=10)
+    side_lines(top, 1, 10)
+    return tall, top
+
+
+def side_lines(img, top, bottom):
+    """사다리 바깥쪽만 진한 테 (안쪽 칸은 비워 두어 사다리 사이로 벽이 보이게 — outline()을 쓰면 안이 까맣게 참)"""
+    px = img.load()
+    for y in range(top, bottom):
+        for x in (2, 13):
+            if px[x, y][3] == 0:
+                px[x, y] = OUTLINE
+
+
 def build_mine_region(ground):
     na.save_if_changed(track_atlas(), os.path.join(TILES, "Cave_Track_auto.png"))
     na.save_if_changed(track_cell(E | W), os.path.join(TILES, "Cave_Track.png"))
@@ -608,6 +664,9 @@ def build_mine_region(ground):
     na.save_if_changed(shaft_texture(), os.path.join(FIELD, "lift_shaft.png"))
     na.save_if_changed(lift, os.path.join(FIELD, "lift_platform.png"))
     na.save_if_changed(lift_turn_sheet(), os.path.join(FIELD, "lift_turn.png"))   # 돌아가는 바퀴·밧줄 6장 (#326)
+    ladder, ladder_top = ladder_sprites()                                          # 이긴 뒤 사다리 (#328)
+    na.save_if_changed(ladder, os.path.join(FIELD, "mine_ladder.png"))
+    na.save_if_changed(ladder_top, os.path.join(FIELD, "mine_ladder_top.png"))
     os.makedirs(RELICS, exist_ok=True)
     na.save_if_changed(word_ore_relic(), os.path.join(RELICS, "relic_word_ore.png"))
     print("mine region: Track·Chasm·Station·Lift·Boulder·Torch + Field/torch·lift_shaft + Relics/relic_word_ore")

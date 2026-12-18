@@ -7,6 +7,7 @@ using UnityEngine.UI;
 using WordRPG.Battle;
 using WordRPG.Field;
 using WordRPG.Game;
+using WordRPG.Heroes;
 using WordRPG.Items;
 using WordRPG.Monsters;
 using WordRPG.UI;
@@ -257,6 +258,36 @@ namespace WordRPG.Tests
             return string.Join("\n", rows);
         }
 
+        // #328 사용자: '처음(말 걸기 전) 지네와 쫓아올 때 지네 크기가 다름' → 보스 방에서 자는 모습도 쫓아올 때와 같은 마디 지네, 깨어나면 같은 자리·같은 크기
+        [UnityTest]
+        public IEnumerator TheSleepingCentipedeIsTheSameBodyThatWakesUpAndChases()
+        {
+            var area = ChaseArea();
+            var texture = new Texture2D(16, 16);
+            area.Boss.Species.Set("sprite", Sprite.Create(texture, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16));
+            area.Boss.Set("fieldSize", new Vector2(3, 2));
+            var session = Session(area);
+            var field = Field(area, session, 0.1f);
+            yield return null;
+
+            var sleeper = field.BigBoss != null ? field.BigBoss.GetComponent<ChaseCentipede>() : null;
+            Assert.IsNotNull(sleeper, "자는 모습 = 쫓아올 때와 같은 마디 지네 (한 장 그림이 아님)");
+            Assert.IsTrue(sleeper.Sleeping, "입을 다물고 잠");
+            var sleepHead = sleeper.Head;
+            var sleepScale = sleeper.HeadTransform.lossyScale.x;
+
+            yield return FaceStick(field, Direction.Up);
+            yield return PressConfirm(field);
+            yield return WaitFor(() => field.Centipede != null, 3f);
+            Assert.IsNotNull(field.Centipede);
+            Assert.IsFalse(field.BigBoss.gameObject.activeSelf, "자던 지네는 숨기고 깨어난 지네로");
+            Assert.IsFalse(field.Centipede.Sleeping);
+            Assert.AreEqual(sleepScale, field.Centipede.HeadTransform.lossyScale.x, 1e-4f, "같은 크기로 깨어남");
+            Assert.Less(Vector3.Distance(sleepHead, field.CentipedeWokeAt), 0.05f, "같은 자리에서 깨어남");
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
         private static FieldArea ChaseArea()
         {
             var gnaw = TestData.Skill("gnaw", SkillKind.Damage, SkillTarget.SingleEnemy, 3);
@@ -297,17 +328,70 @@ namespace WordRPG.Tests
             Assert.AreEqual(0, field.DeepCatches);
             Assert.AreEqual(2, field.TrackSwitches, "갈림길 · 땅속 앞지르기에서 [선로 바꾸기]");
             Assert.AreEqual(1, field.BombsBlasted, "폭탄 3개");
-            Assert.GreaterOrEqual(asked[0], 8, "2페이즈 문제 3 + 낙석 + 3페이즈 1 + 폭탄 3");
+            Assert.GreaterOrEqual(asked[0], 7, "2페이즈 문제 3 + 낙석 + 폭탄 3");
             foreach (var line in new[] { "휴.. 따돌린 것 같아", "쿠오..!!!", "무슨소리지?", "어떡해! 지네가 많이 화난 것 같아!", "이대로는 못 따돌리겠는데?",
-                         "점점 가까워져!!", "폭탄을 여러개 써볼까?", "좋아 그럼 폭탄 3개를 한번에 불붙여서 터뜨려보자" })
+                         "점점 가까워져!!", "폭탄을 여러개 써볼까?", "좋아 그럼 폭탄 3개를 한번에 불붙여서 터뜨려보자",
+                         "근데 어떻게 올라가지?", "저기봐 사다리가 있어!", "올라가보자", "휴 다행이다" })
                 CollectionAssert.Contains(field.ChaseLines, line, "사용자 대사");
+            Assert.AreEqual(1, field.LadderClimbs, "이긴 뒤 사다리로 올라옴 (#328 사용자)");
             Assert.AreEqual("확인", field.ConfirmText, "[선로 바꾸기]는 끝나면 [확인]으로");
             Assert.IsNull(Sound.Looping, "도화선 소리가 멈춤");
+            Assert.IsNull(Sound.Rolling, "광차 굴러가는 소리가 멈춤 (#328)");
+            Assert.IsTrue(field.PlayerVisible, "광차에서 내리면 주인공 그림이 다시 보임");
             Assert.IsNull(field.CurrentChase);
-            Assert.AreEqual(new Vector2Int(32, 2), field.PlayerCell, "끝 역 너머에 내림");
+            var hole = field.LadderHoleCell;
+            Assert.LessOrEqual(Mathf.Abs(hole.x - 32) + Mathf.Abs(hole.y - 2), 1, "구멍 = 끝 역에서 내리는 칸(32,2) 둘레");
+            Assert.AreNotEqual(new Vector2Int(31, 3), hole, "끝 역 이름표가 덮는 칸(역 바로 위)엔 구멍을 두지 않음 (#328 캡처)");
+            Assert.AreEqual(1, Mathf.Abs(field.PlayerCell.x - hole.x) + Mathf.Abs(field.PlayerCell.y - hole.y), "구멍에서 올라와 바로 옆 칸으로 (동료가 없으면)");
+            Assert.AreEqual(hole.y, field.PlayerCell.y, "옆(가로)으로 — 위로 내리면 구멍이 발밑에 가려 보임");
+            Assert.AreNotEqual(new Vector2Int(31, 2), field.PlayerCell, "역 칸이 아님");
             Assert.Greater(session.Inventory.Gold, gold, "보스 골드");
             yield return WaitFor(() => session.World.IsBossDefeated(area.BossId), 5f);
             Assert.IsTrue(session.World.IsBossDefeated(area.BossId), "전투로 이긴 것과 같이 (WinBoss)");
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
+        // #328 사용자: "카트를 탄 게 아니라 카트 밑에 있어서 이상함 — 하반신을 자르고 머리만 카트 위에, 아라가 있으면 카트 두 개를 이어 붙이면 됨"
+        [UnityTest]
+        public IEnumerator WithACompanionTwoCartsAreCoupledAndBothClimbTheLadder()
+        {
+            var area = ChaseArea();
+            var session = Session(area);
+            var pebble = TestData.Skill("ara_pebble", SkillKind.Damage, SkillTarget.SingleEnemy, 12).Set("displayName", "돌팔매");
+            var ara = ScriptableObject.CreateInstance<CompanionData>()
+                .Set("companionId", "ara").Set("displayName", "아라").Set("baseStats", new MonsterStats(50, 10, 10)).Set("basicSkill", pebble);
+            session.SetPartyCompanion(session.AddCompanion(ara));
+            var field = Field(area, session, 0.1f);
+            yield return null;
+            yield return null;
+            var sounds = new List<Sfx>();
+            Sound.Recorder = (effect, _) => sounds.Add(effect);
+
+            yield return FaceStick(field, Direction.Up);
+            yield return PressConfirm(field);
+            yield return WaitFor(() => field.RidingCart != null, 10f);
+            Assert.IsNotNull(field.RidingCart, "보스 방 아래 레일역에서 광차에 탐");
+            Assert.IsTrue(field.RidingCart.HasTail, "동료가 있으면 광차 두 개를 이어 붙임");
+            Assert.IsFalse(field.PlayerVisible, "진짜 주인공 그림은 숨기고 광차 안 그림으로");
+            yield return null;
+            Assert.IsNotNull(field.RidingCart.HeroSprite, "광차 안 주인공");
+            Assert.Less(field.RidingCart.HeroSprite.rect.height, 16f, "하반신은 잘림 — 머리만 광차 위로");
+            Assert.IsNotNull(field.RidingCart.MateSprite, "뒤 광차에 동료");
+            Sound.Recorder = null;
+            CollectionAssert.Contains(sounds, Sfx.CartRoll, "광차 굴러가는 소리 (#328 — 문제 창이 뜨면 멈추니 지금 울리는지 대신 울린 적이 있는지)");
+
+            yield return ChaseThrough(field, () => field.IsChasing, true);
+            Assert.AreEqual(1, field.ChasesEscaped);
+            Assert.AreEqual(1, field.LadderClimbs);
+            Assert.IsTrue(field.PlayerVisible);
+            Assert.IsNull(field.RidingCart);
+            CollectionAssert.Contains(field.ChaseLines, "저기봐 사다리가 있어!");
+            Assert.IsNull(Sound.Rolling);
+            var hole = field.LadderHoleCell;
+            var mateAt = field.Follower.Position;
+            Assert.Greater(Vector2.Distance(mateAt, (Vector2)hole + Vector2.one * 0.5f), 0.9f, "아라도 구멍에서 올라와 옆으로 비켜 섬");
+            Assert.AreEqual(hole.y, field.PlayerCell.y, "주인공·구멍이 가로로 나란히");
             Object.Destroy(field.gameObject);
             yield return null;
         }

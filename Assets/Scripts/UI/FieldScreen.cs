@@ -164,6 +164,8 @@ namespace WordRPG.UI
         public int DustPuffs { get; private set; }        // 달릴 때 발밑 먼지 (테스트용)
         public Color LastDustColor { get; private set; }  // 마지막 흙먼지 색 = 떠난 칸 바닥 색 (테스트용)
         public Sprite PlayerSprite => playerRenderer != null ? playerRenderer.sprite : null;
+        public bool PlayerVisible => playerRenderer != null && playerRenderer.enabled && playerRenderer.color.a > 0.5f; // 테스트용 — 광차에 탄 동안은 숨김 (#328)
+        public RidingCart RidingCart => riding;   // 테스트용 — 지금 탄 광차
         public BattleScreen Battle => battle;
         public GameSession Session => session;
         public FieldArea CurrentArea => area;
@@ -854,9 +856,14 @@ namespace WordRPG.UI
         private void LateUpdate()
         {
             if (initialized) TickBubble();
-            if (follower == null || walker == null || session == null || springJumping) return; // 샘으로 뛰어드는 동안은 연출이 직접 움직임
+            if (follower == null || walker == null || session == null || springJumping || mateScripted) return; // 샘으로 뛰어드는 동안 · 사다리 구멍에서 올라오는 동안(#328)은 연출이 직접 움직임
             follower.SetCompanion(FollowingCompanion?.Data, player.position, walker.Facing, CanFollowerStand); // 바뀌었을 때만
-            if (cartSeat.HasValue) follower.Ride(cartSeat.Value, player.position, walker.Facing); // 광차에 같이 탐 (#324)
+            if (cartSeat.HasValue)
+            {
+                follower.Ride(cartSeat.Value, player.position, cartFacing); // 뒤 광차에 탐 (#324 → #328 사용자: 광차 두 개를 이어 붙임)
+                if (riding != null) riding.SetMate(follower.BodySprite);
+                follower.BodyHidden = true;
+            }
             else if (walker.Rafting)
             {
                 UpdateRaft();

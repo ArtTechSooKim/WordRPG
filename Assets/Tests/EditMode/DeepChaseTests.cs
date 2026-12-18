@@ -72,7 +72,7 @@ namespace WordRPG.Tests
             Assert.IsTrue(run.Switched(DeepTunnel.DigX), "땅속 앞지르기를 피함");
             Assert.AreEqual(1, run.Bursts, "지네가 옆에서 튀어나옴");
             Assert.Less(run.X, DeepTunnel.EndX, "막다른 곳 전에");
-            Assert.GreaterOrEqual(run.Correct, 8, "2페이즈 3문제 + 낙석 + 3페이즈 1문제 + 폭탄 3개");
+            Assert.GreaterOrEqual(run.Correct, 7, "2페이즈 3문제 + 낙석 + 폭탄 3개 (#328 — 낙석과 땅속 앞지르기 사이 문제는 뺌)");
             CollectionAssert.AreEqual(new[]
             {
                 "어떡해! 지네가 많이 화난 것 같아!", "이대로는 못 따돌리겠는데?", "점점 가까워져!!", "폭탄을 여러개 써볼까?",
@@ -215,6 +215,33 @@ namespace WordRPG.Tests
             Assert.AreEqual(DeepTunnel.Phase3X, three.X);
             Assert.AreEqual(ChaseLane.Lower, three.Lane, "3페이즈는 아래 레일에서");
             Assert.AreEqual(DeepChase.Phase3Gap, three.Gap);
+        }
+
+        // #328 사용자: "폭탄 던지는 거와 다리 끊겨 있는 기믹이 너무 가까워서 눈이 너무 바쁨" — 해야 할 일 사이엔 늘 쉬는 구간
+        [Test]
+        public void BusyMomentsAreFarApartSoTheScreenIsReadable()
+        {
+            var busy = DeepTunnel.Busy().OrderBy(b => b.from).ToList();
+            Assert.GreaterOrEqual(busy.Count, 7);
+            for (int i = 1; i < busy.Count; i++)
+                Assert.GreaterOrEqual(busy[i].from - busy[i - 1].to, DeepTunnel.MinCalmCells,
+                    $"{busy[i - 1].step}({busy[i - 1].to}) → {busy[i].step}({busy[i].from}) 사이가 너무 가까움");
+            Assert.GreaterOrEqual(DeepTunnel.MinCalmCells / DeepChase.CartSpeed, 2f, "광차 빠르기로 2초 넘게");
+            foreach (var line in DeepTunnel.Events.Where(e => e.Step == DeepStep.Line))
+                Assert.IsFalse(busy.Any(b => b.step == DeepStep.Fork && line.At >= b.from && line.At <= b.to), $"'{line.Text}' — [선로 바꾸기] 동안엔 말하지 않음");
+        }
+
+        // #328 사용자: 이긴 뒤 보상 → "근데 어떻게 올라가지?" "저기봐 사다리가 있어!" "올라가보자" → 올라와서 "휴 다행이다"
+        [Test]
+        public void AfterWinningTheyClimbTheLadderWithTheUsersLines()
+        {
+            CollectionAssert.AreEqual(new[] { "근데 어떻게 올라가지?", "저기봐 사다리가 있어!", "올라가보자" },
+                DeepTunnel.ClimbLines.Select(l => l.Text).ToArray(), "사용자 대사 그대로 ('자기봐'만 고침)");
+            Assert.AreEqual(ChaseSpeaker.Companion, DeepTunnel.ClimbLines[1].Speaker, "사다리를 찾는 말은 동료가 (없으면 주인공)");
+            Assert.AreEqual("휴 다행이다", DeepTunnel.SafeAtLast);
+            var map = FieldMap.Parse(DeepTunnel.Map);
+            Assert.AreNotEqual(FieldTile.Wall, map.Get(new Vector2Int(DeepTunnel.LadderX, DeepTunnel.UpperRow + 1)), "사다리 아래는 바닥 — 광차에서 내려 걸어감");
+            Assert.AreEqual(FieldTile.Wall, map.Get(new Vector2Int(DeepTunnel.LadderX, DeepTunnel.Height - 1)), "사다리는 위 벽을 타고 올라감");
         }
 
         // 사용자 '추격 3배': 1페이즈(실제 광산 추격 레일) + 깊은 갱도를 합친 길이가 1페이즈의 3배쯤

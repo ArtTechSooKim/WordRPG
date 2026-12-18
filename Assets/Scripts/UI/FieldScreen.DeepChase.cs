@@ -13,7 +13,8 @@ namespace WordRPG.UI
     // 광산 보스 추격 2·3페이즈 (#327 사용자 '추격 3배' — 규칙 Game/DeepChase.cs): 1페이즈 끝 역에서 "휴.. 따돌린 것 같아" → "쿠오..!!!" → "무슨소리지?" →
     // 바닥이 무너져 더 깊은 갱도로 떨어짐(광산 맵·레일 규칙은 그대로 — 갱도는 따로 그림) → 지네가 바로 뒤 벽을 뚫고 나옴 →
     // 2페이즈(단어 문제 · 갈림길 [선로 바꾸기]) → 3페이즈(낙석 · 땅속 앞지르기 · 폭탄 3개) → 갱도가 무너져 지네가 묻힘 = 승리.
-    // [선로 바꾸기]는 새 버튼 없이 [확인] 자리 (사용자). 잡히면 그 페이즈 처음부터 (사용자). 배경은 더 어둡게 (갱도 색 + ChaseGloom)
+    // [선로 바꾸기]는 새 버튼 없이 [확인] 자리 (사용자). 잡히면 그 페이즈 처음부터 (사용자). 배경은 더 어둡게 (갱도 색 + ChaseGloom).
+    // 이기면 막다른 곳에서 보상 → 사다리로 올라가 광산 끝 역 옆 구멍으로 나옴 (#328 사용자 — ClimbOutOfTunnel · RiseFromLadder)
     public partial class FieldScreen
     {
         private static readonly Vector3 TunnelOrigin = new Vector3(0f, -400f, 0f); // 광산 맵과 겹치지 않는 먼 곳
@@ -75,12 +76,14 @@ namespace WordRPG.UI
             var crackView = crack.GetComponent<SpriteRenderer>();
             crackView.sprite = ChaseCentipede.Part(ChaseCentipede.PartBulge + 1);
             crackView.sortingOrder = 6;
-            Sound.Play(Sfx.SkillRock);
+            Sound.StopRolling();
+            Sound.Play(Sfx.CaveIn); // 바닥이 무너짐 '쿠구구구' (#328)
             Sound.Play(Sfx.CentipedeRoar);
             StartCoroutine(ShakeCamera(0.9f, 0.26f));
             for (int i = 0; i < 5; i++)
                 StartCoroutine(FieldFx.Play(transform, seat + new Vector3(Random.Range(-1.2f, 1.2f), Random.Range(0f, 1f), 0f), Fx.Rock, 1.3f, animationScale, 14));
             yield return WaitUnscaled(0.5f);
+            Sound.Play(Sfx.FallWhoosh);
             deepFade = GateCutscene.Create(transform);
             StartCoroutine(deepFade.Fade(0f, 1f, 0.45f * animationScale));
             float drop = 0.45f * animationScale;
@@ -114,6 +117,7 @@ namespace WordRPG.UI
             }
             PlaceTunnelCart(cart, landing);
             Sound.Play(Sfx.SkillHeavy);
+            Sound.Play(Sfx.CartRumble);
             StartCoroutine(ShakeCamera(0.4f, 0.2f));
             StartCoroutine(FieldFx.Play(transform, landing + new Vector3(0f, -0.4f, 0f), Fx.Dust, 1.6f, animationScale, 14, tint: new Color(0.8f, 0.72f, 0.65f)));
             yield return WaitUnscaled(0.3f);
@@ -121,6 +125,7 @@ namespace WordRPG.UI
             // 4) 바로 뒤 벽을 뚫고 지네가 나옴 (#327 사용자 '바로 지네가 뒤까지 따라붙음')
             var hole = TunnelPoint(1.2f, DeepTunnel.UpperRow);
             Sound.Play(Sfx.SkillRock);
+            Sound.Play(Sfx.CaveIn);
             Sound.Play(Sfx.CentipedeRoar);
             StartCoroutine(ShakeCamera(0.7f, 0.22f));
             StartCoroutine(FieldFx.Play(transform, hole, Fx.Explosion, 2f, animationScale, 14, tint: new Color(0.85f, 0.75f, 0.65f)));
@@ -155,7 +160,7 @@ namespace WordRPG.UI
                 yield return DeepCaught(run, cart, boss);
             }
 
-            // 6) 폭탄 3개 → 펑! 펑! 펑! → 갱도가 무너져 지네가 묻힘 → 광차는 끝까지 굴러가 멈춤
+            // 6) 폭탄 3개 → 펑! 펑! 펑! → 갱도가 무너져 지네가 묻힘 → 광차는 끝까지 굴러가 멈춤 (보상·사다리는 부른 쪽 — RailChase)
             yield return DeepWin(run, cart, name);
             CurrentDeep = null;
         }
@@ -183,7 +188,7 @@ namespace WordRPG.UI
 
         private IEnumerator DeepRide(DeepChase run, GameObject cart, TrainingQuizProvider quiz, System.Action<int> phaseTwoDone)
         {
-            float scale = Mathf.Max(0.01f, animationScale), rumble = 0f, spark = 0.3f, lineFree = 0f;
+            float scale = Mathf.Max(0.01f, animationScale), skitter = 0f, dig = 0f, spark = 0.3f, lineFree = 0f;
             var shadows = new List<GameObject>();
             GameObject bulge = null, diveHole = null;
             bool wasBurrowed = false, wasBombing = false;
@@ -195,7 +200,8 @@ namespace WordRPG.UI
             {
                 if (preemptView.IsOpen)
                 {
-                    yield return null; // 문제를 푸는 동안은 멈춤
+                    Sound.StopRolling(); // 문제를 푸는 동안은 멈춤 — 굴러가는 소리도
+                    yield return null;
                     continue;
                 }
                 if (run.Asking.HasValue)
@@ -206,6 +212,7 @@ namespace WordRPG.UI
                     continue;
                 }
                 float dt = Mathf.Min(DeepMaxStep, Time.unscaledDeltaTime / scale);
+                Sound.PlayRolling(Sfx.CartRoll);
 
                 // [선로 바꾸기] — [확인] 자리
                 var window = run.SwitchWindow;
@@ -221,7 +228,7 @@ namespace WordRPG.UI
                     if ((confirmTapped || ConfirmKeyPressed()) && run.PressSwitch())
                     {
                         TrackSwitches++;
-                        Sound.Play(Sfx.PickaxeClang); // 철컥 — 선로가 바뀜
+                        Sound.Play(Sfx.RailSwitch); // 철컥 — 선로가 바뀜 (#328)
                         ShowSwitchPrompt(null);
                     }
                 }
@@ -231,14 +238,14 @@ namespace WordRPG.UI
                 if (Time.unscaledTime >= lineFree && run.TryTakeLine(out var line))
                 {
                     SpeakDeep(line);
-                    lineFree = Time.unscaledTime + DeepLineSeconds;
+                    lineFree = Time.unscaledTime + DeepLineSeconds * animationScale; // 광차와 같은 빠르기로 (테스트는 빨리 감기)
                 }
 
                 int phaseBefore = run.Phase;
                 run.Tick(dt);
                 if (phaseBefore == 2 && run.Phase == 3) phaseTwoDone(run.Correct);
                 var at = TunnelPoint(run.X, run.RowAt(run.X));
-                PlaceTunnelCart(cart, at);
+                PlaceTunnelCart(cart, at, TailPoint(run));
 
                 // 지네: 땅속 앞지르기 — 땅속으로 → 흙 둔덕이 앞쪽 불룩한 땅으로 → 옆에서 튀어나와 다시 뒤로
                 if (run.Burrowed && centipede != null)
@@ -254,6 +261,12 @@ namespace WordRPG.UI
                         StartCoroutine(FieldFx.Play(transform, diveFrom, Fx.Dust, 1.8f, animationScale, 14, tint: new Color(0.8f, 0.72f, 0.65f)));
                     }
                     centipede.Underground = true;
+                    dig -= dt;
+                    if (dig <= 0f)
+                    {
+                        dig = 0.5f;
+                        Sound.Play(Sfx.MoleDig); // 땅속을 파고 오는 소리 (#328 — 빠진 효과음)
+                    }
                     float k = Mathf.Clamp01((run.X - DeepTunnel.DigDiveX) / (DeepTunnel.BurstX - 1f - DeepTunnel.DigDiveX));
                     centipede.MoveTo(Vector3.Lerp(diveFrom, burst, k));
                     if (bulge != null)
@@ -293,7 +306,7 @@ namespace WordRPG.UI
                     float row = DeepTunnel.Row(run.Lane);
                     for (int i = 0; i < 3; i++)
                         shadows.Add(MakeTunnelSprite("RockShadow", ChaseCentipede.PartShadow, TunnelPoint(DeepTunnel.RockX + 1.5f + i, row + (i == 1 ? 0.3f : -0.1f)), 1.2f, 7));
-                    Sound.Play(Sfx.SkillRock);
+                    Sound.Play(Sfx.CaveIn); // 천장이 우르르 (#328)
                     StartCoroutine(ShakeCamera(0.6f, 0.08f));
                 }
                 foreach (var shadow in shadows)
@@ -308,12 +321,7 @@ namespace WordRPG.UI
                 wasBombing = run.Bombing;
 
                 UpdateChaseBar(run.Gap, DeepChase.MaxGap);
-                rumble -= dt;
-                if (rumble <= 0f)
-                {
-                    rumble = 0.4f;
-                    Sound.Play(Sfx.CartRumble);
-                }
+                if (!run.Burrowed) skitter = Skitter(skitter, dt, run.Gap);
                 spark -= dt;
                 if (spark <= 0f)
                 {
@@ -327,6 +335,14 @@ namespace WordRPG.UI
             if (bulge != null) Destroy(bulge);
             if (diveHole != null) Destroy(diveHole, 2f);
             if (!run.Blasted) Sound.StopLoop();
+            Sound.StopRolling();
+        }
+
+        // 뒤 광차(동료) 자리: 레일을 따라 한 칸 뒤 (#328)
+        private Vector3 TailPoint(DeepChase run)
+        {
+            float x = run.X - FieldFollower.Gap;
+            return TunnelPoint(x, run.RowAt(x));
         }
 
         // 문제 (단어 문제 · 낙석 · 폭탄) — 1페이즈와 같은 선제공격 창
@@ -393,6 +409,7 @@ namespace WordRPG.UI
                     case DeepStep.Question:
                         if (correct)
                         {
+                            StartCoroutine(SoundLater(Sfx.CaveIn, 0.25f)); // 펑 → 천장이 무너짐 '쿠구구구' (#328 사용자)
                             StartCoroutine(FieldFx.Play(transform, boss + new Vector3(0f, 0.6f, 0f), Fx.Explosion, 2.2f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
                             for (int i = 0; i < 3; i++)
                                 StartCoroutine(FieldFx.Play(transform, boss + new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(0f, 1.2f), 0f), Fx.Rock, 1.3f, animationScale, 14));
@@ -448,6 +465,7 @@ namespace WordRPG.UI
         {
             transitioning = true;
             Sound.StopLoop();
+            Sound.StopRolling();
             ShowSwitchPrompt(null);
             ShowBombRow(false);
             bubble.Hide();
@@ -461,6 +479,7 @@ namespace WordRPG.UI
                     what = "레일이 끊겨 떨어졌다!";
                     hint = "위 레일은 끊겨 있어 — [선로 바꾸기]를 꼭 눌러!";
                     Sound.Play(Sfx.Fail);
+                    Sound.Play(Sfx.FallWhoosh);
                     float drop = 0.4f * animationScale;
                     var from = at;
                     for (float t = 0f; t < drop; t += Time.unscaledDeltaTime)
@@ -480,6 +499,7 @@ namespace WordRPG.UI
                         centipede.MoveTo(at);
                     }
                     Sound.Play(Sfx.SkillRock);
+                    Sound.Play(Sfx.MoleDig);
                     for (int i = 0; i < 4; i++)
                         StartCoroutine(FieldFx.Play(transform, at + new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(-0.5f, 0.8f), 0f), Fx.Rock, 1.3f, animationScale, 14));
                     break;
@@ -505,7 +525,7 @@ namespace WordRPG.UI
         // 다시 하기: 광차는 그 페이즈 시작 자리, 지네는 그 뒤 레일 위에 곧게
         private void ResetDeepRun(DeepChase run, GameObject cart)
         {
-            PlaceTunnelCart(cart, TunnelPoint(run.X, run.RowAt(run.X)));
+            PlaceTunnelCart(cart, TunnelPoint(run.X, run.RowAt(run.X)), TailPoint(run));
             var head = TunnelPoint(run.BossX, run.RowAt(run.BossX));
             if (centipede == null) centipede = ChaseCentipede.Create(transform, head, Vector3.left, 12);
             centipede.Line(head, Vector3.left);
@@ -557,9 +577,9 @@ namespace WordRPG.UI
                 yield return WaitUnscaled(0.18f);
             }
             BombsBlasted++;
-            // 갱도가 무너짐 — 돌이 쏟아져 지네가 묻힘
+            // 갱도가 무너짐 — 돌이 쏟아져 지네가 묻힘 '쿠구구구' (#328 사용자)
             Sound.Play(Sfx.CentipedeRoar);
-            Sound.Play(Sfx.SkillRock);
+            Sound.Play(Sfx.CaveIn);
             StartCoroutine(ShakeCamera(1f, 0.26f));
             for (int i = 0; i < 10; i++)
                 StartCoroutine(FieldFx.Play(transform, bossAt + new Vector3(Random.Range(-3.5f, 1.5f), Random.Range(-2.5f, 2.5f), 0f), Fx.Rock, 1.6f, animationScale, 14));
@@ -569,22 +589,295 @@ namespace WordRPG.UI
             centipede = null;
             ShowBombRow(false);
             ShowToast($"쿠르릉… 무너진 돌에 {UiKit.WithJosa(name, "이", "가")} 묻혔다!", 2f);
-            // 광차는 끝까지 굴러가 멈춤
+            // 광차는 끝까지 굴러가 멈춤 '덜컹 쿵'
             float x = run.X, end2 = DeepTunnel.EndX - 0.5f, roll = 1.2f * animationScale;
+            Sound.PlayRolling(Sfx.CartRoll);
             for (float t = 0f; t < roll; t += Time.unscaledDeltaTime)
             {
                 float k = 1f - (1f - t / roll) * (1f - t / roll);
                 float cx = Mathf.Lerp(x, end2, k);
-                PlaceTunnelCart(cart, TunnelPoint(cx, run.RowAt(cx)));
+                PlaceTunnelCart(cart, TunnelPoint(cx, run.RowAt(cx)), TunnelPoint(cx - FieldFollower.Gap, run.RowAt(cx - FieldFollower.Gap)));
                 yield return null;
             }
-            yield return WaitUnscaled(0.6f);
-            deepFade = GateCutscene.Create(transform);
-            yield return deepFade.Fade(0f, 1f, 0.4f * animationScale);
-            tilesAcrossOverride = null;
+            PlaceTunnelCart(cart, TunnelPoint(end2, run.RowAt(end2)), TunnelPoint(end2 - FieldFollower.Gap, run.RowAt(end2 - FieldFollower.Gap)));
+            Sound.StopRolling();
+            Sound.Play(Sfx.CartStop);
+            StartCoroutine(ShakeCamera(0.2f, 0.06f));
+            yield return WaitUnscaled(0.5f);
         }
 
         public int BombsBlasted { get; private set; }
+        public int LadderClimbs { get; private set; } // 테스트용 — 이긴 뒤 사다리로 올라온 수 (#328)
+
+        // ------------------------------------------------------------------ 이긴 뒤 사다리 (#328 사용자)
+
+        private const float LadderFootY = 8.5f;      // 갱도 사다리 아래 끝 (위 레일 바로 위 바닥 줄 가운데)
+        private const float LadderTopY = 12.6f;      // 주인공이 천장 구멍으로 사라지는 높이
+        private const float ClimbCellsPerSecond = 2.4f;
+        private const float RiseSeconds = 0.55f;     // 끝 역 옆 구멍에서 올라오는 시간
+        private const float HoleLip = 5.5f / 16f;    // 구멍 그림(mine_ladder_top)의 가운데 줄 = 칸 아래 변에서 — 이 아래로 몸이 들어가 보이지 않음
+        private bool mateScripted;                   // 연출이 동료를 직접 움직이는 동안 (LateUpdate가 따라오게 하지 않음)
+        private readonly List<GameObject> ladderHoles = new List<GameObject>(); // 끝 역 옆 구멍 (지역을 떠나면 치움)
+
+        private static readonly Dictionary<string, Sprite> LadderSprites = new Dictionary<string, Sprite>();
+
+        // Field/mine_ladder(아래 가운데 기준) · mine_ladder_top(가운데 기준) — Tools/make_mine_art.py
+        private static Sprite LadderSprite(string name)
+        {
+            if (LadderSprites.TryGetValue(name, out var cached) && cached != null) return cached;
+            var texture = Resources.Load<Texture2D>("Art/NinjaAdventure/Field/" + name);
+            Sprite sprite = null;
+            if (texture != null)
+            {
+                var pivot = name == "mine_ladder" ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+                sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), pivot, 16, 0, SpriteMeshType.FullRect);
+                sprite.name = name;
+            }
+            LadderSprites[name] = sprite;
+            return sprite;
+        }
+
+        // 막다른 곳에서 (보상을 받은 뒤): "근데 어떻게 올라가지?" → "저기봐 사다리가 있어!"(동료, 없으면 주인공) → "올라가보자" →
+        // 광차에서 내려 사다리까지 걸어가 위로 올라감 (동료는 자취를 따라 한 칸 뒤) → 천장 구멍으로 사라지며 검게. 검은 막(deepFade)은 부른 쪽이 걷음
+        private IEnumerator ClimbOutOfTunnel(GameObject cart)
+        {
+            transitioning = true;
+            foreach (var line in DeepTunnel.ClimbLines)
+            {
+                SpeakDeep(line);
+                yield return WaitLine(DeepLineSeconds);
+            }
+            bubble.Hide();
+
+            // 광차에서 내림 (광차는 그 자리에 둠)
+            if (riding != null)
+            {
+                riding.SetHero(null);
+                riding.SetMate(null);
+            }
+            cartSeat = null;
+            playerRenderer.enabled = true;
+            if (follower != null) follower.BodyHidden = false;
+            var seat = player.position;
+            var floor = TunnelPoint(DeepTunnel.LadderX - 1f, LadderFootY - 0.5f);
+            var foot = TunnelPoint(DeepTunnel.LadderX, LadderFootY - 0.5f);
+            float hop = 0.3f * animationScale;
+            Sound.Play(Sfx.CartRumble);
+            for (float t = 0f; t < hop; t += Time.unscaledDeltaTime)
+            {
+                float k = t / hop;
+                player.position = Vector3.Lerp(seat, floor, k) + new Vector3(0f, Mathf.Sin(k * Mathf.PI) * 0.5f, 0f);
+                playerRenderer.sprite = PlayerArt.GetRun(Direction.Right, 1);
+                FollowCameraX(player.position.x);
+                yield return null;
+            }
+            player.position = floor;
+            yield return WalkScripted(floor, foot, Direction.Right);
+
+            // 사다리를 타고 위로 — 천장 구멍에 닿으면 사라지며 검게
+            var top = TunnelOrigin + new Vector3(DeepTunnel.LadderX + 0.5f, LadderTopY, 0f);
+            float climb = (top.y - foot.y) / ClimbCellsPerSecond * animationScale, stepEvery = 0.5f / ClimbCellsPerSecond * animationScale, nextStep = 0f;
+            int frame = 0;
+            for (float t = 0f; t < climb; t += Time.unscaledDeltaTime)
+            {
+                float k = t / climb;
+                player.position = Vector3.Lerp(foot, top, k);
+                if (t >= nextStep)
+                {
+                    nextStep += stepEvery;
+                    frame++;
+                    Sound.Play(Sfx.LadderStep);
+                }
+                playerRenderer.sprite = PlayerArt.Get(Direction.Up, frame);
+                playerRenderer.color = new Color(1f, 1f, 1f, Mathf.Clamp01((LadderTopY + 0.2f - (player.position.y - TunnelOrigin.y)) / 0.8f));
+                if (deepFade == null && k > 0.72f)
+                {
+                    deepFade = GateCutscene.Create(transform);
+                    StartCoroutine(deepFade.Fade(0f, 1f, 0.45f * animationScale));
+                }
+                yield return null;
+            }
+            playerRenderer.color = Color.white;
+            if (deepFade == null) deepFade = GateCutscene.Create(transform);
+            yield return deepFade.Fade(1f, 1f, 0.2f * animationScale);
+            LadderClimbs++;
+        }
+
+        // 연출 걷기: from → to 걷는 그림 (칸 기록 없음 — 깊은 갱도는 광산 맵 밖)
+        private IEnumerator WalkScripted(Vector3 from, Vector3 to, Direction facing)
+        {
+            float seconds = Vector3.Distance(from, to) * HeroStep * animationScale;
+            for (float t = 0f; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float k = t / seconds;
+                player.position = Vector3.Lerp(from, to, k);
+                playerRenderer.sprite = PlayerArt.Get(facing, Mathf.FloorToInt(k * Vector3.Distance(from, to) * 2f));
+                FollowCameraX(player.position.x);
+                yield return null;
+            }
+            player.position = to;
+            playerRenderer.sprite = PlayerArt.Get(facing, 0);
+        }
+
+        // 깊은 갱도 카메라: 높이는 그대로 (두 레일이 다 보이게), 가로만 따라감
+        private void FollowCameraX(float x)
+        {
+            if (cameraFocus.HasValue) cameraFocus = new Vector3(x, cameraFocus.Value.y, 0f);
+        }
+
+        // 광산 끝 역 옆 (walker는 이미 내리는 칸): 바닥 구멍(사다리 끝이 삐죽)에서 주인공이 올라와 옆 칸으로 → 동료도 올라옴 →
+        // 검은 막을 걷고 "휴 다행이다". fade = 걷을 검은 막
+        private IEnumerator RiseFromLadder(GateCutscene fade)
+        {
+            var mate = FollowingCompanion;
+            mateScripted = mate != null && follower != null;
+            var (holeCell, heroSpot, mateSpot) = LadderSpots(walker.Position, mateScripted);
+            var holeCenter = CellCenter(holeCell);
+            var hole = new GameObject("LadderHole", typeof(SpriteRenderer));
+            hole.transform.SetParent(transform, false);
+            hole.transform.position = holeCenter;
+            var holeView = hole.GetComponent<SpriteRenderer>();
+            holeView.sprite = LadderSprite("mine_ladder_top");
+            holeView.sortingOrder = 6;
+            ladderHoles.Add(hole);
+            var lip = holeCenter + new Vector3(0f, -0.5f + HoleLip, 0f);
+            if (mateScripted) follower.BodyHidden = true;
+
+            playerRenderer.sprite = RidingCart.Top(PlayerArt.Get(Direction.Up, 0), 1);
+            player.position = lip;
+            cameraFocus = CameraTarget(holeCenter);
+            yield return fade.Fade(1f, 0f, 0.4f * animationScale);
+            Destroy(fade.gameObject);
+
+            yield return RiseOutOfHole(lip, k => playerRenderer.sprite = RidingCart.Top(PlayerArt.Get(Direction.Up, Mathf.FloorToInt(k * 4f)), Mathf.Max(1, Mathf.RoundToInt(16 * k))));
+            playerRenderer.sprite = PlayerArt.Get(Direction.Up, 0); // 가운데 기준 그림으로 — 아래 변은 그대로 구멍 가장자리
+            player.position = lip + new Vector3(0f, 0.5f, 0f);
+            walker.WarpTo(holeCell);
+            if (heroSpot != holeCell) yield return HopTo(heroSpot);
+            else
+            {
+                player.position = holeCenter;
+                walker.Face(Direction.Down);
+            }
+            playerRenderer.sprite = PlayerArt.Get(walker.Facing, 0);
+
+            if (mateScripted)
+            {
+                var stand = mateSpot.HasValue ? CellCenter(mateSpot.Value) : holeCenter;
+                var rise = new GameObject("MateRise", typeof(SpriteRenderer));
+                rise.transform.SetParent(transform, false);
+                rise.transform.position = lip;
+                var riseView = rise.GetComponent<SpriteRenderer>();
+                riseView.sortingOrder = 9;
+                follower.StandAt(holeCenter, player.position, Direction.Up);
+                var up = follower.BodySprite;
+                yield return RiseOutOfHole(lip, k => riseView.sprite = RidingCart.Top(up, Mathf.Max(1, Mathf.RoundToInt(16 * k))));
+                Destroy(rise);
+                follower.BodyHidden = false;
+                float hop = 0.28f * animationScale;
+                for (float t = 0f; t < hop; t += Time.unscaledDeltaTime)
+                {
+                    float k = t / hop;
+                    follower.StandAt(Vector3.Lerp(holeCenter, stand, k) + new Vector3(0f, Mathf.Sin(k * Mathf.PI) * 0.35f, 0f), player.position, walker.Facing);
+                    yield return null;
+                }
+                follower.StandAt(stand, player.position, walker.Facing);
+                mateScripted = false;
+            }
+            cameraFocus = null;
+            yield return SayChase(DeepTunnel.SafeAtLast, 1.8f);
+            bubble.Hide();
+        }
+
+        // 구멍·주인공·동료 자리 (#328 캡처): 구멍은 내린 칸 둘레에서 — 끝 역 이름표가 덮는 칸(역 바로 위)은 피함.
+        // 주인공은 구멍 옆(가로, 끝 역에서 먼 쪽 먼저 — 위로 내리면 구멍이 발밑에 가려 보임), 동료는 구멍 건너편이나 주인공 옆.
+        // 셋이 가로로 나란히 설 수 있는 구멍 자리를 먼저 고르고, 없으면 처음 찾은 자리
+        public Vector2Int LadderHoleCell { get; private set; } // 테스트용
+        private (Vector2Int hole, Vector2Int hero, Vector2Int? mate) LadderSpots(Vector2Int exit, bool withMate)
+        {
+            var station = FindStationNextTo(exit);
+            var tagCell = station + Vector2Int.up;
+            bool Free(Vector2Int c) => c != tagCell && FreeFloor(c);
+            (Vector2Int hole, Vector2Int hero, Vector2Int? mate)? first = null;
+            foreach (var hole in new[] { exit, exit + Vector2Int.left, exit + Vector2Int.right, exit + (exit - station), exit + Vector2Int.up, exit + Vector2Int.down })
+            {
+                if (!Free(hole)) continue;
+                var left = hole + Vector2Int.left;
+                var right = hole + Vector2Int.right;
+                bool leftFar = (left - station).sqrMagnitude >= (right - station).sqrMagnitude;
+                Vector2Int? hero = null;
+                foreach (var c in new[] { leftFar ? left : right, leftFar ? right : left, hole + Vector2Int.down, hole + Vector2Int.up })
+                    if (Free(c)) { hero = c; break; }
+                if (hero == null) { first ??= (hole, hole, null); continue; }
+                Vector2Int? mate = null;
+                foreach (var c in new[] { hole + (hole - hero.Value), hero.Value + (hero.Value - hole), hole + Vector2Int.up, hole + Vector2Int.down, hero.Value + Vector2Int.up, hero.Value + Vector2Int.down })
+                    if (c != hero.Value && c != hole && Free(c)) { mate = c; break; }
+                // 동료 자리가 주인공 너머면 둘을 바꿈 — 주인공이 두 칸 뛰고 동료가 바로 옆 (동료가 주인공을 넘어 뛰지 않게)
+                if (withMate && mate.HasValue && mate.Value == hero.Value + (hero.Value - hole)) (hero, mate) = (mate, hero);
+                bool inRow = hero.Value.y == hole.y && (!withMate || mate.HasValue && mate.Value.y == hole.y);
+                if (inRow) { LadderHoleCell = hole; return (hole, hero.Value, mate); }
+                first ??= (hole, hero.Value, mate);
+            }
+            var pick = first ?? (exit, exit, null);
+            LadderHoleCell = pick.hole;
+            return pick;
+        }
+
+        // 구멍에서 올라옴: k 0 → 1 (몸이 보이는 비율), 사다리 '톡' 세 번
+        private IEnumerator RiseOutOfHole(Vector3 lip, System.Action<float> show)
+        {
+            float rise = RiseSeconds * animationScale;
+            int steps = 0;
+            for (float t = 0f; t < rise; t += Time.unscaledDeltaTime)
+            {
+                float k = Mathf.Clamp01(t / rise);
+                show(k);
+                if (k * 3f >= steps)
+                {
+                    steps++;
+                    Sound.Play(Sfx.LadderStep);
+                }
+                yield return null;
+            }
+            show(1f);
+        }
+
+        // 구멍에서 옆 칸으로 폴짝
+        private IEnumerator HopTo(Vector2Int cell)
+        {
+            var from = player.position;
+            var to = CellCenter(cell);
+            var facing = FacingToward(cell - walker.Position);
+            float hop = 0.28f * animationScale;
+            for (float t = 0f; t < hop; t += Time.unscaledDeltaTime)
+            {
+                float k = t / hop;
+                player.position = Vector3.Lerp(from, to, k) + new Vector3(0f, Mathf.Sin(k * Mathf.PI) * 0.35f, 0f);
+                playerRenderer.sprite = PlayerArt.GetRun(facing, 1);
+                yield return null;
+            }
+            walker.WarpTo(cell);
+            walker.Face(facing);
+            SnapPlayer();
+            session.World.SetPosition(area.AreaId, walker.Position);
+            minimap.SetPlayer(cell);
+        }
+
+        private bool FreeFloor(Vector2Int cell) => walker.CanStand(cell) && walker.Map.Get(cell) != FieldTile.Station;
+
+        private Vector2Int FindStationNextTo(Vector2Int cell)
+        {
+            foreach (var step in new[] { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down })
+                if (walker.Map.Get(cell + step) == FieldTile.Station) return cell + step;
+            return cell + Vector2Int.left;
+        }
+
+        // 지역을 떠나면 끝 역 옆 구멍을 치움
+        private void ClearLadderHoles()
+        {
+            foreach (var h in ladderHoles) if (h != null) Destroy(h);
+            ladderHoles.Clear();
+        }
 
         // 무너진 갱도: 지네가 있던 곳 몇 줄을 큰 바위 더미 그림으로
         private void BuryTunnel(Vector3 at)
@@ -630,6 +923,15 @@ namespace WordRPG.UI
                 view.color = TunnelTint;
                 tunnelProps.Add(p);
             }
+            // 막다른 곳 위 벽에 걸친 사다리 (#328 — 이긴 뒤 이걸로 올라감)
+            var ladder = new GameObject("TunnelLadder", typeof(SpriteRenderer));
+            ladder.transform.SetParent(transform, false);
+            ladder.transform.position = TunnelOrigin + new Vector3(DeepTunnel.LadderX + 0.5f, LadderFootY, 0f);
+            var ladderView = ladder.GetComponent<SpriteRenderer>();
+            ladderView.sprite = LadderSprite("mine_ladder");
+            ladderView.sortingOrder = 6;
+            ladderView.color = TunnelTint;
+            tunnelProps.Add(ladder);
         }
 
         private void ClearTunnel()
@@ -657,9 +959,9 @@ namespace WordRPG.UI
         }
 
         // 광차 + 카메라: 갱도 가운데 높이에 고정해 두 레일이 다 보이게 (갈아탈 때 흔들리지 않게)
-        private void PlaceTunnelCart(GameObject cart, Vector3 center)
+        private void PlaceTunnelCart(GameObject cart, Vector3 center, Vector3? tail = null)
         {
-            PlaceCart(cart, center, Direction.Right);
+            PlaceCart(cart, center, Direction.Right, tail);
             cameraFocus = new Vector3(center.x, TunnelOrigin.y + DeepTunnel.Height / 2f - TunnelCameraDown, 0f);
         }
 

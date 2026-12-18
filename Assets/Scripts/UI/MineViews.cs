@@ -102,6 +102,122 @@ namespace WordRPG.UI
         }
     }
 
+    // 광차에 탄 모습 (#328 사용자: '카트를 탄 게 아니라 카트 밑에 있어서 이상함 — 하반신을 자르고 머리만 카트 위에, 아라가 있으면 카트 두 개를 이어 붙이면 됨').
+    // 광차 한 대 = 정렬 묶음(SortingGroup) 하나: 뒤판(광차 그림 전체) → 탄 사람(아래를 자른 그림, 머리·어깨) → 앞판(앞 테두리부터 아래 — 몸을 가림).
+    // 앞 광차 = 레일역 광차(랜턴), 뒤 광차 = 무너진 갱도 광차 (동료가 따라다닐 때만). 진짜 주인공·동료 그림은 타는 동안 숨기고 화면(FieldScreen.Mine)이 여기 그림을 바꿈.
+    // 위아래로 달리면 화면에서 아래쪽 광차를 앞에 그림. 그림은 아래 가운데 기준(16px = 1칸) — 칸 가운데를 넘기면 칸 아래 변에 놓음
+    public class RidingCart : MonoBehaviour
+    {
+        public const int RimFromBottom = 12;  // 광차 그림의 앞 테두리 = 아래에서 12px (Cave_Station_prop·Cave_Minecart_prop 같음)
+        public const int SeatKeep = 11;       // 탄 사람 그림(16px)에서 남기는 위쪽 줄 — 머리·얼굴이 보이게 (#328 시안 셋 중)
+        public const int SeatSink = 2;        // 남긴 그림 아래 2px은 앞판 뒤로 (테두리 위로 9px)
+        public const float SeatRise = (RimFromBottom - SeatSink + SeatKeep) / 16f - 1f; // 칸 가운데 → 서 있는 그림이라면 머리가 같은 높이인 자리 (말풍선·동료 자리)
+        public const int Order = 10, FrontOrder = 11; // 화면에서 위쪽 광차 · 아래쪽 광차 (그늘 9 위, 지네 12 아래)
+
+        private static readonly Dictionary<(Sprite, int), Sprite> Tops = new Dictionary<(Sprite, int), Sprite>();
+        private static readonly Dictionary<Sprite, Sprite> Fronts = new Dictionary<Sprite, Sprite>();
+
+        private class Car
+        {
+            public Transform Root;
+            public UnityEngine.Rendering.SortingGroup Group;
+            public SpriteRenderer Back, Rider, Front;
+        }
+
+        private Car lead, tail;
+
+        public bool HasTail => tail != null;
+        public Vector3 LeadBottom => lead.Root.position;
+        public Sprite HeroSprite => lead.Rider.sprite;
+        public Sprite MateSprite => tail != null ? tail.Rider.sprite : null;
+
+        // 사람 그림의 위쪽 keep줄만 (아래 가운데 기준) — 광차 테두리·구멍 가장자리 뒤로 몸이 들어간 모습
+        public static Sprite Top(Sprite body, int keep = SeatKeep)
+        {
+            if (body == null) return null;
+            var rect = body.rect;
+            keep = Mathf.Clamp(keep, 1, (int)rect.height);
+            if (Tops.TryGetValue((body, keep), out var cached) && cached != null) return cached;
+            var top = Sprite.Create(body.texture, new Rect(rect.x, rect.yMax - keep, rect.width, keep), new Vector2(0.5f, 0f), body.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            top.name = body.name + "_top" + keep;
+            Tops[(body, keep)] = top;
+            return top;
+        }
+
+        // 광차 그림의 앞판 = 앞 테두리부터 아래 (아래 가운데 기준)
+        public static Sprite FrontOf(Sprite cart)
+        {
+            if (cart == null) return null;
+            if (Fronts.TryGetValue(cart, out var cached) && cached != null) return cached;
+            var rect = cart.rect;
+            int rows = Mathf.Min(RimFromBottom, (int)rect.height);
+            var front = Sprite.Create(cart.texture, new Rect(rect.x, rect.y, rect.width, rows), new Vector2(0.5f, 0f), cart.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            front.name = cart.name + "_front";
+            Fronts[cart] = front;
+            return front;
+        }
+
+        public static RidingCart Create(Transform parent, Sprite leadCart, Sprite tailCart, bool withTail)
+        {
+            var go = new GameObject("RidingCart");
+            go.transform.SetParent(parent, false);
+            var ride = go.AddComponent<RidingCart>();
+            ride.lead = ride.MakeCar("Lead", leadCart);
+            if (withTail) ride.tail = ride.MakeCar("Tail", tailCart != null ? tailCart : leadCart);
+            return ride;
+        }
+
+        private Car MakeCar(string name, Sprite cart)
+        {
+            var root = new GameObject(name, typeof(UnityEngine.Rendering.SortingGroup));
+            root.transform.SetParent(transform, false);
+            var car = new Car { Root = root.transform, Group = root.GetComponent<UnityEngine.Rendering.SortingGroup>() };
+            car.Group.sortingOrder = Order;
+            car.Back = Layer(root.transform, "Back", cart, 0);
+            car.Rider = Layer(root.transform, "Rider", null, 1);
+            car.Front = Layer(root.transform, "Front", FrontOf(cart), 2);
+            return car;
+        }
+
+        private static SpriteRenderer Layer(Transform parent, string name, Sprite sprite, int order)
+        {
+            var go = new GameObject(name, typeof(SpriteRenderer));
+            go.transform.SetParent(parent, false);
+            var view = go.GetComponent<SpriteRenderer>();
+            view.sprite = sprite;
+            view.sortingOrder = order;
+            return view;
+        }
+
+        // 칸 가운데 자리 (앞 광차 · 뒤 광차)
+        public void Place(Vector3 leadCenter, Vector3 tailCenter)
+        {
+            PlaceCar(lead, leadCenter);
+            if (tail == null) return;
+            PlaceCar(tail, tailCenter);
+            bool tailInFront = tail.Root.position.y < lead.Root.position.y - 0.01f; // 위에서 내려다보는 화면: 아래쪽이 앞
+            tail.Group.sortingOrder = tailInFront ? FrontOrder : Order;
+            lead.Group.sortingOrder = tailInFront ? Order : FrontOrder;
+        }
+
+        private static void PlaceCar(Car car, Vector3 center)
+        {
+            var bottom = center + new Vector3(0f, -0.5f, 0f);
+            car.Root.position = bottom;
+            car.Rider.transform.position = bottom + new Vector3(0f, (RimFromBottom - SeatSink) / 16f * car.Root.lossyScale.y, 0f);
+        }
+
+        public void SetHero(Sprite body) => lead.Rider.sprite = Top(body);
+
+        public void SetMate(Sprite body)
+        {
+            if (tail != null) tail.Rider.sprite = Top(body);
+        }
+
+        // 탄 사람의 자리 (진짜 주인공·동료 그림을 숨겨 두는 곳 — 말풍선이 보이는 머리에 붙게)
+        public static Vector3 SeatOf(Vector3 center) => center + new Vector3(0f, SeatRise, 0f);
+    }
+
     // 도르래 승강기로 내려가는 연출 (#324 사용자): 화면 가득 흙·돌 벽이 위로 흘러가고, 승강기 위 주인공 양옆으로 횃불이 한 쌍씩 '화르륵' 켜짐 (약 4초).
     // FieldScreen.RideLift가 어둡게 → 이 화면 → 어둡게로 감쌈. 그림 = Field/lift_shaft(흙벽 32px 무늬) · lift_platform(승강기) · torch_off/lit
     // 승강기 위 도르래 바퀴가 내려가는 빠르기에 맞춰 돌고 밧줄이 움직임 (#326 — LiftArt, 천천히 출발 → 빨라짐 → 천천히 멈춤)

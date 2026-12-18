@@ -16,7 +16,9 @@ namespace WordRPG.UI
 
         private readonly List<FieldTorch> torches = new List<FieldTorch>();
         private readonly List<Vector2Int> torchCells = new List<Vector2Int>();
-        private Vector3? cartSeat;   // 광차에 탄 동안 동료가 앉는 자리 (LateUpdate)
+        private Vector3? cartSeat;   // 광차에 탄 동안 동료가 앉는 자리 = 뒤 광차 (LateUpdate)
+        private RidingCart riding;   // 지금 탄 광차 (#328 — 타는 동안 주인공·동료 그림은 이 안에, 아래를 잘라 머리만 위로)
+        private Direction cartFacing;
         private Vector2Int blastCell;
         private bool blastCrack;     // 단어마이트로 갈라진 틈을 벌리는 중 (아니면 바위 더미)
         private TrainingQuizProvider blastQuiz;
@@ -217,7 +219,7 @@ namespace WordRPG.UI
             var dest = path[path.Count - 1];
             var cart = BeginCart(station, dest);
             Sound.Play(Sfx.CartRumble);
-            float travelled = 0f, total = points.Count - 1, rumble = 0f, spark = 0.3f;
+            float travelled = 0f, total = points.Count - 1, spark = 0.3f;
             var lastCell = station;
             var facing = walker.Facing;
             while (travelled < total)
@@ -226,7 +228,7 @@ namespace WordRPG.UI
                 travelled = Mathf.Min(total, travelled + dt * CartCellsPerSecond);
                 var (position, direction) = AlongPath(points, travelled);
                 facing = direction ?? facing;
-                PlaceCart(cart, position, facing);
+                PlaceCart(cart, position, facing, PathPoint(points, travelled - FieldFollower.Gap));
                 var cell = new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
                 if (cell != lastCell)
                 {
@@ -238,12 +240,6 @@ namespace WordRPG.UI
                     }
                     RefreshDarkness();
                 }
-                rumble -= dt;
-                if (rumble <= 0f)
-                {
-                    rumble = 0.45f;
-                    Sound.Play(Sfx.CartRumble);
-                }
                 spark -= dt;
                 if (spark <= 0f)
                 {
@@ -253,6 +249,7 @@ namespace WordRPG.UI
                 }
                 yield return null;
             }
+            Sound.Play(Sfx.CartStop);
             EndCart(cart, station, dest, facing);
             CartRides++;
             SaveNow();
@@ -260,34 +257,51 @@ namespace WordRPG.UI
             interactCooldown = 0.5f;
         }
 
-        // 역에 선 광차를 숨기고 움직이는 광차를 만듦
+        // 역에 선 광차를 숨기고 움직이는 광차를 만듦 (#328 사용자: 광차 안에 앉은 모습 — 동료가 따라다니면 광차 두 개를 이어 붙임)
         private GameObject BeginCart(Vector2Int from, Vector2Int to)
         {
             SetStationCart(from, false);
             SetStationCart(to, false);
-            var go = new GameObject("RidingCart", typeof(SpriteRenderer));
-            go.transform.SetParent(transform, false);
-            var renderer = go.GetComponent<SpriteRenderer>();
-            renderer.sprite = FieldArt.Prop(FieldTile.Station, area.Theme, false);
-            renderer.sortingOrder = 11; // 주인공(10) 위 — 광차 안에 앉은 모습
-            return go;
+            riding = RidingCart.Create(transform, FieldArt.Prop(FieldTile.Station, area.Theme, false), FieldArt.Prop(FieldTile.Minecart, area.Theme, false),
+                FollowingCompanion != null);
+            playerRenderer.enabled = false; // 타는 동안은 광차 안의 그림으로 (머리만 위로)
+            Sound.PlayRolling(Sfx.CartRoll); // '드르르르' — 내릴 때까지 (문제를 푸는 동안은 쉼)
+            return riding.gameObject;
         }
 
-        private void PlaceCart(GameObject cart, Vector3 center, Direction facing)
+        // 광차 자리 (칸 가운데). tail = 뒤 광차 자리 (없으면 달리는 쪽 반대로 한 칸)
+        private void PlaceCart(GameObject cart, Vector3 center, Direction facing, Vector3? tail = null)
         {
-            if (cart != null) cart.transform.position = center + new Vector3(0f, -0.5f, 0f); // 큰 그림은 아래 가운데 기준
-            player.position = center + new Vector3(0f, 0.2f, 0f);
+            var behind = tail ?? center - (Vector3)(Vector2)facing.ToOffset() * FieldFollower.Gap;
+            player.position = RidingCart.SeatOf(center); // 진짜 주인공 그림은 숨김 — 말풍선이 보이는 머리에 붙게
             playerRenderer.sprite = PlayerArt.Get(facing, 0);
-            cartSeat = center + new Vector3(0f, 0.32f, 0f) - (Vector3)(Vector2)facing.ToOffset() * 0.3f;
+            cartFacing = facing;
+            var ride = cart != null ? cart.GetComponent<RidingCart>() : null;
+            if (ride != null)
+            {
+                ride.Place(center, behind);
+                ride.SetHero(playerRenderer.sprite);
+            }
+            cartSeat = ride != null && ride.HasTail ? RidingCart.SeatOf(behind) : (Vector3?)null;
             cameraFocus = CameraTarget(center);
+        }
+
+        // 광차에서 내림: 광차를 치우고 주인공·동료 그림을 다시 보임 · 굴러가는 소리 멈춤
+        private void DropCart(GameObject cart)
+        {
+            if (cart != null) Destroy(cart);
+            riding = null;
+            cartSeat = null;
+            playerRenderer.enabled = true;
+            if (follower != null) follower.BodyHidden = false;
+            Sound.StopRolling();
         }
 
         private void EndCart(GameObject cart, Vector2Int from, Vector2Int dest, Direction facing)
         {
-            if (cart != null) Destroy(cart);
+            DropCart(cart);
             SetStationCart(from, true);
             SetStationCart(dest, true);
-            cartSeat = null;
             cameraFocus = null;
             var exitCell = MineRails.ExitCell(area.Map, dest, c => walker.CanStand(c)) ?? walker.Position;
             walker.WarpTo(exitCell);
@@ -304,6 +318,15 @@ namespace WordRPG.UI
         private void SetStationCart(Vector2Int cell, bool visible)
         {
             if (propAt.TryGetValue(cell, out var prop) && prop != null) prop.SetActive(visible);
+        }
+
+        // 꺾은선 위 거리 d의 자리 — 0보다 작으면 첫 마디를 거꾸로 늘인 곳 (뒤 광차가 출발할 때)
+        private static Vector3 PathPoint(List<Vector3> points, float d)
+        {
+            if (points.Count == 0) return Vector3.zero;
+            if (d >= 0f || points.Count == 1) return AlongPath(points, d).position;
+            var first = (points[1] - points[0]).normalized;
+            return points[0] + first * d;
         }
 
         // 꺾은선 위 거리 d의 자리와 그때 가는 방향

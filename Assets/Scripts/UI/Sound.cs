@@ -42,7 +42,15 @@ namespace WordRPG.UI
         CentipedeRoar, // 갉아먹지네가 깨어남·쫓아옴
         // #327 사용자 '불붙일까? 치이이익 · 펑!' (make_skill_sfx.py)
         FuseHiss,      // 도화선이 타는 '치이이익' — 단어마이트 문제를 푸는 동안 반복 (PlayLoop)
-        WordmiteBang   // 단어마이트 '펑!' — 필드 폭파·추격 폭탄 (전투 기술은 SkillBlast 그대로)
+        WordmiteBang,  // 단어마이트 '펑!' — 필드 폭파·추격 폭탄 (전투 기술은 SkillBlast 그대로)
+        // #328 사용자: 광차 굴러가는 소리 · 펑 뒤 천장이 무너지는 '쿠구구구' · 빠진 효과음들
+        CartRoll,         // 광차 '드르르르' — 달리는 동안 반복 (PlayRolling)
+        CaveIn,           // 천장·바닥·벽이 무너짐 '쿠구구구'
+        RailSwitch,       // 선로가 바뀜 '철컥' ([선로 바꾸기])
+        FallWhoosh,       // 떨어짐 '휘이익'
+        CartStop,         // 광차가 막이에 부딪혀 멈춤 '덜컹 쿵'
+        LadderStep,       // 사다리 한 칸 '톡'
+        CentipedeSkitter  // 지네 다리 '사사삭' — 바짝 따라붙었을 때
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.
@@ -63,7 +71,7 @@ namespace WordRPG.UI
         private const float AmbienceBase = 0.6f; // 효과음 설정 × 0.6 — 파일 음량과 합쳐 BGM보다 약 11dB 작게 들림 (#193)
         private const float AmbienceFade = 0.8f; // 환경음이 커지고 줄어드는 시간(초)
 
-        private static AudioSource music, effects, pitched, ambience, loop;
+        private static AudioSource music, effects, pitched, ambience, loop, rolling;
         private static Music current = Music.None;
         private static Ambience wantedAmbience = Ambience.None, playingAmbience = Ambience.None;
         private static GameSettings settingsOverride;
@@ -163,6 +171,28 @@ namespace WordRPG.UI
             if (loop != null) loop.Stop();
         }
 
+        // 도화선과 따로 바닥에 깔리는 반복 소리 하나 더 (#328 광차 '드르르르' — 문제를 푸는 동안 도화선과 겹쳐도 됨). 같은 소리면 이어서
+        public static Sfx? Rolling { get; private set; }
+
+        public static void PlayRolling(Sfx effect)
+        {
+            if (Rolling == effect) return;
+            Recorder?.Invoke(effect, 1f);
+            Rolling = effect;
+            if (!Application.isPlaying || !Ensure()) return;
+            var clip = LoadSfx(effect);
+            if (clip == null) return;
+            rolling.clip = clip;
+            rolling.volume = SfxVolume;
+            rolling.Play();
+        }
+
+        public static void StopRolling()
+        {
+            Rolling = null;
+            if (rolling != null) rolling.Stop();
+        }
+
         // 음높이를 바꿔 재생 (콤보 단계가 오를수록 높게)
         public static void Play(Sfx effect, float pitch)
         {
@@ -228,6 +258,7 @@ namespace WordRPG.UI
             if (music != null && effects != null && pitched != null && ambience != null)
             {
                 if (loop == null) loop = MakeLoop(music.gameObject);
+                if (rolling == null) rolling = MakeLoop(music.gameObject);
                 return true;
             }
             var go = new GameObject("Sound");
@@ -243,6 +274,7 @@ namespace WordRPG.UI
             ambience.loop = true;
             ambience.playOnAwake = false;
             loop = MakeLoop(go);
+            rolling = MakeLoop(go);
             go.AddComponent<SoundClock>().OnTick = Tick;
             current = Music.None;
             wantedAmbience = playingAmbience = Ambience.None;

@@ -29,6 +29,14 @@ namespace WordRPG.UI
         public Transform Root => root; // 샘으로 뛰어들 때처럼 연출이 직접 움직일 때 (#217) — 끝나면 Place로 되돌림
         public Direction Facing => facing;
         public CompanionData Companion => companion;
+        public Sprite BodySprite => body.sprite; // 광차 뒤 칸에 앉은 그림 (#328 — RidingCart가 아래를 잘라 씀)
+
+        // 그림만 숨김 (자리·자취는 그대로) — 광차에 탄 동안은 RidingCart가 대신 그림 (#328)
+        public bool BodyHidden
+        {
+            get => !body.enabled;
+            set => body.enabled = !value;
+        }
 
         public FieldFollower(Transform parent)
         {

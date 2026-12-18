@@ -129,12 +129,39 @@ SOUNDS = {
                   (SYNTH, "anoisesrc=color=white:duration=2.0:amplitude=0.9:seed=3", -4, 0,
                    r"aeval='val(0)*gt(random(0)\,0.993)',highpass=f=900,lowpass=f=5000"),
                   (ELEMENT, "Fire2", -10, 0, "highpass=f=1500,atrim=0:1.2,afade=t=out:st=0.9:d=0.3")], 0, -15.0, {"tone": SOFT_TONE}),
-    # 단어마이트 '펑!' = 큰 폭발 + 낮은 쿵(가슴이 울리는 저음) + 돌 부스러기 — 필드 폭파·추격 폭탄 (전투 기술 소리는 그대로 skillblast)
-    "wordmitebang": ([(ELEMENT, "Explosion6", 0, 0), (HIT, "Impact5", -2, 0, "lowpass=f=900"),
-                      (SYNTH, "sine=f=52:duration=0.5", -3, 0, "afade=t=out:st=0.02:d=0.45,volume=1.6"),
-                      (CC0, "bfh1_rock_breaking_02", -9, 120, "atrim=0:0.8,afade=t=out:st=0.5:d=0.3")], 0, -3.0),
+    # 단어마이트 '펑!' (#328 사용자가 후보 셋 중 B를 고름) = 둥근 폭발 두 겹 + 낮은 쿵(가슴이 울리는 저음) — 필드 폭파·추격 폭탄 (전투 기술 소리는 그대로 skillblast)
+    # (#327 첫 판 = 큰 폭발 Explosion6 + Impact5 + 낮은 쿵 + CC0 돌 부스러기 — 후보 A)
+    "wordmitebang": ([(ELEMENT, "Explosion2", 0, 0), (ELEMENT, "Explosion4", -3, 30),
+                      (SYNTH, "sine=f=60:duration=0.45", -2, 0, "afade=t=out:st=0.02:d=0.4,volume=1.6")], 0, -3.0),
     "centipederoar": ([(MAGIC, "Strange", 0, 0, "asetrate=44100*0.55,aresample=44100"), (HIT, "Impact2", -6, 0, "lowpass=f=600"),
                        (ELEMENT, "Grass", -6, 100, "asetrate=44100*0.6,aresample=44100,atrim=0:0.5,afade=t=out:st=0.3:d=0.2")], 0, -5.0),
+    # 1.5 광산 #328 사용자: "카트 굴러가는 소리 · 펑 터지고 동굴 천장 무너지는 '쿠구구구' 소리 · 내가 놓친 효과음들"
+    # 광차 '드르르르' = 바퀴가 구르는 낮은 울림(갈색 잡음, 바퀴 떨림) + 0.4초마다 레일 이음새 '덜컹' — 달리는 동안 반복 (Sound.PlayRolling, 1.6초)
+    "cartroll": ([(SYNTH, "anoisesrc=color=brown:duration=1.6:amplitude=0.9:seed=5", 0, 0,
+                   "lowpass=f=420,tremolo=f=13:d=0.45,afade=t=in:d=0.02,afade=t=out:st=1.58:d=0.02")]
+                 + [(METAL100, "metal_hit_01", -13, ms, "lowpass=f=1300,atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.07:d=0.05")
+                    for ms in (0, 400, 800, 1200)]
+                 + [(HIT, "Hit7", -11, ms + 70, "lowpass=f=900") for ms in (0, 400, 800, 1200)], 0, -8.0),
+    # 천장이 무너짐 '쿠구구구' = 낮게 떨리는 땅울림(갈색 잡음 + 아주 낮은 음) + CC0 돌이 우르르 쏟아짐 (펑 바로 뒤 · 바닥·벽이 무너질 때)
+    "cavein": ([(SYNTH, "anoisesrc=color=brown:duration=1.8:amplitude=1:seed=9", 0, 0,
+                 "lowpass=f=260,tremolo=f=8:d=0.6,afade=t=in:d=0.06,afade=t=out:st=0.9:d=0.9"),
+                (SYNTH, "sine=f=38:duration=1.3", -4, 0, "afade=t=in:d=0.05,afade=t=out:st=0.4:d=0.9,volume=1.6"),
+                (CC0, "bfh1_rock_falling_01", -5, 120, "lowpass=f=3000"),
+                (CC0, "bfh1_rock_falling_04", -8, 520, "lowpass=f=3000")], 0, -4.0),
+    # 선로가 바뀜 '철컥' = 쇠 걸쇠 + 둔탁한 쇠 맞부딪힘 (예전엔 곡괭이 '깡'을 빌려 씀)
+    "railswitch": ([(METAL100, "lock_open_01", 0, 0, "lowpass=f=3500"), (METAL100, "metal_hit_02", -7, 60, "lowpass=f=2200,atrim=0:0.25,asetpts=PTS-STARTPTS"),
+                    (HIT, "Hit7", -8, 60, "lowpass=f=1000")], 0, -6.0),
+    # 떨어짐 '휘이익' = 바람 소리를 낮게 늘임 (바닥이 꺼져 갱도로 · 끊긴 레일에서)
+    "fallwhoosh": ([(SLASH, "Whoosh2", 0, 0, "asetrate=44100*0.6,aresample=44100"), (SLASH, "Whoosh", -6, 150, "asetrate=44100*0.5,aresample=44100")], 0, -8.0),
+    # 광차가 막이에 부딪혀 멈춤 '덜컹 쿵'
+    "cartstop": ([(METAL100, "metal_slam_01", -2, 0, "lowpass=f=1800"), (HIT, "Impact2", -4, 0, "lowpass=f=800"),
+                  (HIT, "Hit7", -8, 110, "lowpass=f=900")], 0, -6.0),
+    # 사다리 한 칸 '톡' = 나무 가로대를 밟는 짧은 소리 (올라가는 동안 칸마다)
+    "ladderstep": ([(CC0, "bfh1_wood_hit_01", 0, 0, "lowpass=f=2500,atrim=0:0.18,asetpts=PTS-STARTPTS,afade=t=out:st=0.1:d=0.08")], 0, -12.0),
+    # 지네 다리 '사사삭' = 짧은 딸깍 넷을 빠르게 (바짝 따라붙었을 때)
+    "centipedeskitter": ([(HIT, "Hit9", -2, ms, "asetrate=44100*1.25,aresample=44100,highpass=f=500,lowpass=f=3500,atrim=0:0.06,asetpts=PTS-STARTPTS")
+                          for ms in (0, 55, 110, 165)]
+                         + [(ELEMENT, "Grass", -10, 0, "asetrate=44100*1.2,aresample=44100,atrim=0:0.25,asetpts=PTS-STARTPTS,afade=t=out:st=0.15:d=0.1")], 0, -13.0),
 }
 
 

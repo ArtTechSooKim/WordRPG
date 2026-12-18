@@ -27,6 +27,7 @@ namespace WordRPG.UI
         private Vector3 facing = Vector3.right;
 
         public bool Underground { get; set; }
+        public bool Sleeping { get; private set; }     // 보스 방에서 자는 중 — 입을 다묾 (#328)
         public Vector3 Head => trail.Count > 0 ? trail[0] : transform.position;
         public Transform HeadTransform => head != null ? head.transform : transform; // 말풍선 꼬리가 붙는 곳
         public int LegFrames { get; private set; }     // 다리 그림을 넘긴 수 (테스트용)
@@ -50,12 +51,14 @@ namespace WordRPG.UI
             return all != null && index < all.Length ? all[index] : null;
         }
 
-        // 머리 = head, 몸은 back 쪽으로 곧게 뻗은 채 (coil = 둘둘 만 채 — 잠에서 깬 모습)
-        public static ChaseCentipede Create(Transform parent, Vector3 head, Vector3 back, int sortingOrder, bool coil = false)
+        // 머리 = head, 몸은 back 쪽으로 곧게 뻗은 채 (coil = head를 가운데로 둘둘 만 채 — 자던 모습. sleeping = 입을 다문 채)
+        // #328 사용자 '처음(말 걸기 전) 지네와 쫓아올 때 지네 크기가 다름' → 보스 방에서 자는 모습도 이 마디 지네 (FieldScreen.DrawBigBoss)
+        public static ChaseCentipede Create(Transform parent, Vector3 head, Vector3 back, int sortingOrder, bool coil = false, bool sleeping = false)
         {
             var go = new GameObject("ChaseCentipede");
             go.transform.SetParent(parent, false);
             var centipede = go.AddComponent<ChaseCentipede>();
+            centipede.Sleeping = sleeping;
             centipede.Build(sortingOrder);
             if (coil) centipede.Coil(head);
             else centipede.Line(head, back);
@@ -203,7 +206,7 @@ namespace WordRPG.UI
             head.transform.rotation = Turn(facing);
             head.gameObject.SetActive(!Underground);
             chomp += Time.unscaledDeltaTime;
-            head.sprite = Part(chomp % 0.3f < 0.15f ? PartHeadOpen : PartHeadShut);
+            head.sprite = Part(!Sleeping && chomp % 0.3f < 0.15f ? PartHeadOpen : PartHeadShut);
             mound.gameObject.SetActive(Underground);
             if (Underground)
             {

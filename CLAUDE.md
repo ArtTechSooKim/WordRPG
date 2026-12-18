@@ -172,15 +172,17 @@
      맞히면 덩어리가 한 번에 날아감(틈은 곡괭이 세 번 대신 한 번), 틀리면 불발 → 다시 [확인] (#324 사용자 '한 문제로 펑'). 배우면 전투 광역 기술 '단어마이트'(SkillFx.Blast). 열쇠 K는 바위 더미 뒤 (MineDataTests).
      **보스 갉아먹지네 = 기믹 Chase** (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음, `FieldScreen.MineChase`): 잠든 지네 옆 [확인] → 대사 → 깨어나 주인공 자취를 쫓아옴(걷기보다 조금 느림) →
      보스 방 아래 'c' 옆에 닿으면 저절로 광차 → 레일 추격 `ChaseRun`(광차 6 · 지네 7칸/초, 출발 거리 6, 몇 초마다 한 문제 — 맞히면 천장이 무너져 1.4초 막힘 / 틀리면 2.5칸 바짝, 끝 역 3칸 앞부터는 문제 없음) →
-     끝 역 = 1페이즈 끝 → **2·3페이즈 = 더 깊은 갱도** (#327 사용자 '추격 3배': '휴.. 따돌린 것 같아' → '쿠오..!!!' → '무슨소리지?' → 바닥이 꺼져 떨어짐 — 규칙 `Game/DeepChase.cs` `DeepChase`·`DeepTunnel`(맵 160×13 글자, 광산 맵과 따로 TunnelOrigin 아래에 그림), 화면 `FieldScreen.DeepChase`):
+     끝 역 = 1페이즈 끝 → **2·3페이즈 = 더 깊은 갱도** (#327 사용자 '추격 3배': '휴.. 따돌린 것 같아' → '쿠오..!!!' → '무슨소리지?' → 바닥이 꺼져 떨어짐 — 규칙 `Game/DeepChase.cs` `DeepChase`·`DeepTunnel`(맵 186×13 글자, 광산 맵과 따로 TunnelOrigin 아래에 그림 — #328 사용자 '눈이 바쁨': 해야 할 일(문제·[선로 바꾸기]·낙석·땅속·폭탄)끼리 `MinCalmCells` 14칸(2초) 넘게, DeepChaseTests가 검사), 화면 `FieldScreen.DeepChase`):
      2페이즈 = 벽을 뚫고 바로 뒤까지 + 갈림길(위 레일 끊김 → [선로 바꾸기] = **[확인] 자리 그대로** 글자·금빛 고리만 바뀜, 꼭 눌러야 함 — 안 누르면 떨어짐) · 3페이즈 = 낙석(맞히면 빨라져 피함) · 땅속 앞지르기(지네가 땅속으로 → 앞쪽 땅이 불룩 → [선로 바꾸기]로 피함) · 폭탄 3개(문제 3개를 맞혀 하나씩 불붙임 → 펑 셋 = 갱도가 무너져 승리).
-     대사는 사용자 글 그대로(아라 줄 '폭탄을 여러개 써볼까?' = 동료, 없으면 주인공). 2·3페이즈에서 잡히면 **그 페이즈 처음부터**(본 대사는 건너뜀), 1페이즈는 예전처럼 보스 방. 이기면 1페이즈 끝 역으로 돌아와 `WinBoss`.
-     지네 = 마디가 길에 따라 이어지는 몸 `ChaseCentipede`(UI `ChaseViews.cs`, 그림 Field/centipede_parts.png = `python Tools/make_centipede_art.py` — 머리·마디 다리 3단·꼬리·흙더미·불룩), 보스전 화면 어둡게 `ChaseGloom`(광산 0.55 · 깊은 갱도 0.85).
-     소리: 단어마이트 '불붙일까?' 동안 도화선 '치이익' `Sfx.FuseHiss`(반복 `Sound.PlayLoop`/`StopLoop`) → 맞히면 '펑' `Sfx.WordmiteBang`(필드·추격 — 전투 기술 SkillBlast는 그대로).
+     대사는 사용자 글 그대로(아라 줄 '폭탄을 여러개 써볼까?' = 동료, 없으면 주인공). 2·3페이즈에서 잡히면 **그 페이즈 처음부터**(본 대사는 건너뜀), 1페이즈는 예전처럼 보스 방. 폭탄으로 이기면 보상 글 → 사다리 (#328 사용자 글 그대로: '근데 어떻게 올라가지?' → '저기봐 사다리가 있어!'(동료, 없으면 주인공) → '올라가보자' → 막다른 곳 `LadderX` 사다리를 타고 올라감 `ClimbOutOfTunnel`) → 1페이즈 끝 역 옆 구멍에서 올라옴(`RiseFromLadder`, 그림 Field/mine_ladder·mine_ladder_top) → '휴 다행이다' → `WinBoss`.
+     광차 타기 (#328 사용자: 광차 밑에 있는 것처럼 보임): `RidingCart`(MineViews — SortingGroup: 광차 뒤 → 타는 사람 윗부분만 잘라 `Top` → 광차 앞 테두리 `FrontOf`), 동료가 있으면 광차 두 대를 이어 붙임(뒤 광차 = 동료 `SetMate`)
+     지네 = 마디가 길에 따라 이어지는 몸 `ChaseCentipede`(UI `ChaseViews.cs`, 그림 Field/centipede_parts.png = `python Tools/make_centipede_art.py` — 머리·마디 다리 3단·꼬리·흙더미·불룩) — 보스 방에서 자는 모습도 같은 마디 지네를 둘둘 만 채(`DrawBigBoss`, 입 다묾 `Sleeping`, 가운데 = `CoilCenter` 막히는 칸과 같은 자리) → 말 걸면 그 자리·크기 그대로 깨어남 (#328 사용자: 처음과 쫓아올 때 크기가 다름 — 한 장 그림은 전투 카드·도감용), 보스전 화면 어둡게 `ChaseGloom`(광산 0.55 · 깊은 갱도 0.85).
+     소리: 단어마이트 '불붙일까?' 동안 도화선 '치이익' `Sfx.FuseHiss`(반복 `Sound.PlayLoop`/`StopLoop` — 후보 A) → 맞히면 '펑' `Sfx.WordmiteBang`(후보 B #328, 필드·추격 — 전투 기술 SkillBlast는 그대로).
+     #328 소리: 광차 구르는 소리 `Sfx.CartRoll`(반복 — 도화선과 다른 채널 `Sound.PlayRolling`/`StopRolling`, 문제 창이 열리면 멈춤) · 펑 뒤 천장 무너짐 '쿠구구구' `CaveIn` · 선로 바꾸기 `RailSwitch` · 떨어짐 `FallWhoosh` · 광차 멈춤 `CartStop` · 사다리 `LadderStep` · 지네 다리 `CentipedeSkitter`(가까우면)
      끝 역 = 따돌림 = 승리(보상은 전투와 같은 셈 `BattleRewardCalculator`, 보석·성유물 `relic_word_ore` 낱말 원석·사전·돌아가기 = `WinBoss` — 전투 승리와 같은 함수) / 잡히면 벌점 없이 보스 방에서 바로 다시 (사용자). 다시 싸우기도 추격(경험치·골드만).
      화면 아래(알림 밑·스틱 위) 거리 막대 '…와의 거리'. 숫자를 바꾸면 EditMode MineRulesTests·DeepChaseTests · PlayMode MineScreenTests 확인.
      몬스터 = 깊은 동굴 몬스터 색 바꾼 센 판 Lv26~29 (`python Tools/make_mine_monsters.py`): 돌림노래박쥐 round_bat · 곡괭이뼈다귀 pick_skeleton · 덮어쓰기거미 overwrite_spider · 웅덩이 녹물도롱뇽 rust_newt.
-     맵 원본 = `python Tools/mine_map.py` → Builds/maps/MineMap.txt → SampleDataBuilder `MineMap`, 그림 = `python Tools/make_mine_art.py`(승강기·레일역·레일·낭떠러지·바위 더미·횃불·승강기 연출 그림), 소리 Sfx SkillBlast·BlastFizzle·CartRumble·LiftCreak·TorchIgnite·CentipedeRoar·FuseHiss·WordmiteBang (make_skill_sfx.py — 사용자가 들어 보고 고를 것, `SYNTH` = ffmpeg 합성 잡음 층 #327)
+     맵 원본 = `python Tools/mine_map.py` → Builds/maps/MineMap.txt → SampleDataBuilder `MineMap`, 그림 = `python Tools/make_mine_art.py`(승강기·레일역·레일·낭떠러지·바위 더미·횃불·승강기 연출 그림), 소리 Sfx SkillBlast·BlastFizzle·CartRumble·LiftCreak·TorchIgnite·CentipedeRoar·FuseHiss·WordmiteBang·CartRoll·CaveIn·RailSwitch·FallWhoosh·CartStop·LadderStep·CentipedeSkitter (make_skill_sfx.py — 사용자가 들어 보고 고를 것, `SYNTH` = ffmpeg 합성 잡음 층 #327)
    - 통로는 두 칸 너비 (사용자 요청 #67): 새 맵은 `python Tools/widen_maps.py --only {상수} [--apply]`로 한 칸 통로를 넓힘 (상수·에셋 같이)
 6. **네이밍**: PascalCase 클래스/메서드/프로퍼티, camelCase 필드. SO 필드는 `[SerializeField] private` + 읽기 전용 프로퍼티. 클래스명은 영문, 화면 표시명은 한국어 필드(`displayName = "펜촉이"`). 주석은 한국어
 7. **Git LFS 사용 중**: 이미지·오디오·영상(mp4, #129)·폰트·네이티브 플러그인. 새 바이너리 타입 추가 시 `.gitattributes` 확인 (새로 클론하면 `git lfs install` 먼저)
@@ -309,7 +311,7 @@ Assets/
                         GuideHints(튜토리얼: 화면을 막지 않는 한 줄 알약 + 손끝 끌기·톡톡·화살표, 해 보면 끝 — #61),
                         PauseTutorial(예외로 화면을 멈추는 단계 설명 — 정글 첫 선제공격 기회 #79, 강조할 버튼만 막 위로),
                         TabletQuizView(단어 석판 문제 창 — #81) · FieldStreams(얕은 강 물결선 — #81) · FieldDarkness(동굴 어둠 한 장 — #112) ·
-                        GlowStoneQuizView(글자 반딧돌 문제 창 — #113), MineViews(광산 벽 횃불 FieldTorch · 승강기 내려가는 연출 LiftCutsceneView — #324 · 돌아가는 도르래 그림 LiftArt — #326), ChaseViews(마디로 이어진 지네 ChaseCentipede · 보스전 어둠 ChaseGloom — #327),
+                        GlowStoneQuizView(글자 반딧돌 문제 창 — #113), MineViews(광산 벽 횃불 FieldTorch · 승강기 내려가는 연출 LiftCutsceneView — #324 · 돌아가는 도르래 그림 LiftArt — #326 · 광차에 탄 모습 RidingCart — #328), ChaseViews(마디로 이어진 지네 ChaseCentipede · 보스전 어둠 ChaseGloom — #327),
                         PaywallView(정식판 안내: 구매·구매 복원·나중에), CompanionViews(가방 > 동료 탭 CompanionPage · 동료 조우 연출 CompanionCutscene — #77),
                         FieldFollower(필드에서 주인공 자취를 한 칸 뒤 따라오는 동료 그림 — 보이기만 함, 칸 영향 없음 #78) · CharacterSheet(주인공과 같은 배치의 캐릭터 시트 자르기), FieldRoamerViews(필드 위 보이는 몬스터 그림·'!') · PreemptView([선제공격] QTE: 집중선·줄어드는 원·2×2 선택지·결과 도장 + TargetLock 조준 괄호),
                         UiRing(두께가 일정한 원 테두리 — 코드로 만들 땐 CanvasRenderer를 먼저 붙임),

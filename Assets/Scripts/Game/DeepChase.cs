@@ -10,7 +10,9 @@ namespace WordRPG.Game
     //   3페이즈 = 낙석(그림자 → 한 문제: 맞히면 빨라져서 피하고 돌이 지네 위로 / 틀리면 맞아서 느려짐) ·
     //            땅속 앞지르기(지네가 땅속으로 → 앞쪽 내 레일의 땅이 불룩 → [선로 바꾸기]) · 폭탄 3개(도화선이 타는 동안 연달아 문제 — 세 개를 다 붙이면
     //            갱도가 무너져 지네가 묻힘 = 승리, 막다른 곳까지 못 붙이면 잡힘)
-    // 잡히면 그 페이즈 처음부터 (사용자). 거리·위치는 칸. 화면(FieldScreen.MineChase)은 Tick을 부르고, 문제(Asking)가 떠 있는 동안은 부르지 않음
+    // 잡히면 그 페이즈 처음부터 (사용자). 거리·위치는 칸. 화면(FieldScreen.MineChase)은 Tick을 부르고, 문제(Asking)가 떠 있는 동안은 부르지 않음.
+    // 해야 할 일(문제·[선로 바꾸기])끼리는 MinCalmCells 넘게 떨어뜨림 (#328 사용자: 폭탄 던지기와 끊긴 레일이 너무 가까워 눈이 바쁨).
+    // 이기면 막다른 곳의 사다리로 올라감 (#328 사용자 — ClimbLines)
     public enum ChaseLane { Upper, Lower }
     public enum DeepStep { Line, Question, Fork, Rockfall, Dig, Bombs }
     public enum ChaseSpeaker { Hero, Companion }
@@ -37,21 +39,23 @@ namespace WordRPG.Game
     // 더 깊은 갱도: 글자 맵 (화면은 광산 맵과 따로 그림 — 광산 맵·레일 규칙은 그대로, 사용자 결정) + 사건 자리
     public static class DeepTunnel
     {
-        public const int Width = 160, Height = 13;
+        public const int Width = EndX + 6, Height = 13;
         public const int UpperRow = 7, LowerRow = 5;      // 두 줄 레일 (가운데 줄 6 = 갈아타는 곳만 레일)
         public const float LandX = 8f;                    // 떨어진 곳 = 2페이즈 시작 (위 레일)
-        public const int ForkX = 56;                      // 갈림길: 아래 레일이 여기서 갈라짐
-        public const int BrokenFrom = 60, BrokenTo = 66;  // 위 레일이 끊긴 곳 (낭떠러지)
-        public const float Phase3X = 88f;                 // 3페이즈 시작 (아래 레일)
-        public const float RockX = 100f;                  // 낙석 문제
+        public const int ForkX = 58;                      // 갈림길: 아래 레일이 여기서 갈라짐
+        public const int BrokenFrom = 62, BrokenTo = 68;  // 위 레일이 끊긴 곳 (낭떠러지)
+        public const float Phase3X = 102f;                // 3페이즈 시작 (아래 레일)
+        public const float RockX = 114f;                  // 낙석 문제
         public const float RockWarn = 5f;                 // 그림자가 먼저 보이는 거리
-        public const float DigDiveX = 112f;               // 지네가 땅속으로
-        public const int DigX = 120;                      // 땅속 앞지르기 — 갈아타는 곳
-        public const float BurstX = 125f;                 // 불룩한 땅 = 튀어나오는 곳
-        public const float BombsX = 134f;                 // 폭탄 3개
-        public const int EndX = 154;                      // 막다른 곳 (레일 끝 멈춤 막이)
+        public const float DigDiveX = 132f;               // 지네가 땅속으로
+        public const int DigX = 140;                      // 땅속 앞지르기 — 갈아타는 곳
+        public const float BurstX = 145f;                 // 불룩한 땅 = 튀어나오는 곳
+        public const float BombsX = 160f;                 // 폭탄 3개
+        public const int EndX = 180;                      // 막다른 곳 (레일 끝 멈춤 막이)
         public const float SwitchLead = 6f;               // 갈아타는 곳 몇 칸 앞부터 [선로 바꾸기] (광차 빠르기로 1초)
         public const float SwitchLate = 0.3f;             // 이 칸 앞까지 눌러야 함
+        public const float MinCalmCells = 14f;            // 해야 할 일 사이 (광차 빠르기로 2초 넘게) — #328 사용자 '눈이 바쁨'
+        public const int LadderX = EndX + 2;              // 막다른 곳 사다리 (위 벽을 타고 올라감)
 
         // 사용자 대사 (#327 — 글 그대로, '이대론는'만 고침). 말하는 사람이 적혀 있지 않은 말 = 주인공, '아라:' = 함께 다니는 동료 (없으면 주인공)
         public const string PhaseOneEnd = "휴.. 따돌린 것 같아";
@@ -61,19 +65,43 @@ namespace WordRPG.Game
         public static readonly DeepEvent[] Events =
         {
             new DeepEvent(DeepStep.Line, 10f, 2, ChaseSpeaker.Hero, "어떡해! 지네가 많이 화난 것 같아!"),
-            new DeepEvent(DeepStep.Question, 22f, 2),
-            new DeepEvent(DeepStep.Line, 30f, 2, ChaseSpeaker.Hero, "이대로는 못 따돌리겠는데?"),
-            new DeepEvent(DeepStep.Question, 41f, 2),
-            new DeepEvent(DeepStep.Fork, ForkX, 2),
-            new DeepEvent(DeepStep.Line, 59f, 2, ChaseSpeaker.Hero, "점점 가까워져!!"),
-            new DeepEvent(DeepStep.Question, 67f, 2),
-            new DeepEvent(DeepStep.Line, 74f, 2, ChaseSpeaker.Companion, "폭탄을 여러개 써볼까?"),
-            new DeepEvent(DeepStep.Line, 81f, 2, ChaseSpeaker.Hero, "좋아 그럼 폭탄 3개를 한번에 불붙여서 터뜨려보자"),
+            new DeepEvent(DeepStep.Question, 20f, 2),
+            new DeepEvent(DeepStep.Line, 28f, 2, ChaseSpeaker.Hero, "이대로는 못 따돌리겠는데?"),
+            new DeepEvent(DeepStep.Question, 36f, 2),
+            new DeepEvent(DeepStep.Fork, ForkX, 2),                        // [선로 바꾸기] = ForkX - SwitchLead부터 (Q 36 뒤 16칸)
+            new DeepEvent(DeepStep.Line, 74f, 2, ChaseSpeaker.Hero, "점점 가까워져!!"),
+            new DeepEvent(DeepStep.Question, 84f, 2),                      // 끊긴 레일(~68) 뒤 16칸
+            new DeepEvent(DeepStep.Line, 90f, 2, ChaseSpeaker.Companion, "폭탄을 여러개 써볼까?"),
+            new DeepEvent(DeepStep.Line, 96f, 2, ChaseSpeaker.Hero, "좋아 그럼 폭탄 3개를 한번에 불붙여서 터뜨려보자"),
             new DeepEvent(DeepStep.Rockfall, RockX, 3),
-            new DeepEvent(DeepStep.Question, 108f, 3),
             new DeepEvent(DeepStep.Dig, DigDiveX, 3),
             new DeepEvent(DeepStep.Bombs, BombsX, 3),
         };
+
+        // 이긴 뒤 (#328 사용자 — 글 그대로, '자기봐'만 '저기봐'로 고침): 보상을 받은 다음 → 이 말들 → 사다리로 올라감 → 올라와서 SafeAtLast.
+        // 동료의 말은 함께 다니는 동료가 (없으면 주인공이)
+        public static readonly DeepEvent[] ClimbLines =
+        {
+            new DeepEvent(DeepStep.Line, EndX, 3, ChaseSpeaker.Hero, "근데 어떻게 올라가지?"),
+            new DeepEvent(DeepStep.Line, EndX, 3, ChaseSpeaker.Companion, "저기봐 사다리가 있어!"),
+            new DeepEvent(DeepStep.Line, EndX, 3, ChaseSpeaker.Hero, "올라가보자"),
+        };
+        public const string SafeAtLast = "휴 다행이다";
+
+        // 해야 할 일이 화면을 차지하는 구간 [시작, 끝] (칸): 문제 = 그 칸 · 갈림길 = [선로 바꾸기]가 뜰 때부터 끊긴 레일 끝까지 ·
+        // 땅속 앞지르기 = 땅속으로 들어갈 때부터 튀어나올 때까지 · 폭탄 = 폭탄 칸부터 막다른 곳까지 (#328 — 이것끼리 MinCalmCells 넘게)
+        public static IEnumerable<(float from, float to, DeepStep step)> Busy()
+        {
+            foreach (var e in Events)
+                switch (e.Step)
+                {
+                    case DeepStep.Question: yield return (e.At, e.At, e.Step); break;
+                    case DeepStep.Rockfall: yield return (e.At - RockWarn, e.At, e.Step); break;
+                    case DeepStep.Fork: yield return (ForkX - SwitchLead, BrokenTo, e.Step); break;
+                    case DeepStep.Dig: yield return (DigDiveX, BurstX, e.Step); break;
+                    case DeepStep.Bombs: yield return (BombsX, EndX, e.Step); break;
+                }
+        }
 
         public static float Row(ChaseLane lane) => lane == ChaseLane.Upper ? UpperRow : LowerRow;
         public static ChaseLane Other(ChaseLane lane) => lane == ChaseLane.Upper ? ChaseLane.Lower : ChaseLane.Upper;
@@ -122,7 +150,7 @@ namespace WordRPG.Game
     {
         public const float CartSpeed = 6f;       // 광차 (칸/초) — 1페이즈와 같음
         public const float FarClosing = 1.4f;    // 멀면 이만큼 빨리 다가옴 (많이 화남 — 1페이즈는 1)
-        public const float NearClosing = 0.15f;  // 가까우면 바짝 붙은 채 천천히 ('점점 가까워져!!') — 틀리면 잡힘
+        public const float NearClosing = 0.08f;  // 가까우면 바짝 붙은 채 천천히 ('점점 가까워져!!') — 문제 사이가 길어져서 한 번 틀려도 다음 문제까지 버티게 (#328, 예전 0.15)
         public const float NearGap = 3.5f;
         public const float MaxGap = 8f;          // 화면에서 지네가 너무 멀어지지 않게
         public const float CaughtGap = 0.8f;
