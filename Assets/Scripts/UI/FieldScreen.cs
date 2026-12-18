@@ -835,7 +835,7 @@ namespace WordRPG.UI
         private void UpdateCamera()
         {
             if (cam == null) return;
-            float visibleHeight = tilesAcross / Mathf.Max(0.1f, cam.aspect);
+            float visibleHeight = (tilesAcrossOverride ?? tilesAcross) / Mathf.Max(0.1f, cam.aspect); // 깊은 갱도 추격은 조금 멀리 봄 (#327)
             cam.orthographicSize = visibleHeight / 2f;
             // 아래쪽은 가상 패드가 가리므로 플레이어가 화면 높이 60% 지점에 오게 카메라를 내린다 (연출 중에는 그곳이 가운데)
             var target = cameraFocus ?? CameraTarget(player.position);

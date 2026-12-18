@@ -339,9 +339,10 @@ namespace WordRPG.UI
         }
 
         // #324 사용자 '한 문제로 펑': 도화선이 타는 동안(곡괭이와 같은 시간) 뜻을 맞히면 펑 / 틀리면 '피식…' 불발 → 다시 [확인]
+        // #327 사용자: 묻는 말 '불붙일까?' · 문제를 푸는 동안 도화선 '치이이익'(반복) · 맞히면 '펑!'
         private void OfferBlast(Vector2Int cell, bool crack)
         {
-            crackDialog.Show("단어마이트를 써 볼까?",
+            crackDialog.Show("불붙일까?",
                 crack ? "도화선이 다 타기 전에 단어의 뜻을 맞히면\n틈이 한 번에 벌어진다!\n틀리면 불발 — 다시 해 보면 된다."
                       : "도화선이 다 타기 전에 단어의 뜻을 맞히면\n바위 더미가 날아간다!\n틀리면 불발 — 다시 해 보면 된다.",
                 "불붙이기", false, () => StartBlast(cell, crack), "skill_attack", "나중에");
@@ -370,13 +371,15 @@ namespace WordRPG.UI
                 MissTitle = "피식…",
                 MissSub = "불발… 다시 해 보자",
                 TimeoutSub = "도화선이 꺼졌다… 다시 해 보자",
-                HitSound = Sfx.SkillBlast,
+                HitSound = Sfx.WordmiteBang,
                 MissSound = Sfx.BlastFizzle,
                 Slash = false
             };
             Vector2? Focus() => MarkPoint(CellCenter(blastCell));
+            Sound.PlayLoop(Sfx.FuseHiss); // 치이이익 — 답할 때까지
             preemptView.Show(question, Preemptive.AnswerSeconds, index =>
             {
+                Sound.StopLoop();
                 bool correct = question.IsCorrect(index);
                 blastQuiz?.SubmitAnswer(question, correct);
                 blastQuiz = null;

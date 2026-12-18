@@ -35,6 +35,8 @@ METAL100, METALIMPACT, ROCKBREAK = (os.path.join(PICK, d) for d in ("metal100", 
 SOFT_TONE = "highshelf=f=3000:g=-6,lowpass=f=8000"
 GLASS_TONE = "highshelf=f=5000:g=-4,lowpass=f=11000"  # 유리 깨짐 (#242 사용자: SOFT_TONE은 너무 작고 '탁' 같음) — 반짝임(2~5kHz)은 두고 아주 높은 쇳소리만 조금
 
+# 합성 층 (#327 도화선 '치이이익'): 폴더 칸에 SYNTH를 쓰면 파일 칸 = ffmpeg lavfi 소리 (잡음·낮은 쿵) — 녹음에 없는 소리만
+SYNTH = "lavfi"
 SLASH, HIT, MAGIC, ELEMENT, BONUS, ALERT, BOUNCE = "Whoosh & Slash", "Hit & Impact", "Magic & Skill", "Elemental", "Bonus", "Alert", "Jump & Bounce"
 PEAK = -7.0  # 팩 소리들의 최고 음량과 같게
 TONE = "highshelf=f=1800:g=-10,lowpass=f=5500"  # 2kHz 위(귀가 가장 예민한 곳)를 깎음 — #165. #166에 1.2배 더 깎았더니 음악에 묻혀서 되돌림 (#167 사용자)
@@ -120,12 +122,25 @@ SOUNDS = {
     # 횃불 '화르륵'
     "torchignite": ([(ELEMENT, "Fireball", -2, 0), (ELEMENT, "Fire", -6, 40, "atrim=0:0.6,afade=t=out:st=0.4:d=0.2")], 0, -9.0),
     # 갉아먹지네 깨어남 = 낮게 늘인 기묘한 소리 + 땅울림 (사람 목소리는 쓰지 않음)
+    # 1.5 광산 #327 사용자: "불붙일까? 치이이익 하는 소리 필요, 펑! 하는소리 필요"
+    # 도화선 '치이이익' = 쉬익 잡음(분홍 잡음을 3~6kHz로) + 타닥 튀는 불티 + 팩 불꽃 소리 — 문제를 푸는 동안 이어서 반복 (Sound.PlayLoop, 2초)
+    "fusehiss": ([(SYNTH, "anoisesrc=color=pink:duration=2.0:amplitude=0.7:seed=7", 0, 0,
+                   "highpass=f=2200,lowpass=f=6500,tremolo=f=11:d=0.35,afade=t=in:d=0.03,afade=t=out:st=1.97:d=0.03"),
+                  (SYNTH, "anoisesrc=color=white:duration=2.0:amplitude=0.9:seed=3", -4, 0,
+                   r"aeval='val(0)*gt(random(0)\,0.993)',highpass=f=900,lowpass=f=5000"),
+                  (ELEMENT, "Fire2", -10, 0, "highpass=f=1500,atrim=0:1.2,afade=t=out:st=0.9:d=0.3")], 0, -15.0, {"tone": SOFT_TONE}),
+    # 단어마이트 '펑!' = 큰 폭발 + 낮은 쿵(가슴이 울리는 저음) + 돌 부스러기 — 필드 폭파·추격 폭탄 (전투 기술 소리는 그대로 skillblast)
+    "wordmitebang": ([(ELEMENT, "Explosion6", 0, 0), (HIT, "Impact5", -2, 0, "lowpass=f=900"),
+                      (SYNTH, "sine=f=52:duration=0.5", -3, 0, "afade=t=out:st=0.02:d=0.45,volume=1.6"),
+                      (CC0, "bfh1_rock_breaking_02", -9, 120, "atrim=0:0.8,afade=t=out:st=0.5:d=0.3")], 0, -3.0),
     "centipederoar": ([(MAGIC, "Strange", 0, 0, "asetrate=44100*0.55,aresample=44100"), (HIT, "Impact2", -6, 0, "lowpass=f=600"),
                        (ELEMENT, "Grass", -6, 100, "asetrate=44100*0.6,aresample=44100,atrim=0:0.5,afade=t=out:st=0.3:d=0.2")], 0, -5.0),
 }
 
 
 def source(folder, file, sounds):
+    if folder == SYNTH:
+        return file
     if folder in (CC0, ICE):
         return os.path.join(folder, file + ".ogg")
     if folder in (METAL100, METALIMPACT, ROCKBREAK):
@@ -140,7 +155,7 @@ def build(name, layers, cut, peak, sounds, tone=None, lift=True):
     for i, layer in enumerate(layers):
         folder, file, gain, delay = layer[:4]
         own = layer[4] + "," if len(layer) > 4 and layer[4] else ""
-        args += ["-i", source(folder, file, sounds)]
+        args += (["-f", "lavfi"] if folder == SYNTH else []) + ["-i", source(folder, file, sounds)]
         parts.append(f"[{i}:a]aformat=sample_rates=44100:channel_layouts=mono,{own}volume={gain}dB,adelay={delay}:all=1[a{i}]")
     mix = "".join(f"[a{i}]" for i in range(len(layers)))
     chain = f"{mix}amix=inputs={len(layers)}:duration=longest:normalize=0"

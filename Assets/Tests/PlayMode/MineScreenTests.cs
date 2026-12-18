@@ -182,22 +182,29 @@ namespace WordRPG.Tests
             yield return new WaitForSecondsRealtime(0.7f);
             yield return PressConfirm(field);
             var light = Showing(field, "DialogConfirmButton");
-            Assert.IsNotNull(light, "'단어마이트를 써 볼까?' 창");
+            Assert.IsNotNull(light, "단어마이트 확인 창");
+            StringAssert.Contains("불붙일까?", AllText(field), "#327 사용자: 묻는 말");
             light.onClick.Invoke();
             yield return null;
             Assert.IsTrue(field.Preempt.IsOpen, "도화선 문제");
             Assert.IsTrue(field.IsBlasting);
+            Assert.AreEqual(Sfx.FuseHiss, Sound.Looping, "푸는 동안 도화선 '치이이익' (#327)");
             yield return AnswerWhile(field, () => field.BlastFizzles == 0, false, 5f);
             yield return WaitFor(() => !field.Preempt.IsOpen, 3f);
             Assert.AreEqual(1, field.BlastFizzles, "틀리면 '피식…' 불발");
+            Assert.IsNull(Sound.Looping, "답하면 도화선 소리가 멈춤");
             Assert.IsFalse(Boulders.IsBlasted(area, session.World, new Vector2Int(5, 3)));
 
             yield return new WaitForSecondsRealtime(0.9f);
             yield return PressConfirm(field);
+            var sounds = new List<Sfx>();
+            Sound.Recorder = (effect, _) => sounds.Add(effect);
             Showing(field, "DialogConfirmButton").onClick.Invoke();
             yield return null;
             yield return AnswerWhile(field, () => field.BouldersBlasted == 0, true, 5f);
+            Sound.Recorder = null;
             Assert.AreEqual(1, field.BouldersBlasted, "맞히면 '펑'");
+            CollectionAssert.Contains(sounds, Sfx.WordmiteBang, "'펑!' 소리 (#327)");
             Assert.IsTrue(Boulders.IsBlasted(area, session.World, new Vector2Int(5, 3)), "붙은 바위 더미가 한꺼번에 — 바로 세이브");
             Assert.IsTrue(Boulders.IsBlasted(area, session.World, new Vector2Int(6, 3)));
             yield return WaitFor(() => !field.IsInBattle, 3f);
@@ -208,6 +215,34 @@ namespace WordRPG.Tests
         }
 
         // ------------------------------------------------------------------ 보스 추격
+
+        private const float TestTunnelZoom = 15f;
+
+        // 끝날 때까지: 문제마다 답하고, [확인] 자리에 [선로 바꾸기]가 뜨면 누름 (pressSwitch = false면 안 누름)
+        private static IEnumerator ChaseThrough(FieldScreen field, System.Func<bool> running, bool correct, bool pressSwitch = true,
+            float maxSeconds = 90f, int[] asked = null)
+        {
+            QuizQuestion last = null;
+            float end = Time.realtimeSinceStartup + maxSeconds;
+            while (running() && Time.realtimeSinceStartup < end)
+            {
+                var view = field.Preempt;
+                if (view.IsOpen && view.Question != null && view.Question != last)
+                {
+                    last = view.Question;
+                    int index = correct ? last.CorrectIndex : (last.CorrectIndex + 1) % last.Choices.Count;
+                    var button = ActiveButton(field.transform, $"PreemptChoice_{index}");
+                    if (button != null)
+                    {
+                        button.onClick.Invoke();
+                        if (asked != null) asked[0]++;
+                    }
+                    else last = null;
+                }
+                else if (pressSwitch && field.SwitchPromptShowing) FindButton(field.transform, "Pad_Confirm").onClick.Invoke();
+                yield return null;
+            }
+        }
 
         // 34×6. 보스 B (4,4), 시작 P (4,3) = 보스 바로 아래 · 추격 레일역 c (4,2) 바로 위. 레일 26칸 → 끝 역 s (31,2), 내리는 곳 (32,2)
         private static string ChaseMap()
@@ -247,16 +282,58 @@ namespace WordRPG.Tests
             Assert.IsTrue(field.IsChasing, "추격이 곧 보스전 — 턴제 전투 없음");
             StringAssert.Contains("갉아먹지네와의 거리", AllText(field), "거리 막대");
 
+            Assert.IsNotNull(field.Centipede, "마디가 이어진 지네 (#327)");
+            Assert.Greater(field.GloomStrength, 0f, "추격 동안 배경이 어두워짐 (#327 사용자)");
             var asked = new int[1];
-            yield return AnswerWhile(field, () => field.IsChasing, true, asked: asked);
-            Assert.AreEqual(1, field.ChasesEscaped, "끝 역까지 = 따돌림");
+            yield return ChaseThrough(field, () => field.IsChasing && field.CurrentDeep == null, true, asked: asked); // 1페이즈 레일 (여기선 짧음)
+            Assert.IsNotNull(field.CurrentDeep, "끝 역 → 바닥이 무너져 깊은 갱도로");
+            Assert.AreEqual(TestTunnelZoom, field.CameraTilesAcross, 0.01f, "깊은 갱도에선 조금 멀리 봄");
+            yield return WaitFor(() => field.Centipede != null && field.Centipede.LegFrames > 3, 10f);
+            Assert.Greater(field.Centipede.LegFrames, 3, "달리는 동안 다리가 움직임 (#327 사용자)");
+            yield return ChaseThrough(field, () => field.IsChasing, true, asked: asked);
+            Assert.AreEqual(1, field.ChasesEscaped, "갱도가 무너져 지네가 묻힘 = 따돌림");
             Assert.AreEqual(0, field.ChasesCaught);
-            Assert.Greater(asked[0], 0, "가는 동안 문제가 나옴 (이 짧은 레일엔 한 번 — 끝 역 앞은 그냥 달림, 여러 번은 EditMode MineRulesTests)");
+            Assert.AreEqual(1, field.DeepRuns, "2·3페이즈를 한 번에 (잡히지 않음)");
+            Assert.AreEqual(0, field.DeepCatches);
+            Assert.AreEqual(2, field.TrackSwitches, "갈림길 · 땅속 앞지르기에서 [선로 바꾸기]");
+            Assert.AreEqual(1, field.BombsBlasted, "폭탄 3개");
+            Assert.GreaterOrEqual(asked[0], 8, "2페이즈 문제 3 + 낙석 + 3페이즈 1 + 폭탄 3");
+            foreach (var line in new[] { "휴.. 따돌린 것 같아", "쿠오..!!!", "무슨소리지?", "어떡해! 지네가 많이 화난 것 같아!", "이대로는 못 따돌리겠는데?",
+                         "점점 가까워져!!", "폭탄을 여러개 써볼까?", "좋아 그럼 폭탄 3개를 한번에 불붙여서 터뜨려보자" })
+                CollectionAssert.Contains(field.ChaseLines, line, "사용자 대사");
+            Assert.AreEqual("확인", field.ConfirmText, "[선로 바꾸기]는 끝나면 [확인]으로");
+            Assert.IsNull(Sound.Looping, "도화선 소리가 멈춤");
             Assert.IsNull(field.CurrentChase);
             Assert.AreEqual(new Vector2Int(32, 2), field.PlayerCell, "끝 역 너머에 내림");
             Assert.Greater(session.Inventory.Gold, gold, "보스 골드");
             yield return WaitFor(() => session.World.IsBossDefeated(area.BossId), 5f);
             Assert.IsTrue(session.World.IsBossDefeated(area.BossId), "전투로 이긴 것과 같이 (WinBoss)");
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator MissingTheForkFallsAndStartsThatPhaseAgain()
+        {
+            var area = ChaseArea();
+            var session = Session(area);
+            var field = Field(area, session, 0.1f);
+            yield return null;
+
+            yield return FaceStick(field, Direction.Up);
+            yield return PressConfirm(field);
+            yield return ChaseThrough(field, () => field.DeepCatches == 0, true, pressSwitch: false, maxSeconds: 40f);
+            Assert.AreEqual(1, field.DeepCatches);
+            Assert.AreEqual(DeepCatch.Fell, field.LastDeepCatch, "위 레일은 끊겨 있음 — 꼭 갈아타야 함 (사용자)");
+            Assert.AreEqual(0, field.ChasesCaught, "보스 방으로 돌아가지 않음");
+            yield return WaitFor(() => field.DeepRuns == 2, 5f);
+            Assert.AreEqual(2, field.CurrentDeep.Phase, "그 페이즈 처음부터 (사용자)");
+            Assert.AreEqual(DeepTunnel.LandX, field.CurrentDeep.X, 0.5f);
+            StringAssert.Contains("선로 바꾸기", field.ToastMessage, "도움말");
+
+            yield return ChaseThrough(field, () => field.IsChasing, true);
+            Assert.AreEqual(1, field.ChasesEscaped, "다시 해서 이김");
+            Assert.IsTrue(session.World.IsBossDefeated(area.BossId) || field.ChasesEscaped == 1);
             Object.Destroy(field.gameObject);
             yield return null;
         }

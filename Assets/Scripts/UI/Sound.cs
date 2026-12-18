@@ -39,7 +39,10 @@ namespace WordRPG.UI
         CartRumble,    // 광차가 레일을 달림 '덜컹덜컹' (탈 때 한 번 + 달리는 동안 이어서)
         LiftCreak,     // 도르래 승강기 '삐걱'
         TorchIgnite,   // 벽 횃불이 켜짐 '화르륵'
-        CentipedeRoar  // 갉아먹지네가 깨어남·쫓아옴
+        CentipedeRoar, // 갉아먹지네가 깨어남·쫓아옴
+        // #327 사용자 '불붙일까? 치이이익 · 펑!' (make_skill_sfx.py)
+        FuseHiss,      // 도화선이 타는 '치이이익' — 단어마이트 문제를 푸는 동안 반복 (PlayLoop)
+        WordmiteBang   // 단어마이트 '펑!' — 필드 폭파·추격 폭탄 (전투 기술은 SkillBlast 그대로)
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.
@@ -60,7 +63,7 @@ namespace WordRPG.UI
         private const float AmbienceBase = 0.6f; // 효과음 설정 × 0.6 — 파일 음량과 합쳐 BGM보다 약 11dB 작게 들림 (#193)
         private const float AmbienceFade = 0.8f; // 환경음이 커지고 줄어드는 시간(초)
 
-        private static AudioSource music, effects, pitched, ambience;
+        private static AudioSource music, effects, pitched, ambience, loop;
         private static Music current = Music.None;
         private static Ambience wantedAmbience = Ambience.None, playingAmbience = Ambience.None;
         private static GameSettings settingsOverride;
@@ -138,6 +141,28 @@ namespace WordRPG.UI
             if (clip != null) effects.PlayOneShot(clip, SfxVolume);
         }
 
+        // 멈출 때까지 반복하는 효과음 하나 (#327 도화선 '치이이익'). 다른 것을 틀면 바뀜
+        public static Sfx? Looping { get; private set; }
+
+        public static void PlayLoop(Sfx effect)
+        {
+            Recorder?.Invoke(effect, 1f);
+            Looping = effect;
+            if (!Application.isPlaying || !Ensure()) return;
+            var clip = LoadSfx(effect);
+            if (clip == null) return;
+            if (loop.clip == clip && loop.isPlaying) return;
+            loop.clip = clip;
+            loop.volume = SfxVolume;
+            loop.Play();
+        }
+
+        public static void StopLoop()
+        {
+            Looping = null;
+            if (loop != null) loop.Stop();
+        }
+
         // 음높이를 바꿔 재생 (콤보 단계가 오를수록 높게)
         public static void Play(Sfx effect, float pitch)
         {
@@ -200,7 +225,11 @@ namespace WordRPG.UI
 
         private static bool Ensure()
         {
-            if (music != null && effects != null && pitched != null && ambience != null) return true;
+            if (music != null && effects != null && pitched != null && ambience != null)
+            {
+                if (loop == null) loop = MakeLoop(music.gameObject);
+                return true;
+            }
             var go = new GameObject("Sound");
             Object.DontDestroyOnLoad(go);
             music = go.AddComponent<AudioSource>();
@@ -213,12 +242,21 @@ namespace WordRPG.UI
             ambience = go.AddComponent<AudioSource>();
             ambience.loop = true;
             ambience.playOnAwake = false;
+            loop = MakeLoop(go);
             go.AddComponent<SoundClock>().OnTick = Tick;
             current = Music.None;
             wantedAmbience = playingAmbience = Ambience.None;
             resumeAt = -1f;
             fadingIn = false;
             return true;
+        }
+
+        private static AudioSource MakeLoop(GameObject go)
+        {
+            var source = go.AddComponent<AudioSource>();
+            source.loop = true;
+            source.playOnAwake = false;
+            return source;
         }
 
         // 찾는 순서: 라이선스 폴더 → 팩 폴더

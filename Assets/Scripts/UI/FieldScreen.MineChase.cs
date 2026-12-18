@@ -11,19 +11,20 @@ using WordRPG.Words;
 namespace WordRPG.UI
 {
     // 필드 > 광산 보스 추격 (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음): 잠든 갉아먹지네 옆 [확인] → 대사 → 깨어나 쫓아옴 →
-    // 보스 방 아래 추격 레일역 'c' 옆에 닿으면 저절로 광차에 탐 → 레일 추격(규칙 ChaseRun: 몇 초마다 단어 한 문제 — 맞히면 단어마이트로 천장이 무너져
-    // 지네가 막힘 / 틀리면 바짝) → 끝 역에 닿으면 따돌림 = 승리 (보상·보석은 전투와 같이 WinBoss). 잡히면 벌점 없이 보스 방에서 바로 다시 (사용자)
+    // 보스 방 아래 추격 레일역 'c' 옆에 닿으면 저절로 광차에 탐 → 1페이즈 레일 추격(규칙 ChaseRun: 몇 초마다 단어 한 문제 — 맞히면 단어마이트로 천장이 무너져
+    // 지네가 막힘 / 틀리면 바짝) → 끝 역 → 2·3페이즈 깊은 갱도(#327, FieldScreen.DeepChase) → 이기면 끝 역으로 돌아와 승리 (보상·보석은 전투와 같이 WinBoss).
+    // 1페이즈에서 잡히면 벌점 없이 보스 방에서 바로 다시 (사용자). 지네 = ChaseCentipede(머리 자취를 마디가 따라옴), 배경 그늘 = ChaseGloom
     public partial class FieldScreen
     {
         private const float BossRunCellsPerSecond = 5f; // 필드에서 쫓아오는 빠르기 — 걷기(6.25칸/초)보다 조금 느림
         private const float BossWakeSeconds = 1.1f;     // 울부짖고 나서 쫓기 시작할 때까지
         private const float FieldCatchDistance = 1.1f;
         private const float FieldRunLimit = 30f;        // 너무 오래 달아나기만 하면 결국 잡힘 (초)
-        private const float ChaseBossTiles = 3.5f;      // 쫓아오는 지네 그림 크기 (칸)
 
         private ChaseRun chase;
         private bool chaseRunning;
-        private GameObject chaseBoss;
+        private ChaseCentipede centipede; // 머리 자취를 마디가 따라오는 지네 (#327)
+        private ChaseGloom gloom;         // 추격 동안 배경이 어두워짐 (#327)
         private Image chaseFill;
         private GameObject chaseBar;
 
@@ -31,6 +32,8 @@ namespace WordRPG.UI
         public ChaseRun CurrentChase => chase;     // 레일 추격 중이면 (아니면 null)
         public int ChasesCaught { get; private set; }
         public int ChasesEscaped { get; private set; }
+        public ChaseCentipede Centipede => centipede;  // 테스트용
+        public float GloomStrength => gloom != null ? gloom.Strength : 0f;
 
         private IEnumerator BossChase(bool rematch)
         {
@@ -54,12 +57,13 @@ namespace WordRPG.UI
             if (bossGem != null) bossGem.SetActive(false);
             bossBody = BossBody.None;
             var bossPos = new Vector3(bossCell.Value.x + 0.5f, bossCell.Value.y + 0.5f, 0f);
-            chaseBoss = MakeChaseBoss(boss);
-            PlaceChaseBoss(bossPos);
+            StopChaseViews();
+            centipede = ChaseCentipede.Create(transform, bossPos, Vector3.up, 12, coil: true); // 둘둘 말고 자던 모습 그대로
+            gloom = ChaseGloom.Create(transform, cam, ChaseGloomMine);
 
             if (boss.BossLine.Length > 0)
             {
-                bubble.Speak(chaseBoss.transform, boss.Species.DisplayName, boss.BossLine, 3f);
+                bubble.Speak(centipede.HeadTransform, boss.Species.DisplayName, boss.BossLine, 3f);
                 yield return WaitLine(3f);
             }
             if (boss.HeroLine.Length > 0)
@@ -115,7 +119,7 @@ namespace WordRPG.UI
                         break;
                     }
                 }
-                PlaceChaseBoss(bossPos);
+                centipede.MoveTo(bossPos);
                 if (!moving && IsBeside(walker.Position, station.Value)) break; // 레일역 옆 = 저절로 광차에
                 yield return null;
             }
@@ -178,8 +182,8 @@ namespace WordRPG.UI
                 facing = direction ?? facing;
                 PlaceCart(cart, position, facing);
                 bossPos = chase.Boss >= 0f ? AlongPath(points, chase.Boss).position : points[0] + back * -chase.Boss;
-                PlaceChaseBoss(bossPos);
-                UpdateChaseBar();
+                centipede.MoveTo(bossPos);
+                UpdateChaseBar(chase.Gap, ChaseRun.MaxGap);
                 var cellNow = new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
                 if (cellNow != lastCell)
                 {
@@ -208,22 +212,36 @@ namespace WordRPG.UI
                 yield return CaughtByBoss(startCell, cart, station, dest);
                 yield break;
             }
-            // 끝 역 — 마지막 단어마이트로 갱도 입구가 무너져 지네가 갇힘
+            // 끝 역 — 마지막 단어마이트로 갱도 입구가 무너져 지네가 갇힘 (…처럼 보였는데, #327 사용자: 이것이 1페이즈)
             int correct = chase.Correct;
-            ChasesEscaped++;
-            Sound.Play(Sfx.SkillBlast);
+            Sound.Play(Sfx.WordmiteBang);
             Sound.Play(Sfx.CentipedeRoar);
             StartCoroutine(FieldFx.Play(transform, bossPos, Fx.Explosion, 3f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
             for (int i = 0; i < 4; i++)
                 StartCoroutine(FieldFx.Play(transform, bossPos + new Vector3(Random.Range(-1f, 1f), Random.Range(-0.5f, 1.5f), 0f), Fx.Rock, 1.4f, animationScale, 14));
             StartCoroutine(ShakeCamera(0.7f, 0.2f));
             yield return WaitUnscaled(0.5f);
-            if (chaseBoss != null) Destroy(chaseBoss);
-            chaseBoss = null;
-            EndCart(cart, station, dest, facing);
-            ShowChaseBar(false);
+            if (centipede != null) Destroy(centipede.gameObject);
+            centipede = null;
             chase = null;
+
+            // 2·3페이즈: 바닥이 무너져 더 깊은 갱도로 — 이길 때까지 (잡히면 그 페이즈 처음부터)
+            deepCorrect = 0;
+            yield return DeepChaseRun(boss, cart, bossPos, quiz);
+            correct += deepCorrect;
+            ChasesEscaped++;
+
+            // 광산 끝 역으로 돌아옴 (사용자 결정: 이기면 1페이즈 끝 역으로)
+            var back2 = deepFade != null ? deepFade : GateCutscene.Create(transform);
+            deepFade = null;
+            yield return back2.Fade(1f, 1f, 0f); // 깊은 갱도 연출이 검게 끝남 — 그대로
+            ClearTunnel();
+            StopChaseViews();
+            EndCart(cart, station, dest, Direction.Right);
+            ShowChaseBar(false);
             Sound.PlayMusic(AreaMusic);
+            yield return back2.Fade(1f, 0f, 0.4f * animationScale);
+            Destroy(back2.gameObject);
 
             // 보상: 전투와 같은 셈 (보스 경험치·골드 + 맞힌 수) — 다시 하기는 경험치·골드만
             var enemy = new MonsterInstance(boss.Species, boss.Level);
@@ -266,13 +284,15 @@ namespace WordRPG.UI
                 MissTitle = "놓쳤다!",
                 MissSub = "지네가 바짝 따라붙었다!",
                 TimeoutSub = "시간 초과! 지네가 바짝 따라붙었다!",
-                HitSound = Sfx.SkillBlast,
+                HitSound = Sfx.WordmiteBang,
                 MissSound = Sfx.CentipedeRoar,
                 Slash = false
             };
             Vector2? Focus() => MarkPoint(bossAt());
+            Sound.PlayLoop(Sfx.FuseHiss); // 도화선 '치이이익' (#327)
             preemptView.Show(question, Preemptive.AnswerSeconds, index =>
             {
+                Sound.StopLoop();
                 bool correct = question.IsCorrect(index);
                 quiz.SubmitAnswer(question, correct);
                 if (chase == null) return;
@@ -301,8 +321,7 @@ namespace WordRPG.UI
             yield return WaitUnscaled(0.9f);
             var cutscene = GateCutscene.Create(transform);
             yield return cutscene.Fade(0f, 1f, 0.4f * animationScale);
-            if (chaseBoss != null) Destroy(chaseBoss);
-            chaseBoss = null;
+            StopChaseViews();
             if (cart != null) Destroy(cart);
             SetStationCart(station, true);
             if (dest.HasValue) SetStationCart(dest.Value, true);
@@ -327,27 +346,16 @@ namespace WordRPG.UI
             ShowToast("보스 방으로 돌아왔다 — 다시 도전해 보자" + (hint.Length > 0 ? $"\n{hint}" : ""), 4f);
         }
 
-        private GameObject MakeChaseBoss(BossEncounter boss)
-        {
-            var go = new GameObject("ChaseBoss_" + boss.Species.SpeciesId, typeof(SpriteRenderer));
-            go.transform.SetParent(transform, false);
-            var renderer = go.GetComponent<SpriteRenderer>();
-            renderer.sprite = boss.Species.Sprite;
-            renderer.sortingOrder = 12; // 광차·주인공 위로 덮쳐 오는 모습
-            if (renderer.sprite != null)
-            {
-                var natural = renderer.sprite.bounds.size;
-                go.transform.localScale = new Vector3(ChaseBossTiles / natural.x, ChaseBossTiles / natural.y, 1f);
-            }
-            return go;
-        }
+        private const float ChaseGloomMine = 0.55f; // 광산에서 쫓기는 동안 배경 그늘 (#327 사용자 '보스전에서는 배경이 더 어두워졌으면')
 
-        // 지네의 발치가 at에 오게 (그림은 위로 크게)
-        private void PlaceChaseBoss(Vector3 at)
+        // 쫓아오는 지네·그늘·도화선 소리를 치움
+        private void StopChaseViews()
         {
-            if (chaseBoss == null) return;
-            float wobble = Mathf.Sin(Time.unscaledTime * 14f) * 0.06f; // 기어 오는 들썩임
-            chaseBoss.transform.position = at + new Vector3(0f, ChaseBossTiles * 0.35f + wobble, 0f);
+            if (centipede != null) Destroy(centipede.gameObject);
+            centipede = null;
+            if (gloom != null) Destroy(gloom.gameObject);
+            gloom = null;
+            Sound.StopLoop();
         }
 
         // 화면 아래쪽 거리 막대: 지네와 멀수록 길고 가까우면 빨강
@@ -371,15 +379,15 @@ namespace WordRPG.UI
             track.raycastTarget = false;
             chaseFill = UiKit.Panel("Fill", track.transform, Palette.Gold);
             chaseFill.raycastTarget = false;
-            UpdateChaseBar();
+            if (chase != null) UpdateChaseBar(chase.Gap, ChaseRun.MaxGap);
         }
 
-        private void UpdateChaseBar()
+        private void UpdateChaseBar(float gap, float maxGap)
         {
-            if (chaseFill == null || chase == null) return;
-            float k = Mathf.Clamp01(chase.Gap / ChaseRun.MaxGap);
+            if (chaseFill == null) return;
+            float k = Mathf.Clamp01(gap / Mathf.Max(0.1f, maxGap));
             chaseFill.rectTransform.anchorMax = new Vector2(k, 1f);
-            chaseFill.color = chase.Gap < 3f ? Palette.Bad : Palette.Gold;
+            chaseFill.color = gap < 3f ? Palette.Bad : Palette.Gold;
         }
     }
 }
