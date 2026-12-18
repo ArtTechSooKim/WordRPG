@@ -104,6 +104,11 @@ namespace WordRPG.Field
             new TileDefinition(FieldTile.Record,    "R",    Use | Tag,                     "첫 기록",     Cave),   // 벽에 새긴 옛 글자
             new TileDefinition(FieldTile.Crack,     "%",    Use | Tag | Done | Opens,      "갈라진 틈",   Cave),   // 곡괭이질 세 번이면 벌어짐
             new TileDefinition(FieldTile.LightCrack, "*",   Use | Tag,                     "빛의 틈",     Cave),   // 1.5엔 모래에 막혀 빛만
+            new TileDefinition(FieldTile.Rail,      "j",    Walk | Roam,                   null,          Cave),   // #324 무너진 갱도 — 낡은 레일
+            new TileDefinition(FieldTile.Minecart,  "m",    None,                          null,          Cave),   // 레일 위 광차
+            new TileDefinition(FieldTile.Rubble,    "o",    None,                          null,          Cave),   // 돌무더기
+            new TileDefinition(FieldTile.Timber,    "b",    None,                          null,          Cave),   // 나무 버팀목
+            new TileDefinition(FieldTile.Wreck,     "w",    None,                          null,          Cave),   // 넘어진 광차
         };
 
         private static readonly TileDefinition[] ByTile = BuildByTile();

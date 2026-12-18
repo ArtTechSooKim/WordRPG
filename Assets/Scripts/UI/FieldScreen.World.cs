@@ -36,6 +36,8 @@ namespace WordRPG.UI
                 else if (kind == FieldTile.Boss && fieldArea.Boss != null && fieldArea.Boss.StandsBig) tile = TileFor(kind, true, fieldArea.Theme); // 바닥만 — 보스는 큰 그림으로 (DrawBigBoss)
                 else if (kind == FieldTile.Bridge) tile = BridgeTile(fieldArea.Theme, done, map.IsBridgeHorizontal(cell));
                 else if (kind == FieldTile.Decor) tile = DecorTile(fieldArea.Theme, FieldDecor.Variant(map, cell));
+                else if (kind == FieldTile.Minecart && AutoTile(fieldArea.Theme, FieldTile.Rail, FieldAutotile.Mask(map, cell)) is Tile railUnder)
+                    tile = railUnder; // 광차 밑으로 레일이 지나감 — 광차는 큰 그림으로 (DrawProps, #324)
                 else if (FieldAutotile.IsAutotiled(kind) && AutoTile(fieldArea.Theme, kind, FieldAutotile.Mask(map, cell),
                              FieldDecor.TileVariant(cell, FieldArt.VariantCount(kind, fieldArea.Theme))) is Tile auto) tile = auto;
                 else if (!done && FieldArt.VariantCount(kind, fieldArea.Theme) > 0)

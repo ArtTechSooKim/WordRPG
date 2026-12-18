@@ -19,8 +19,10 @@ namespace WordRPG.Field
         // 테두리를 자동으로 그리는 칸: 길, 물, 얕은 강 (#80), 벽 (#100 — 초원 덤불 덩어리가 잔디와 둥글게 갈리게. 그림이 있는 테마만)
         // 풀숲 (#101·#102): 초원 풀숲의 테두리 따기 · 서고 바닥 안개 자리. 풀숲이 아닌 쪽은 모두 테두리
         // 나루터 (#121): 여러 칸 나무 부두 — 물에 닿는 쪽에만 말뚝·테두리 (그림이 있는 테마만: Jungle_Dock_auto)
+        // 낡은 레일 (#324): 레일·광차 쪽으로 이어짐 (그림은 네 변만 봄 — 곧은 길·굽은 길·갈림길·끊긴 끝)
         public static bool IsAutotiled(FieldTile tile) => tile == FieldTile.Floor || tile == FieldTile.Water || tile == FieldTile.Stream
-                                                          || tile == FieldTile.Wall || tile == FieldTile.Grass || tile == FieldTile.Dock;
+                                                          || tile == FieldTile.Wall || tile == FieldTile.Grass || tile == FieldTile.Dock
+                                                          || tile == FieldTile.Rail;
 
         // 이어지는 이웃: 길은 길·출입구(길이 문까지 이어지게), 물은 물. 얕은 강·덩굴 다리(물 위)·깊은 물은 한 물줄기로 이어진다 (#80)
         public static bool Connects(FieldTile tile, FieldTile neighbor)
@@ -37,6 +39,9 @@ namespace WordRPG.Field
                 case FieldTile.Grass: return neighbor == FieldTile.Grass;
                 // 나루터는 나루터·뭍(걸을 수 있는 땅)과 이어짐 → 물(얕은 강 포함)·벽 쪽만 부두 끝(말뚝)
                 case FieldTile.Dock: return neighbor == FieldTile.Dock || (FieldMap.IsWalkable(neighbor) && neighbor != FieldTile.Stream);
+                // 레일은 레일·광차와 이어짐 (#324). 광차 칸의 바닥도 레일 모양으로 그려서 레일이 광차 밑으로 지나감
+                case FieldTile.Rail:
+                case FieldTile.Minecart: return neighbor == FieldTile.Rail || neighbor == FieldTile.Minecart;
                 default: return false;
             }
         }

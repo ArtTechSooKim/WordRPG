@@ -121,7 +121,13 @@ namespace WordRPG.UI
                 .Set(FieldTile.Stairs, new Color32(150, 132, 112, 255))
                 .Set(FieldTile.Record, new Color32(96, 150, 150, 255))
                 .Set(FieldTile.Crack, new Color32(60, 62, 74, 255), new Color32(104, 84, 68, 255))
-                .Set(FieldTile.LightCrack, new Color32(250, 226, 160, 255)),
+                .Set(FieldTile.LightCrack, new Color32(250, 226, 160, 255))
+                // 무너진 갱도 (#324): 레일 = 바닥보다 조금 짙은 쇠빛 · 광차·돌무더기·버팀목·넘어진 광차 = 막힌 칸, 꾸밈처럼 은은하게
+                .Set(FieldTile.Rail, new Color32(124, 108, 100, 255))
+                .Set(FieldTile.Minecart, new Color32(92, 74, 56, 255))
+                .Set(FieldTile.Rubble, new Color32(84, 88, 86, 255))
+                .Set(FieldTile.Timber, new Color32(96, 70, 50, 255))
+                .Set(FieldTile.Wreck, new Color32(92, 74, 56, 255)),
         };
 
         private static ThemeColors ColorsOf(FieldTheme theme) => Themes.TryGetValue(theme, out var colors) ? colors : Themes[FieldTheme.Meadow];

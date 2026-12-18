@@ -75,6 +75,12 @@ namespace WordRPG.UI
                 case FieldTile.Record: return Make(t + "record", (x, y) => (x % 4 == 1 && y % 5 < 3) ? new Color(0.6f, 0.85f, 0.85f) : RuinWall(x, y));
                 case FieldTile.Crack: return opened ? Make(t + "crack_open", ground) : Make(t + "crack", (x, y) => Mathf.Abs(x - 8 - (y % 4 < 2 ? 1 : -1)) < 1 ? Color.black : RuinWall(x, y));
                 case FieldTile.LightCrack: return Make(t + "lightcrack", (x, y) => Mathf.Abs(x - 8) < 2 ? new Color(1f, 0.95f, 0.8f) : RuinWall(x, y));
+                // 무너진 갱도 (#324) — 그림(Tiles/Cave_Rail·Minecart·Rubble·Timber·Wreck, Tools/make_mine_art.py)이 없을 때만
+                case FieldTile.Rail: return Make(t + "rail", (x, y) => y == 4 || y == 11 ? new Color(0.66f, 0.67f, 0.69f) : x % 4 < 2 && y > 2 && y < 13 ? new Color(0.38f, 0.27f, 0.2f) : ground(x, y));
+                case FieldTile.Minecart: return Make(t + "minecart", Layer(ChestOpen, ground));
+                case FieldTile.Rubble: return Make(t + "rubble", (x, y) => Noise(x, y, 7) < 0.55f && y > 3 ? new Color(0.45f, 0.47f, 0.46f) : ground(x, y));
+                case FieldTile.Timber: return Make(t + "timber", (x, y) => x > 4 && x < 11 ? new Color(0.45f, 0.32f, 0.22f) : ground(x, y));
+                case FieldTile.Wreck: return Make(t + "wreck", Layer(ChestOpen, ground));
                 default: return Make(t + "floor", ground);
             }
         }
