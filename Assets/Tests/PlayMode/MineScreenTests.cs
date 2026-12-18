@@ -284,6 +284,7 @@ namespace WordRPG.Tests
             Assert.IsFalse(field.Centipede.Sleeping);
             Assert.AreEqual(sleepScale, field.Centipede.HeadTransform.lossyScale.x, 1e-4f, "같은 크기로 깨어남");
             Assert.Less(Vector3.Distance(sleepHead, field.CentipedeWokeAt), 0.05f, "같은 자리에서 깨어남");
+            Assert.AreEqual(Music.BossChase, Sound.CurrentMusic, "#330 추격 전용 곡 (동굴 보스곡이 아님)");
             Object.Destroy(field.gameObject);
             yield return null;
         }

@@ -257,7 +257,7 @@ namespace WordRPG.UI
                         diveHole = MakeTunnelSprite("DiveHole", ChaseCentipede.PartHole, diveFrom, 1.6f, 6);
                         bulge = MakeTunnelSprite("Bulge", ChaseCentipede.PartBulge, burst, 1.4f, 6);
                         Sound.Play(Sfx.MoleDig);
-                        Sound.Play(Sfx.CentipedeRoar);
+                        Sound.Play(Sfx.CentipedeGrowl);
                         StartCoroutine(FieldFx.Play(transform, diveFrom, Fx.Dust, 1.8f, animationScale, 14, tint: new Color(0.8f, 0.72f, 0.65f)));
                     }
                     centipede.Underground = true;
@@ -289,7 +289,7 @@ namespace WordRPG.UI
                         if (bulge != null) Destroy(bulge);
                         bulge = MakeTunnelSprite("BurstHole", ChaseCentipede.PartHole, burst, 1.8f, 6);
                         Sound.Play(Sfx.SkillRock);
-                        Sound.Play(Sfx.CentipedeRoar);
+                        Sound.Play(Sfx.CentipedeGrowl);
                         StartCoroutine(ShakeCamera(0.5f, 0.2f));
                         for (int i = 0; i < 4; i++)
                             StartCoroutine(FieldFx.Play(transform, burst + new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(-0.5f, 0.8f), 0f), Fx.Rock, 1.3f, animationScale, 14));
@@ -389,7 +389,7 @@ namespace WordRPG.UI
                         MissSub = "지네가 바짝 따라붙었다!",
                         TimeoutSub = "시간 초과! 지네가 바짝 따라붙었다!",
                         HitSound = Sfx.WordmiteBang,
-                        MissSound = Sfx.CentipedeRoar,
+                        MissSound = Sfx.CentipedeGrowl,
                         Slash = false
                     };
             Vector3 FocusAt() => step == DeepStep.Rockfall && shadows.Count > 0 && shadows[1] != null ? shadows[1].transform.position
@@ -509,7 +509,7 @@ namespace WordRPG.UI
                     if (centipede != null) centipede.MoveTo(at);
                     break;
             }
-            Sound.Play(Sfx.CentipedeRoar);
+            Sound.Play(Sfx.CentipedeGrowl);
             StartCoroutine(ShakeCamera(0.5f, 0.2f));
             ShowToast(what, 2f);
             yield return WaitUnscaled(0.9f);

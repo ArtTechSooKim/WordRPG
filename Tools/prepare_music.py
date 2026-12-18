@@ -42,6 +42,7 @@ TRACKS = {
     "bossforest": ("round4_raw/07_숲보스_헷갈너구리.mp3", BOSS),
     "bossjungle": ("round2_raw/08_정글보스_빈칸두꺼비.mp3", BOSS),
     "bosscave": ("round2_raw/09_동굴보스_말줄임덩굴.mp3", BOSS),
+    "bosschase": ("round13_raw/추격_A.mp3", BOSS),  # 광산 보스 추격 전용 (#330 사용자: 보스곡을 따로) — 후보 A·B 중 A (이음새가 더 비슷함 0.91)
 }
 # 곡을 손본 것 (#167 사용자: 초원은 이음새가 튀고, 지금보다 덜 평온하게) — speed = 빠르기(음도 같이 올라감) · crush = 8비트 가공 · careful = 이음새를 더 꼼꼼히 찾음
 # 다른 곡은 사용자가 이음새를 확인했으므로 careful을 켜지 않음 (켜면 반복 자리가 바뀜)
@@ -72,6 +73,7 @@ TWEAKS = {
     "battlemeadow": {"speed": 1.18, "careful": True},  # 사용자가 후보 A·B·C 중 B를 고름 (#168)
     "battleforest": {"careful": True},
     "battlecave2": {"careful": True},
+    "bosschase": {"careful": True},
 }
 
 

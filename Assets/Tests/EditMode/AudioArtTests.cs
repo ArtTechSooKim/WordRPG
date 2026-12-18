@@ -33,6 +33,18 @@ namespace WordRPG.Tests
             }
         }
 
+        // #330 사용자: '쿠구구구'가 보스곡에 묻힘 → 무너짐·지네 포효 동안 음악을 잠깐 줄임. 추격 곡은 파일이 없으면 공용 보스곡으로
+        [Test]
+        public void ChaseSoundsDuckTheMusicAndChaseMusicFallsBackToBoss()
+        {
+            Assert.IsTrue(Sound.DucksMusic(Sfx.CaveIn));
+            Assert.IsTrue(Sound.DucksMusic(Sfx.CentipedeRoar));
+            Assert.IsTrue(Sound.DucksMusic(Sfx.CentipedeGrowl));
+            Assert.IsFalse(Sound.DucksMusic(Sfx.Click), "다른 소리는 음악을 건드리지 않음");
+            Assert.IsFalse(Sound.DucksMusic(Sfx.CartRoll), "반복 소리는 줄이지 않음");
+            Assert.AreEqual(Music.Boss, Sound.FallbackOf(Music.BossChase));
+        }
+
         // 환경음 (#193): 파일이 저장소에 있고(CC0), 음악처럼 스트리밍·스테레오로 가져옴
         [Test]
         public void EveryAmbienceHasAStreamedStereoClip()

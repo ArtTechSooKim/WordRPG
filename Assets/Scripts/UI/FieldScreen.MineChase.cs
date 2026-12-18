@@ -77,7 +77,7 @@ namespace WordRPG.UI
             }
             bubble.Hide();
             Sound.Play(Sfx.CentipedeRoar);
-            Sound.PlayBattleMusic(area.Theme, true);
+            Sound.PlayMusic(Music.BossChase); // 추격 전용 곡 (#330 사용자 — 예전엔 동굴 보스곡)
             StartCoroutine(ShakeCamera(0.8f, 0.18f));
             ShowToast("도망쳐! 아래 광차까지!", 2.2f);
             transitioning = false;
@@ -286,7 +286,7 @@ namespace WordRPG.UI
                 MissSub = "지네가 바짝 따라붙었다!",
                 TimeoutSub = "시간 초과! 지네가 바짝 따라붙었다!",
                 HitSound = Sfx.WordmiteBang,
-                MissSound = Sfx.CentipedeRoar,
+                MissSound = Sfx.CentipedeGrowl,
                 Slash = false
             };
             Vector2? Focus() => MarkPoint(bossAt());
@@ -317,7 +317,7 @@ namespace WordRPG.UI
         {
             transitioning = true;
             ChasesCaught++;
-            Sound.Play(Sfx.CentipedeRoar);
+            Sound.Play(Sfx.CentipedeGrowl);
             StartCoroutine(ShakeCamera(0.5f, 0.2f));
             ShowToast($"{area.Boss.Species.DisplayName}에게 잡혔다!", 2f);
             yield return WaitUnscaled(0.9f);

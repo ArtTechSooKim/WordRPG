@@ -10,7 +10,8 @@ namespace WordRPG.UI
         None, Title, Meadow, Library, Battle, Boss, Forest, Jungle, Cave, Intro, HeroSelect,
         // 지역마다 다른 전투곡·보스곡 (#166 — 어느 지역이 어느 곡인지는 테마 표 ThemeLooks). 파일은 Licensed 폴더에만 있음(깃 제외) →
         // 없으면 Battle·Boss로 대신 남 (Sound.FallbackOf). 이름은 Battle…·Boss…로 시작할 것. 곡 다듬기 = Tools/prepare_music.py
-        BattleMeadow, BattleLibrary, BattleForest, BattleJungle, BattleCave, BossLibrary, BossForest, BossJungle, BossCave, BattleCave2
+        BattleMeadow, BattleLibrary, BattleForest, BattleJungle, BattleCave, BossLibrary, BossForest, BossJungle, BossCave, BattleCave2,
+        BossChase // 광산 보스 추격 전용 (#330 사용자: 보스곡을 따로) — 테마가 아니라 추격(FieldScreen.MineChase)이 틈. 없으면 Boss
     }
 
     public enum Sfx
@@ -50,7 +51,8 @@ namespace WordRPG.UI
         FallWhoosh,       // 떨어짐 '휘이익'
         CartStop,         // 광차가 막이에 부딪혀 멈춤 '덜컹 쿵'
         LadderStep,       // 사다리 한 칸 '톡'
-        CentipedeSkitter  // 지네 다리 '사사삭' — 바짝 따라붙었을 때
+        CentipedeSkitter, // 지네 다리 '사사삭' — 바짝 따라붙었을 때
+        CentipedeGrowl    // #330: 짧은 으르렁 — 틀렸을 때·잡혔을 때·땅속으로 (큰 포효 '쿠오..!!!' CentipedeRoar는 깨어남·페이즈가 바뀔 때만)
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.
@@ -79,6 +81,8 @@ namespace WordRPG.UI
         private static float resumeAt = -1f; // 징글이 끝나 음악을 다시 틀 시각 (-1 = 멈춘 음악 없음)
         private static bool fadingIn;
         private static int battlesStarted; // 지역에 전투곡이 여러 개면 전투마다 번갈아 (#166)
+        private static float duckUntil = -1f; // 큰 소리가 나는 동안 음악을 줄임 (#330) — 이 시각까지
+        private const float DuckLevel = 0.5f, DuckFade = 0.2f;
 
         public static Music CurrentMusic => current;
         public static bool IsMusicPausedForJingle => resumeAt >= 0f;
@@ -146,8 +150,14 @@ namespace WordRPG.UI
             Recorder?.Invoke(effect, 1f);
             if (!Application.isPlaying || !Ensure()) return;
             var clip = LoadSfx(effect);
-            if (clip != null) effects.PlayOneShot(clip, SfxVolume);
+            if (clip == null) return;
+            effects.PlayOneShot(clip, SfxVolume);
+            if (DucksMusic(effect)) duckUntil = Mathf.Max(duckUntil, Time.unscaledTime + clip.length * 0.8f);
         }
+
+        // 음악을 잠깐 절반으로 줄이는 소리 (#330 사용자: '쿠구구구'가 안 들림 — 보스곡에 묻힘. 폰 스피커 대역에서 음악보다 3dB 작았음)
+        public static bool DucksMusic(Sfx effect) =>
+            effect == Sfx.CaveIn || effect == Sfx.CentipedeRoar || effect == Sfx.CentipedeGrowl;
 
         // 멈출 때까지 반복하는 효과음 하나 (#327 도화선 '치이이익'). 다른 것을 틀면 바뀜
         public static Sfx? Looping { get; private set; }
@@ -234,6 +244,14 @@ namespace WordRPG.UI
                 music.volume = Mathf.MoveTowards(music.volume, MusicVolume, MusicVolume * Time.unscaledDeltaTime / MusicFadeIn);
                 if (music.volume >= MusicVolume) fadingIn = false;
             }
+            else if (resumeAt < 0f && (duckUntil >= 0f || music.volume < MusicVolume))
+            {
+                // 큰 소리 동안 줄였다가 끝나면 되돌림 (#330)
+                bool ducking = Time.unscaledTime < duckUntil;
+                if (!ducking) duckUntil = -1f;
+                float target = MusicVolume * (ducking ? DuckLevel : 1f);
+                music.volume = Mathf.MoveTowards(music.volume, target, MusicVolume * Time.unscaledDeltaTime / DuckFade);
+            }
         }
 
         private static void TickAmbience()
@@ -280,6 +298,7 @@ namespace WordRPG.UI
             wantedAmbience = playingAmbience = Ambience.None;
             resumeAt = -1f;
             fadingIn = false;
+            duckUntil = -1f;
             return true;
         }
 

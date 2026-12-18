@@ -35,6 +35,12 @@ METAL100, METALIMPACT, ROCKBREAK = (os.path.join(PICK, d) for d in ("metal100", 
 SOFT_TONE = "highshelf=f=3000:g=-6,lowpass=f=8000"
 GLASS_TONE = "highshelf=f=5000:g=-4,lowpass=f=11000"  # 유리 깨짐 (#242 사용자: SOFT_TONE은 너무 작고 '탁' 같음) — 반짝임(2~5kHz)은 두고 아주 높은 쇳소리만 조금
 
+# CC0 녹음 (#330 '쿠오오'·'쿠구구구'): OpenGameArt '80 CC0 creture SFX #2' (rubberduck) · 'Monster snarls' (Darsycho) · 'Cave In' (StarNinjas) · 'rumble fx' (cinameng) —
+# 깃 밖 사본, 라이선스 페이지 사본은 _pages 폴더. 파일 칸 = 그 아래 경로 (creature2/roar_05 등, .ogg/.wav)
+ROAR = os.path.join(ROOT, "Builds", "music_pilot", "roar")
+CAVE_ECHO = "aecho=0.8:0.6:70|160:0.35|0.18"            # 동굴 울림 (짧은 반사 둘)
+CAVE_ECHO_LONG = "aecho=0.8:0.7:90|210|380:0.4|0.25|0.12"  # 큰 동굴 울림 (셋)
+
 # 합성 층 (#327 도화선 '치이이익'): 폴더 칸에 SYNTH를 쓰면 파일 칸 = ffmpeg lavfi 소리 (잡음·낮은 쿵) — 녹음에 없는 소리만
 SYNTH = "lavfi"
 SLASH, HIT, MAGIC, ELEMENT, BONUS, ALERT, BOUNCE = "Whoosh & Slash", "Hit & Impact", "Magic & Skill", "Elemental", "Bonus", "Alert", "Jump & Bounce"
@@ -133,8 +139,15 @@ SOUNDS = {
     # (#327 첫 판 = 큰 폭발 Explosion6 + Impact5 + 낮은 쿵 + CC0 돌 부스러기 — 후보 A)
     "wordmitebang": ([(ELEMENT, "Explosion2", 0, 0), (ELEMENT, "Explosion4", -3, 30),
                       (SYNTH, "sine=f=60:duration=0.45", -2, 0, "afade=t=out:st=0.02:d=0.4,volume=1.6")], 0, -3.0),
-    "centipederoar": ([(MAGIC, "Strange", 0, 0, "asetrate=44100*0.55,aresample=44100"), (HIT, "Impact2", -6, 0, "lowpass=f=600"),
-                       (ELEMENT, "Grass", -6, 100, "asetrate=44100*0.6,aresample=44100,atrim=0:0.5,afade=t=out:st=0.3:d=0.2")], 0, -5.0),
+    # 지네 큰 포효 '쿠오..!!!' (#330 사용자: 현장감이 없음 → 실제 녹음, 후보 A) = CC0 괴물 으르렁(가장 큰 2.5초)을 조금 낮게 + 큰 동굴 울림 + 둔탁한 쿵.
+    # 깨어남·페이즈가 바뀔 때만 (자주 나는 곳은 짧은 centipedegrowl). 예전 = 팩 Strange를 낮게 늘임 + Impact2 + Grass (#324)
+    "centipederoar": ([(ROAR, "snarls/monster-snarls_0", 0, 0, "atrim=9.75:12.3,asetpts=PTS-STARTPTS,asetrate=44100*0.85,aresample=44100,highpass=f=90,"
+                        "afade=t=in:d=0.02,afade=t=out:st=2.3:d=0.7," + CAVE_ECHO_LONG),
+                       (HIT, "Impact2", -8, 0, "lowpass=f=700")], 0, -3.0),
+    # 지네 짧은 으르렁 (#330 후보 B) = CC0 짧은 포효 두 겹을 낮게 + 울림 — 틀렸을 때·잡혔을 때·땅속으로 들어갈 때·튀어나올 때
+    "centipedegrowl": ([(ROAR, "creature2/roar_05", 0, 0, "asetrate=44100*0.8,aresample=44100,highpass=f=90," + CAVE_ECHO),
+                        (ROAR, "creature2/roar_06", -3, 160, "asetrate=44100*0.75,aresample=44100,highpass=f=90," + CAVE_ECHO),
+                        (ROAR, "creature2/monster_20", -8, 60, "asetrate=44100*0.85,aresample=44100,highpass=f=120")], 0, -3.0),
     # 1.5 광산 #328 사용자: "카트 굴러가는 소리 · 펑 터지고 동굴 천장 무너지는 '쿠구구구' 소리 · 내가 놓친 효과음들"
     # 광차 '드르르르' = 바퀴가 구르는 낮은 울림(갈색 잡음, 바퀴 떨림) + 0.4초마다 레일 이음새 '덜컹' — 달리는 동안 반복 (Sound.PlayRolling, 1.6초)
     "cartroll": ([(SYNTH, "anoisesrc=color=brown:duration=1.6:amplitude=0.9:seed=5", 0, 0,
@@ -142,12 +155,11 @@ SOUNDS = {
                  + [(METAL100, "metal_hit_01", -13, ms, "lowpass=f=1300,atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.07:d=0.05")
                     for ms in (0, 400, 800, 1200)]
                  + [(HIT, "Hit7", -11, ms + 70, "lowpass=f=900") for ms in (0, 400, 800, 1200)], 0, -8.0),
-    # 천장이 무너짐 '쿠구구구' = 낮게 떨리는 땅울림(갈색 잡음 + 아주 낮은 음) + CC0 돌이 우르르 쏟아짐 (펑 바로 뒤 · 바닥·벽이 무너질 때)
-    "cavein": ([(SYNTH, "anoisesrc=color=brown:duration=1.8:amplitude=1:seed=9", 0, 0,
-                 "lowpass=f=260,tremolo=f=8:d=0.6,afade=t=in:d=0.06,afade=t=out:st=0.9:d=0.9"),
-                (SYNTH, "sine=f=38:duration=1.3", -4, 0, "afade=t=in:d=0.05,afade=t=out:st=0.4:d=0.9,volume=1.6"),
-                (CC0, "bfh1_rock_falling_01", -5, 120, "lowpass=f=3000"),
-                (CC0, "bfh1_rock_falling_04", -8, 520, "lowpass=f=3000")], 0, -4.0),
+    # 천장이 무너짐 '쿠구구구' (펑 바로 뒤 · 바닥·벽이 무너질 때) — #330 사용자: 안 들림 → 실제 동굴 붕괴 녹음(후보 A) + 땅울림 녹음을 조금.
+    # 예전(#328)은 260Hz 아래 합성 땅울림이 대부분이라 폰 스피커가 거의 못 냄 (폰 대역에서 음악보다 3dB 작았음 → 이 소리는 +15dB, Sound.DucksMusic 포함)
+    # 예전 층: 갈색 잡음 lowpass 260 + tremolo 8 · sine 38Hz · CC0 bfh1_rock_falling_01(-5, 120ms)·04(-8, 520ms), 최고 -4.0
+    "cavein": ([(ROAR, "caves/cave_in_starninjas", 0, 0, "atrim=0.25:2.9,asetpts=PTS-STARTPTS,afade=t=out:st=2.0:d=0.65"),
+                (ROAR, "caves/rumble_cinameng", -6, 0, "atrim=1:3.6,asetpts=PTS-STARTPTS,highpass=f=70,afade=t=in:d=0.05,afade=t=out:st=1.7:d=0.9")], 0, -2.0),
     # 선로가 바뀜 '철컥' = 쇠 걸쇠 + 둔탁한 쇠 맞부딪힘 (예전엔 곡괭이 '깡'을 빌려 씀)
     "railswitch": ([(METAL100, "lock_open_01", 0, 0, "lowpass=f=3500"), (METAL100, "metal_hit_02", -7, 60, "lowpass=f=2200,atrim=0:0.25,asetpts=PTS-STARTPTS"),
                     (HIT, "Hit7", -8, 60, "lowpass=f=1000")], 0, -6.0),
@@ -170,7 +182,7 @@ def source(folder, file, sounds):
         return file
     if folder in (CC0, ICE):
         return os.path.join(folder, file + ".ogg")
-    if folder in (METAL100, METALIMPACT, ROCKBREAK):
+    if folder in (METAL100, METALIMPACT, ROCKBREAK, ROAR):
         ogg = os.path.join(folder, file + ".ogg")
         return ogg if os.path.exists(ogg) else os.path.join(folder, file + ".wav")
     return os.path.join(sounds, folder, file + ".wav")
