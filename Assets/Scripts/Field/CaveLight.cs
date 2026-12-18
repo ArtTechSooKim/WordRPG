@@ -46,13 +46,17 @@ namespace WordRPG.Field
         public const float CrackReach = 13f;
         public const float CrackSpot = 1.4f;   // 걸을 수 있는 칸마다 놓는 작은 빛의 반지름
         public const float CrackGlow = 3f;     // 틈 자체의 빛
+        // 광산 (#324): 벽 횃불은 켜지면(가까이 가 본 칸) 둘레 4칸 · 승강기는 출입구처럼 · 레일역 광차의 랜턴은 작게
+        public const float TorchRadius = 4f;
+        public const float StationRadius = 2.2f;
 
         public static float HeroLightRadius(bool withCompanion) => HeroRadius + (withCompanion ? TorchBonus : 0f);
 
         public static LightSource Hero(Vector2 world, bool withCompanion) => new LightSource(world, HeroLightRadius(withCompanion));
 
         // 늘 켜진 빛: 밝힌 반딧돌 · 쉼터 물건 · 출입구
-        public static List<LightSource> StaticLights(FieldMap map, Func<Vector2Int, bool> isStoneLit)
+        // isTorchLit (#324 광산): 켜진 벽 횃불 (없으면 횃불은 꺼진 것으로)
+        public static List<LightSource> StaticLights(FieldMap map, Func<Vector2Int, bool> isStoneLit, Func<Vector2Int, bool> isTorchLit = null)
         {
             var lights = new List<LightSource>();
             for (int y = 0; y < map.Height; y++)
@@ -67,7 +71,14 @@ namespace WordRPG.Field
                         if (isStoneLit != null && isStoneLit(cell)) lights.Add(new LightSource(center, StoneRadius));
                         break;
                     case FieldTile.Door:
+                    case FieldTile.Lift:
                         lights.Add(new LightSource(center, DoorRadius));
+                        break;
+                    case FieldTile.Station:
+                        lights.Add(new LightSource(center, StationRadius));
+                        break;
+                    case FieldTile.Torch:
+                        if (isTorchLit != null && isTorchLit(cell)) lights.Add(new LightSource(center + new Vector2(0f, -0.5f), TorchRadius)); // 벽 아래 절벽면에 걸림
                         break;
                     case FieldTile.LightCrack:
                         lights.Add(new LightSource(center, CrackGlow));

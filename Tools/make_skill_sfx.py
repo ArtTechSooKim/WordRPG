@@ -104,6 +104,24 @@ SOUNDS = {
     "moledig": ([(ELEMENT, "Grass", 2, 0, "asetrate=44100*0.75,aresample=44100,atrim=0:0.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.1"),
                  (ELEMENT, "Grass", -2, 140, "asetrate=44100*0.7,aresample=44100,atrim=0:0.3,asetpts=PTS-STARTPTS,afade=t=out:st=0.2:d=0.1"),
                  (HIT, "Impact2", -10, 60, "lowpass=f=1500")], 0, -7.0),
+    # 1.5 광산 (#324 Claude 초안 — 사용자가 듣고 고를 것): 단어마이트 '펑' = 팩 폭발 + 둔탁한 쾅 + CC0 돌 무너짐 꼬리 (전투 기술·필드 폭파·추격 같이)
+    "skillblast": ([(ELEMENT, "Explosion5", 0, 0), (HIT, "Impact5", -4, 0, "lowpass=f=1200"),
+                    (CC0, "bfh1_rock_breaking_01", -8, 90, "atrim=0:0.9,afade=t=out:st=0.6:d=0.3")], 0, -4.0),
+    # 불발 '피식…' = 도화선 불이 꺼지는 짧은 쉿 소리 + 작은 거품
+    "blastfizzle": ([(ELEMENT, "Fire2", 0, 0, "atrim=0:0.45,asetpts=PTS-STARTPTS,highpass=f=600,afade=t=out:st=0.25:d=0.2"),
+                     (ELEMENT, "Bubble2", -10, 120, "asetrate=44100*0.8,aresample=44100")], 0, -10.0),
+    # 광차 '덜컹덜컹' = 레일 이음새를 지나는 둔탁한 소리 두 번 (달리는 동안 이어서 울림)
+    "cartrumble": ([(METAL100, "metal_hit_01", -6, 0, "lowpass=f=1400,atrim=0:0.18,afade=t=out:st=0.12:d=0.06"),
+                    (HIT, "Hit7", -4, 0, "lowpass=f=1000"),
+                    (METAL100, "metal_hit_01", -9, 170, "lowpass=f=1400,atrim=0:0.18,afade=t=out:st=0.12:d=0.06"),
+                    (HIT, "Hit7", -7, 170, "lowpass=f=1000")], 0, -9.0),
+    # 도르래 승강기 '삐걱' = CC0 나무 삐걱 + 쇠사슬 짤랑
+    "liftcreak": ([(METAL100, "wood_squeak_01", 0, 0), (METAL100, "keys_02", -14, 120, "lowpass=f=3000")], 0, -8.0, {"tone": SOFT_TONE}),
+    # 횃불 '화르륵'
+    "torchignite": ([(ELEMENT, "Fireball", -2, 0), (ELEMENT, "Fire", -6, 40, "atrim=0:0.6,afade=t=out:st=0.4:d=0.2")], 0, -9.0),
+    # 갉아먹지네 깨어남 = 낮게 늘인 기묘한 소리 + 땅울림 (사람 목소리는 쓰지 않음)
+    "centipederoar": ([(MAGIC, "Strange", 0, 0, "asetrate=44100*0.55,aresample=44100"), (HIT, "Impact2", -6, 0, "lowpass=f=600"),
+                       (ELEMENT, "Grass", -6, 100, "asetrate=44100*0.6,aresample=44100,atrim=0:0.5,afade=t=out:st=0.3:d=0.2")], 0, -5.0),
 }
 
 

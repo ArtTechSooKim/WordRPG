@@ -71,6 +71,13 @@ namespace WordRPG.UI
                 bubble.Say("곡괭이질로 틈을 벌릴 수 있을 것 같다", 2.6f);
                 yield return WaitLine(2.6f);
             }
+            if (Wordmite.Has(area, session)) // 광산의 단어마이트 (#324 — 곡괭이질 상위호환): 한 문제로 한 번에
+            {
+                bubble.Hide();
+                transitioning = false;
+                OfferBlast(cell, true);
+                yield break;
+            }
             if (!PickCracks.HasTool(area, session))
             {
                 bubble.Say("곡괭이가 필요하겠어…", 2.4f);

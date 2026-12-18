@@ -668,6 +668,9 @@ namespace WordRPG.UI
                 case FieldTile.Record: ReadRecord(cell); break;       // 깊은 동굴 첫 기록 (#310)
                 case FieldTile.Crack: TouchCrack(cell); break;        // 갈라진 틈 — 곡괭이질
                 case FieldTile.LightCrack: TouchLightCrack(); break;  // 빛의 틈 (1.5엔 막힘)
+                case FieldTile.Lift: UseLift(cell); break;            // 광산 도르래 승강기 (#324)
+                case FieldTile.Station: RideStation(cell); break;     // 광산 레일역 — 광차 타기
+                case FieldTile.Boulder: TouchBoulder(cell); break;    // 큰 바위 더미 — 단어마이트
             }
         }
 
@@ -690,6 +693,7 @@ namespace WordRPG.UI
             {
                 minimap.Redraw();
                 RefreshDarkness();
+                RefreshTorches(true); // 가까이 온 벽 횃불이 '화르륵' (#324)
             }
             MaybeSayGrassLine();
             var tile = walker.Map.Get(walker.Position);
@@ -814,6 +818,7 @@ namespace WordRPG.UI
             SetUpRaccoon(position); // 비밀의 숲 황금 너구리 — 오늘 아직 남아 있으면 앞에 나타남 (#292)
             if (!inBattle) Sound.PlayMusic(AreaMusic);
             session.World.Reveal(area.AreaId, map.Width, map.Height, position);
+            RefreshTorches(false); // 들어온 자리 둘레의 광산 횃불은 첫걸음 전에도 켜져 있게 (#324)
             BuildDarkness();
             minimap.SetArea(map, area.Theme, IsCellDone, cell => session.World.IsExplored(area.AreaId, cell));
             BuildNameTags();
@@ -851,7 +856,8 @@ namespace WordRPG.UI
             if (initialized) TickBubble();
             if (follower == null || walker == null || session == null || springJumping) return; // 샘으로 뛰어드는 동안은 연출이 직접 움직임
             follower.SetCompanion(FollowingCompanion?.Data, player.position, walker.Facing, CanFollowerStand); // 바뀌었을 때만
-            if (walker.Rafting)
+            if (cartSeat.HasValue) follower.Ride(cartSeat.Value, player.position, walker.Facing); // 광차에 같이 탐 (#324)
+            else if (walker.Rafting)
             {
                 UpdateRaft();
                 var offset = (Vector3)(Vector2)walker.Facing.ToOffset();

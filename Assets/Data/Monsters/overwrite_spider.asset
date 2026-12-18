@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ec416e140bfc414b93cb9aa6306ba85, type: 3}
+  m_Name: overwrite_spider
+  m_EditorClassIdentifier: WordRPG::WordRPG.Monsters.MonsterSpecies
+  speciesId: overwrite_spider
+  displayName: "\uB36E\uC5B4\uC4F0\uAE30\uAC70\uBBF8"
+  description: "\uAE00\uC790 \uC704\uC5D0 \uB2E4\uB978 \uAE00\uC790\uB97C \uB36E\uC5B4\uC368
+    \uBC84\uB9AC\uB294 \uAC70\uBBF8. \uAC31\uB3C4 \uBC84\uD300\uBAA9 \uC0AC\uC774\uC5D0
+    \uC904\uC744 \uCE5C\uB2E4."
+  role: 0
+  sprite: {fileID: 21300000, guid: 3dff349ab72716247a4d5beb341bcca2, type: 3}
+  placeholderColor: {r: 0.55, g: 0.85, b: 0.4, a: 1}
+  baseStats:
+    maxHp: 35
+    attack: 18
+    defense: 11
+  growthPerLevel:
+    maxHp: 6
+    attack: 3
+    defense: 2
+  skills:
+  - {fileID: 11400000, guid: 8e448612b5c86a64b87c407402f92d5c, type: 2}
+  - {fileID: 11400000, guid: 7c2ba4255a0854946b84e957ee71d342, type: 2}
+  expReward: 24
+  goldReward: 23
+  drops:
+  - item: {fileID: 11400000, guid: 1e3af499576bc6040a52fac76ed9d294, type: 2}
+    chance: 0.4
+    count: 1
+  - item: {fileID: 11400000, guid: d068093b31fa6bd479a9978022d8bc1f, type: 2}
+    chance: 0.3
+    count: 1
+  trainingDummy: 0
+  gimmick: 0
+  gimmickHint: 
+  minion: {fileID: 0}
+  minionLevel: 5
+  fleeTier: 1

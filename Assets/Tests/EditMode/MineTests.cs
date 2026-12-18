@@ -1,0 +1,298 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using WordRPG.Field;
+using WordRPG.Game;
+using WordRPG.Items;
+using WordRPG.Monsters;
+
+namespace WordRPG.Tests
+{
+    // 1.5 광산 (#324 사용자, GDD 9-19): 레일역·광차 · 큰 바위 더미(단어마이트) · 벽 횃불 · 도르래 승강기 · 보스 추격(ChaseRun) 규칙
+    public class MineRulesTests
+    {
+        // 위 = 레일역 둘을 잇는 레일 (s ↔ s), 가운데 = 추격 레일역 c → 끝 역 s, 아래 = 바위 더미 & 둘이 붙은 덩어리 + 횃불
+        private const string Map =
+            "##########\n" +
+            "#.srrrrs.#\n" +
+            "#........#\n" +
+            "#.crrrrs.#\n" +
+            "#P.......#\n" +
+            "#t###&&###\n" +
+            "#....:...#\n" +
+            "##########";
+
+        private static FieldMap Parse() => FieldMap.Parse(Map);
+        private static Vector2Int At(int x, int row) => new Vector2Int(x, 7 - row); // 글자 줄(위 = 0) → 맵 좌표(아래 = 0)
+
+        [Test]
+        public void ACartRidesTheTrackToTheOtherStation()
+        {
+            var map = Parse();
+            var ride = MineRails.Ride(map, At(2, 1));
+            Assert.AreEqual(5, ride.Count, "레일 4칸 + 도착 역");
+            Assert.AreEqual(At(7, 1), ride.Last());
+            Assert.AreEqual(At(2, 1), MineRails.Ride(map, At(7, 1)).Last(), "거꾸로도 탐");
+            Assert.AreEqual(At(1, 1), MineRails.ExitCell(map, At(2, 1)), "레일 반대쪽에서 내림");
+            Assert.AreEqual(At(8, 1), MineRails.ExitCell(map, At(7, 1)));
+            Assert.IsEmpty(MineRails.Ride(map, At(1, 2)), "역이 아니면 길 없음");
+        }
+
+        [Test]
+        public void TheChaseRailCannotBeRiddenBackwardsBeforeTheBoss()
+        {
+            var map = Parse();
+            var chaseStation = At(2, 3);
+            var end = At(7, 3);
+            Assert.IsTrue(map.IsChaseStation(chaseStation));
+            Assert.IsFalse(map.IsChaseStation(end));
+            Assert.AreEqual(FieldTile.Station, map.Get(chaseStation), "추격 레일역도 레일역 칸");
+            Assert.IsTrue(MineRails.CanRide(map, chaseStation, false), "보스 방 → 끝 역은 도망칠 때 탐");
+            Assert.IsFalse(MineRails.CanRide(map, end, false), "보스를 이기기 전엔 끝 역 → 보스 방 못 감");
+            Assert.IsTrue(MineRails.CanRide(map, end, true), "이긴 뒤엔 보통 레일");
+
+            // 도달 검사도 같은 규칙: 끝 역 옆에서 출발하면 보스 방 쪽 역 옆에 못 감 (지금 맵은 걸어서도 이어져 있어 레일만 따로 봄)
+            var walled = FieldMap.Parse(
+                "##########\n" +
+                "#Pcrrrrs.#\n" +
+                "##########");
+            var station = walled.FindAll(FieldTile.Station).First(c => !walled.IsChaseStation(c));
+            var from = station + Vector2Int.right;
+            var shut = FieldReach.Flood(walled, from: from, chaseOpen: false);
+            Assert.IsFalse(shut.Contains(walled.Start), "닫힌 추격 레일은 거꾸로 못 탐");
+            var open = FieldReach.Flood(walled, from: from, chaseOpen: true);
+            Assert.IsTrue(open.Contains(walled.Start), "이긴 뒤엔 탐");
+        }
+
+        [Test]
+        public void BlastingABoulderOpensTheWholeHeap()
+        {
+            var map = Parse();
+            var area = ScriptableObject.CreateInstance<FieldArea>().Set("areaId", "mine_test").Set("map", Map).Set("theme", FieldTheme.Cave);
+            var world = new WorldState();
+            var heap = At(5, 5);
+            Assert.AreEqual(FieldTile.Boulder, map.Get(heap));
+            Assert.IsFalse(Boulders.IsBlasted(area, world, heap));
+            var opened = Boulders.Blast(area, world, heap);
+            CollectionAssert.AreEquivalent(new[] { At(5, 5), At(6, 5) }, opened, "붙은 바위 더미가 한꺼번에");
+            Assert.IsTrue(Boulders.IsBlasted(area, world, At(6, 5)));
+            Assert.IsEmpty(Boulders.Blast(area, world, heap), "두 번 터지지 않음");
+            Assert.IsEmpty(Boulders.Blast(area, world, At(1, 4)), "바위 더미가 아니면 그대로");
+
+            var below = At(5, 6);
+            Assert.IsFalse(FieldReach.Flood(map, hazeCleared: _ => false).Contains(below), "터뜨리기 전엔 아래로 못 감");
+            Assert.IsTrue(FieldReach.Flood(map, hazeCleared: c => Boulders.IsBlasted(area, world, c)).Contains(below));
+        }
+
+        [Test]
+        public void ATorchLightsWhenTheHeroComesNear()
+        {
+            var area = ScriptableObject.CreateInstance<FieldArea>().Set("areaId", "mine_test").Set("map", Map).Set("theme", FieldTheme.Cave);
+            var world = new WorldState();
+            var torch = At(1, 5);
+            Assert.AreEqual(FieldTile.Torch, area.Map.Get(torch));
+            Assert.IsFalse(Torches.IsLit(area, world, torch));
+            world.Reveal(area.AreaId, area.Map.Width, area.Map.Height, At(1, 4));
+            Assert.IsTrue(Torches.IsLit(area, world, torch), "가까이 오면(탐험 기록) 켜짐 — 세이브 칸 없음");
+            Assert.IsFalse(Torches.IsLit(area, world, At(1, 4)), "횃불 칸만");
+            var lights = CaveLight.StaticLights(area.Map, _ => false, cell => world.IsExplored(area.AreaId, cell));
+            Assert.IsTrue(lights.Any(l => Vector2.Distance(l.Center, new Vector2(torch.x + 0.5f, torch.y)) < 0.01f && l.Radius == CaveLight.TorchRadius),
+                "켜진 횃불은 빛");
+        }
+
+        [Test]
+        public void WordmiteWorksJustByCarryingTheDocument()
+        {
+            var doc = TestData.Item("skilldoc_wordmite").Set("kind", ItemKind.SkillDocument);
+            var area = ScriptableObject.CreateInstance<FieldArea>().Set("areaId", "mine_test").Set("map", Map).Set("blastTool", doc);
+            var session = GameSession.NewGame(TestData.Hero(new MonsterStats(100, 10, 10)), 3);
+            Assert.IsFalse(Wordmite.Has(area, session));
+            session.Inventory.Add(doc);
+            Assert.IsTrue(Wordmite.Has(area, session), "배우지 않아도 가지고만 있으면 (곡괭이질과 같은 규칙)");
+            Assert.IsFalse(Wordmite.Has(ScriptableObject.CreateInstance<FieldArea>(), session), "도구가 없는 지역");
+            Assert.IsFalse(Wordmite.Has(null, session));
+        }
+
+        [Test]
+        public void ArrivingByLiftStandsBesideIt()
+        {
+            var map = FieldMap.Parse("#####\n##e##\n#.P.#\n#####");
+            var lift = map.Doors.Single();
+            Assert.AreEqual(FieldTile.Lift, map.Get(lift), "승강기도 출입구 번호에 들어감");
+            Assert.IsFalse(map.IsWalkable(lift), "막힌 칸 — [확인]으로 탐");
+            Assert.AreEqual(lift + Vector2Int.down, MineLift.ArrivalCell(map, lift));
+            var deep = ScriptableObject.CreateInstance<FieldArea>().Set("storyOrder", 6);
+            var mine = ScriptableObject.CreateInstance<FieldArea>().Set("storyOrder", 7);
+            Assert.IsTrue(MineLift.GoesDown(deep, mine), "'내려가볼까?' + 긴 연출");
+            Assert.IsFalse(MineLift.GoesDown(mine, deep), "'올라가볼까?'");
+        }
+
+        // 추격 (#324 사용자 '추격이 곧 보스전'): 몇 초마다 한 문제 — 다 맞히면 따돌림, 다 틀리면 잡힘, 안 풀면 결국 잡힘
+        private static ChaseRun Run(float length, bool? answer)
+        {
+            var run = new ChaseRun(length);
+            for (int frame = 0; frame < 10000 && !run.Over; frame++)
+            {
+                if (run.QuestionDue && answer.HasValue)
+                {
+                    run.Answer(answer.Value);
+                    continue;
+                }
+                run.Tick(1f / 30f);
+            }
+            return run;
+        }
+
+        [Test]
+        public void AnsweringRightEscapesAndWrongGetsCaught()
+        {
+            const float length = 62f; // 실제 추격 레일쯤
+            var good = Run(length, true);
+            Assert.IsTrue(good.Escaped, "다 맞히면 끝 역까지");
+            Assert.Greater(good.Correct, 2, "가는 동안 문제가 여러 번");
+            Assert.AreEqual(0, good.Wrong);
+
+            var bad = Run(length, false);
+            Assert.IsTrue(bad.Caught, "다 틀리면 잡힘");
+            Assert.Less(bad.Cart, length);
+
+            Assert.IsTrue(Run(length, null).Caught, "문제를 안 풀면(광차가 느려서) 결국 잡힘");
+        }
+
+        [Test]
+        public void ARightAnswerStopsTheBossAndAWrongOneBringsItClose()
+        {
+            var run = new ChaseRun(100f);
+            run.Tick(1f);
+            float gap = run.Gap;
+            run.Answer(true);
+            Assert.IsTrue(run.Stunned);
+            run.Tick(ChaseRun.StunSeconds);
+            Assert.AreEqual(Mathf.Min(ChaseRun.MaxGap, gap + ChaseRun.CartSpeed * ChaseRun.StunSeconds), run.Gap, 0.01f, "막힌 동안 광차만 감");
+            Assert.LessOrEqual(run.Gap, ChaseRun.MaxGap, "너무 멀어지지 않음");
+            gap = run.Gap;
+            run.Answer(false);
+            Assert.AreEqual(gap - ChaseRun.LungeCells, run.Gap, 0.01f);
+            Assert.IsFalse(run.QuestionDue, "답한 뒤엔 조금 있다가 다음 문제");
+            Assert.AreEqual(ChaseRun.QuestionEvery, run.UntilQuestion, 0.01f);
+        }
+
+        [Test]
+        public void NoQuestionsRightBeforeTheEndStation()
+        {
+            var far = new ChaseRun(40f);
+            far.Tick(ChaseRun.FirstQuestion + 0.01f);
+            Assert.IsTrue(far.QuestionDue, "출발하고 조금 뒤 첫 문제");
+            var near = new ChaseRun(ChaseRun.CartSpeed * ChaseRun.FirstQuestion + 2f);
+            near.Tick(ChaseRun.FirstQuestion + 0.01f);
+            Assert.IsFalse(near.Over);
+            Assert.IsFalse(near.QuestionDue, "끝 역 몇 칸 앞부터는 그냥 달려 들어감");
+        }
+    }
+
+    // 광산 데이터 (#324): 실제 에셋이 설계와 맞는지
+    public class MineDataTests
+    {
+        private static FieldArea Load(string id) => AssetDatabase.LoadAssetAtPath<FieldArea>($"Assets/Data/Areas/{id}.asset");
+
+        private static bool Touches(HashSet<Vector2Int> cells, Vector2Int cell) =>
+            new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right }.Any(d => cells.Contains(cell + d));
+
+        [Test]
+        public void TheLiftJoinsTheDeepCaveAndTheMineAfterTheMole()
+        {
+            var deep = Load("deep_cave");
+            var mine = Load("mine");
+            Assert.IsNotNull(mine, "광산 지역 에셋 (Create Sample Data)");
+            Assert.AreSame(mine, deep.Exits[1].Target, "깊은 동굴 1 = 갱도 끝 도르래 승강기");
+            Assert.AreSame(deep, deep.Exits[1].OpenedByBossOf, "파묻두더지를 물리치면 (사용자)");
+            Assert.AreEqual(FieldTile.Lift, deep.Map.Get(deep.Map.Doors[1]));
+            Assert.AreSame(deep, mine.Exits.Single().Target);
+            Assert.AreEqual(1, mine.Exits.Single().TargetDoorIndex);
+            Assert.AreEqual(FieldTile.Lift, mine.Map.Get(mine.Map.Doors.Single()));
+            Assert.IsTrue(MineLift.GoesDown(deep, mine));
+            Assert.IsTrue(Touches(FieldReach.Flood(deep.Map), deep.Map.Doors[1]), "갱도 끝 승강기 앞까지 감");
+            Assert.AreEqual(mine.Map.Start, MineLift.ArrivalCell(mine.Map, mine.Map.Doors.Single()) + Vector2Int.down,
+                "승강기에서 내리면 바로 아래가 시작 자리");
+        }
+
+        [Test]
+        public void TheMineIsAFullVersionCaveWithTheSameWords()
+        {
+            var deep = Load("deep_cave");
+            var mine = Load("mine");
+            Assert.AreEqual(FieldTheme.Cave, mine.Theme);
+            Assert.IsTrue(mine.RequiresFullVersion);
+            Assert.AreSame(deep.Words, mine.Words, "고급 300을 같이 (시놉시스 7장)");
+            Assert.AreEqual(180, mine.BossGateWords, "깊은 동굴 150 다음");
+            Assert.AreEqual(EncounterStyle.Roaming, mine.EncounterStyle);
+            Assert.IsNotNull(mine.WaterEncounters, "녹물 웅덩이의 녹물도롱뇽");
+            Assert.Greater(mine.StoryOrder, deep.StoryOrder);
+            Assert.Less(mine.StoryOrder, Load("secret_forest").StoryOrder, "비밀의 숲은 맨 뒤");
+            Assert.IsTrue(mine.HasDictionary);
+        }
+
+        [Test]
+        public void MonstersAreStrongerVersionsOfTheDeepCaveOnes()
+        {
+            var mine = Load("mine");
+            var deep = Load("deep_cave");
+            var ids = mine.Encounters.Entries.Select(e => e.Species.SpeciesId).Concat(mine.WaterEncounters.Entries.Select(e => e.Species.SpeciesId)).ToList();
+            CollectionAssert.AreEquivalent(new[] { "round_bat", "pick_skeleton", "overwrite_spider", "rust_newt" }, ids);
+            int deepTop = deep.Encounters.Entries.Max(e => e.MaxLevel);
+            Assert.IsTrue(mine.Encounters.Entries.All(e => e.MinLevel > deepTop), "깊은 동굴보다 높은 레벨 (Lv26~29)");
+            Assert.IsTrue(mine.Encounters.Entries.All(e => e.MaxLevel <= 29));
+            Assert.Greater(mine.Boss.Level, deep.Boss.Level);
+        }
+
+        [Test]
+        public void TheBossIsAChase()
+        {
+            var mine = Load("mine");
+            var boss = mine.Boss;
+            Assert.AreEqual("boss_gnaw_centipede", boss.Species.SpeciesId);
+            Assert.AreEqual(BossGimmick.Chase, boss.Species.Gimmick, "추격이 곧 보스전 (사용자)");
+            Assert.IsNotEmpty(boss.Species.GimmickHint, "잡혔을 때 조언");
+            Assert.AreEqual("relic_word_ore", boss.RewardRelic.RelicId);
+            var chase = mine.Map.FindAll(FieldTile.Station).Where(mine.Map.IsChaseStation).ToList();
+            Assert.AreEqual(1, chase.Count, "보스 방 아래 추격 레일역 하나");
+            var ride = MineRails.Ride(mine.Map, chase[0]);
+            Assert.Greater(ride.Count, 30, "추격은 긴 레일");
+            var end = ride.Last();
+            Assert.IsFalse(MineRails.CanRide(mine.Map, end, false), "이기기 전엔 끝 역에서 거꾸로 못 탐");
+
+            // 보스 방은 문(G) 안: 문을 열지 않으면 보스·추격 레일역에 못 감, 끝 역에서도 거꾸로 못 들어감
+            var shut = FieldReach.Flood(mine.Map, gatesOpen: false);
+            Assert.IsFalse(Touches(shut, mine.Map.BossPosition.Value), "보스는 문 안");
+            Assert.IsFalse(Touches(shut, chase[0]), "추격 레일역도 문 안");
+            Assert.IsTrue(Touches(shut, end), "끝 역은 문 밖 (아래 굴)");
+        }
+
+        [Test]
+        public void WordmiteComesFirstAndTheKeyIsBehindABoulder()
+        {
+            var mine = Load("mine");
+            var map = mine.Map;
+            Assert.IsNotNull(mine.BlastTool);
+            Assert.AreEqual(ItemKind.SkillDocument, mine.BlastTool.Kind);
+            Assert.AreEqual("단어마이트", mine.BlastTool.TaughtSkill.DisplayName);
+            Assert.AreEqual(SkillTarget.AllEnemies, mine.BlastTool.TaughtSkill.Target, "전투에선 적 전체 (시놉시스 4장)");
+            Assert.AreSame(mine.BlastTool, Load("deep_cave").BlastTool, "깊은 동굴 갈라진 틈도 한 번에 (곡괭이 상위호환)");
+
+            var shut = FieldReach.Flood(map, gatesOpen: false, hazeCleared: _ => false);
+            var key = map.FindAll(FieldTile.Key).Single();
+            Assert.IsFalse(Touches(shut, key), "바위 더미를 터뜨리지 않으면 열쇠에 못 감");
+            var open = FieldReach.Flood(map, gatesOpen: false);
+            Assert.IsTrue(Touches(open, key), "터뜨리면 감");
+
+            int index = mine.ChestContents.ToList().FindIndex(c => c.Item == mine.BlastTool);
+            Assert.GreaterOrEqual(index, 0, "상자에 단어마이트 기술문서");
+            var chests = map.FindAll(FieldTile.Chest).OrderByDescending(c => c.y).ThenBy(c => c.x).ToList();
+            var walkOnly = FieldReach.Flood(map, gatesOpen: false, hazeCleared: _ => false);
+            Assert.IsTrue(Touches(walkOnly, chests[index]), "단어마이트는 바위를 터뜨리기 전에 얻음");
+            Assert.IsTrue(map.FindAll(FieldTile.Torch).Count >= 6, "벽 횃불");
+        }
+    }
+}

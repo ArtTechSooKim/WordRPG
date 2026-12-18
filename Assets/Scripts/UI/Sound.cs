@@ -32,7 +32,14 @@ namespace WordRPG.UI
         // 1.5 깊은 동굴 (#310 — make_skill_sfx.py)
         PickaxeClang, // 곡괭이질 — 맞히면 '깡' (틈이 조금 벌어짐)
         PickaxeTick,  // 곡괭이질 — 틀리면 '팅' (곡괭이가 튕겨 나옴, #321 — 예전엔 '틱' 부스러기)
-        MoleDig       // 파묻두더지가 땅굴을 팔 때·흙뿌리기·구멍에서 두더지 동료
+        MoleDig,      // 파묻두더지가 땅굴을 팔 때·흙뿌리기·구멍에서 두더지 동료
+        // 1.5 광산 (#324 — make_skill_sfx.py)
+        SkillBlast,    // 단어마이트 '펑' — 전투 기술(SkillFx.Blast)·필드 폭파·추격에서 같이
+        BlastFizzle,   // 단어마이트 불발 '피식…' (틀리면)
+        CartRumble,    // 광차가 레일을 달림 '덜컹덜컹' (탈 때 한 번 + 달리는 동안 이어서)
+        LiftCreak,     // 도르래 승강기 '삐걱'
+        TorchIgnite,   // 벽 횃불이 켜짐 '화르륵'
+        CentipedeRoar  // 갉아먹지네가 깨어남·쫓아옴
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.

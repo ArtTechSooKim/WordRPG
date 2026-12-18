@@ -42,8 +42,8 @@ namespace WordRPG.Game
         // 1.5: 깊은 동굴 (#310 Claude 초안 → #314 사용자 확인 + 마지막 줄: 이미 이긴 사람은 샘에서 바로 — FieldArea.springOpenedByBossOf). 메일 id update_1_5 (출시 뒤 바꾸지 말 것)
         public static readonly UpdateNotice DeepCave = new UpdateNotice("update_1_5_deep_cave",
             "1.5 업데이트 안내",
-            "새로운 지역 '깊은 동굴'이 열렸어요!\n동굴의 말줄임덩굴을 물리치면\n그 뒤로 내려가는 돌계단이 나타나요\n이미 물리쳤다면 샘에서 바로 갈 수 있어요!",
-            "update_1_5");
+            "새로운 지역 '깊은 동굴'이 열렸어요!\n동굴의 말줄임덩굴을 물리치면\n그 뒤로 내려가는 돌계단이 나타나요\n이미 물리쳤다면 샘에서 바로 갈 수 있어요!\n깊은 동굴 끝 도르래를 타면 '광산'까지!",
+            "update_1_5"); // 마지막 줄 = 광산 (#324 Claude 초안)
 
         public static readonly IReadOnlyList<UpdateNotice> All = new[] { Cave, People, Courses, DeepCave };
 

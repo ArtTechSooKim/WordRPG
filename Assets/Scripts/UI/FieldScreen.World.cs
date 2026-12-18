@@ -38,6 +38,12 @@ namespace WordRPG.UI
                 else if (kind == FieldTile.Decor) tile = DecorTile(fieldArea.Theme, FieldDecor.Variant(map, cell));
                 else if (kind == FieldTile.Minecart && AutoTile(fieldArea.Theme, FieldTile.Rail, FieldAutotile.Mask(map, cell)) is Tile railUnder)
                     tile = railUnder; // 광차 밑으로 레일이 지나감 — 광차는 큰 그림으로 (DrawProps, #324)
+                else if (kind == FieldTile.Station && AutoTile(fieldArea.Theme, FieldTile.Track, FieldAutotile.MaskAs(map, cell, FieldTile.Track)) is Tile trackUnder)
+                    tile = trackUnder; // 레일역 = 레일 끝 + 광차 큰 그림 (#324 광산)
+                else if ((kind == FieldTile.Torch || kind == FieldTile.Lift)
+                         && AutoTile(fieldArea.Theme, FieldTile.Wall, FieldAutotile.MaskAs(map, cell, FieldTile.Wall),
+                             FieldDecor.TileVariant(cell, FieldArt.VariantCount(FieldTile.Wall, fieldArea.Theme))) is Tile wallUnder)
+                    tile = wallUnder; // 벽 횃불·승강기는 벽에 붙어 있음 — 횃불은 FieldScreen.Mine, 승강기는 큰 그림 (#324)
                 else if (FieldAutotile.IsAutotiled(kind) && AutoTile(fieldArea.Theme, kind, FieldAutotile.Mask(map, cell),
                              FieldDecor.TileVariant(cell, FieldArt.VariantCount(kind, fieldArea.Theme))) is Tile auto) tile = auto;
                 else if (!done && FieldArt.VariantCount(kind, fieldArea.Theme) > 0)
@@ -49,6 +55,7 @@ namespace WordRPG.UI
             DrawProps(fieldArea);
             DrawStalls(fieldArea);
             DrawBigBoss(fieldArea);
+            DrawTorches(fieldArea); // 광산 벽 횃불 (#324)
         }
 
         // 보스 방에 크게 서 있는 보스 (#233 사용자 ㉞㊱: 작아서 위엄이 없음). 발밑 = B 칸 아래 변 가운데 → 위로 크게.
@@ -144,6 +151,7 @@ namespace WordRPG.UI
         {
             foreach (var prop in props) Destroy(prop);
             props.Clear();
+            propAt.Clear();
             var map = fieldArea.Map;
             for (int x = 0; x < map.Width; x++)
             for (int y = 0; y < map.Height; y++)
@@ -160,8 +168,12 @@ namespace WordRPG.UI
                 renderer.sprite = sprite;
                 renderer.sortingOrder = 5;
                 props.Add(go);
+                propAt[cell] = go;
             }
         }
+
+        // 칸마다 큰 그림 (#324 — 광차를 타는 동안 레일역에 선 광차를 숨김)
+        private readonly Dictionary<Vector2Int, GameObject> propAt = new Dictionary<Vector2Int, GameObject>();
 
         public int PropCount => props.Count; // 큰 그림 수 (테스트용)
 

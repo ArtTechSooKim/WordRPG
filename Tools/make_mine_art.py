@@ -10,6 +10,10 @@
 
 바닥은 동굴 바위 바닥(Cave_Lawn — import_ninja_art.py가 만든 것)을 그대로 깔고 그 위에 그린다.
 효과는 은은하게 (사용자 #95): 레일은 바닥보다 한두 톤 밝은 쇠색, 침목은 어두운 나무색.
+
+1.5 광산 (#324, GDD 9-19) 칸도 여기서: 달리는 레일 Cave_Track_auto(까만 바닥 위 레일 — 낭떠러지 다리·바위 속 굴) · 낭떠러지 Cave_Chasm_auto ·
+레일역 Cave_Station(_prop = 랜턴 단 광차) · 도르래 승강기 Cave_Lift(_prop 2×2.5칸) · 큰 바위 더미 Cave_Boulder(_v1·_done) · 벽 횃불 Cave_Torch(_done) +
+Field/torch_off·torch_lit(불꽃 3장) · 승강기 연출 Field/lift_shaft(흙벽)·lift_platform · 성유물 Relics/relic_word_ore (낱말 원석)
 """
 import math
 import os
@@ -243,6 +247,348 @@ def prop_tile(ground, name):
     return out
 
 
+# ============================================================================ 1.5 광산 (#324 — GDD 9-19)
+# 달리는 레일 'r' · 낭떠러지 '_' · 레일역 's'/'c' · 도르래 승강기 'e' · 큰 바위 더미 '&' · 벽 횃불 't' + 승강기 연출 그림 + 성유물 '낱말 원석'
+FIELD = os.path.join(na.OUT, "Field")
+RELICS = os.path.join(na.OUT, "Relics")
+OUTLINE = (20, 18, 24, 255)
+PIT = (16, 14, 20, 255)
+PIT_SPECK = (28, 25, 32, 255)
+GROUND = (143, 117, 101, 255)
+GROUND_LO = (113, 97, 92, 255)
+CLIFF = [(112, 94, 84, 255), (92, 78, 72, 255), (72, 62, 60, 255), (54, 47, 48, 255), (38, 33, 36, 255)]
+WOOD, WOOD_HI, WOOD_LO = (122, 86, 56, 255), (156, 114, 74, 255), (78, 54, 38, 255)
+ROPE, ROPE_LO = (186, 160, 112, 255), (132, 108, 72, 255)
+IRON, IRON_HI, IRON_LO = (98, 100, 108, 255), (150, 154, 162, 255), (60, 62, 70, 255)
+ROCK, ROCK_HI, ROCK_LO = (104, 104, 110, 255), (146, 146, 150, 255), (70, 70, 78, 255)
+FLAME = [(255, 236, 150, 255), (255, 186, 70, 255), (232, 110, 40, 255), (160, 60, 30, 255)]
+
+
+def pit_ground(seed=0):
+    """낭떠러지·굴 바닥: 거의 까만 보라 + 희미한 점 (은은하게 #95)"""
+    rr = random.Random(seed)
+    img = Image.new("RGBA", (16, 16), PIT)
+    px = img.load()
+    for _ in range(5):
+        px[rr.randrange(16), rr.randrange(16)] = PIT_SPECK
+    return img
+
+
+def track_cell(mask):
+    """달리는 레일 한 칸: 까만 바닥(낭떠러지 위 다리 · 바위 속 굴) 위에 침목 + 레일. 이웃 레일·역 쪽으로 이어짐 (네 변만 봄)"""
+    n, e, s, w = bool(mask & N), bool(mask & E), bool(mask & S), bool(mask & W)
+    cell = Cell(pit_ground(mask))
+    count = n + e + s + w
+    if count == 2 and not (n and s or e and w):
+        corner(cell, 16 if e else 0, 0 if n else 16)
+    elif count >= 3:
+        if e and w:
+            straight(cell, True)
+            if n:
+                straight_part(cell, False, 0, 4)
+            if s:
+                straight_part(cell, False, 11, 15)
+        else:
+            straight(cell, False)
+            if e:
+                straight_part(cell, True, 11, 15)
+            if w:
+                straight_part(cell, True, 0, 4)
+    elif count == 1:                                  # 끝 = 가운데까지 + 멈춤 나무
+        horizontal = e or w
+        lo, hi = (7, 15) if (e or s) else (0, 8)
+        straight(cell, horizontal, lo, hi)
+        stop = 7 if (e or s) else 8
+        for u in range(2, 14):
+            for t in (stop, stop + (1 if (e or s) else -1)):
+                cell.sleeper[(t, u) if horizontal else (u, t)] = WOOD_LO if u in (2, 13) else WOOD
+    else:
+        straight(cell, not (n or s))
+    return cell.image()
+
+
+def track_atlas():
+    out = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    for mask in range(256):
+        out.paste(track_cell(mask & (N | E | S | W)), ((mask % 16) * 16, (mask // 16) * 16))
+    return out
+
+
+def chasm_cell(mask):
+    """낭떠러지 한 칸: 까만 구멍. 낭떠러지·레일이 아닌 쪽엔 가장자리 — 위(먼 쪽)는 절벽면이 보이고, 옆·아래는 바위 바닥 턱"""
+    img = pit_ground(mask * 3 + 1)
+    px = img.load()
+    rr = random.Random(mask * 13 + 5)
+    if not mask & N:                                   # 절벽면 (위쪽 땅에서 내려다보는 벽)
+        for x in range(16):
+            depth = 4 + (1 if (x * 7 + mask) % 5 == 0 else 0)
+            for y in range(depth + 1):
+                c = CLIFF[min(len(CLIFF) - 1, y * len(CLIFF) // (depth + 1))]
+                if y == 0:
+                    c = GROUND_LO
+                px[x, y] = c
+            if x % 4 == 1:                             # 세로 금
+                for y in range(1, depth):
+                    px[x, y] = CLIFF[min(4, y)]
+    lip = []
+    if not mask & S:
+        lip += [(x, 15) for x in range(16)] + [(x, 14) for x in range(16) if rr.random() < 0.4]
+    if not mask & W:
+        lip += [(0, y) for y in range(16)] + [(1, y) for y in range(16) if rr.random() < 0.35]
+    if not mask & E:
+        lip += [(15, y) for y in range(16)] + [(14, y) for y in range(16) if rr.random() < 0.35]
+    for x, y in lip:
+        if px[x, y] == PIT or px[x, y] == PIT_SPECK:
+            px[x, y] = GROUND_LO
+    # 안쪽 모서리: 두 변은 이어졌는데 모서리 칸이 땅 → 그 구석에 작은 턱
+    for bit, (cx, cy) in ((NE, (15, 0)), (SE, (15, 15)), (SW, (0, 15)), (NW, (0, 0))):
+        sides = {NE: (N, E), SE: (S, E), SW: (S, W), NW: (N, W)}[bit]
+        if mask & sides[0] and mask & sides[1] and not mask & bit:
+            for dx in range(2):
+                for dy in range(2):
+                    px[abs(cx - dx), abs(cy - dy)] = GROUND_LO if bit in (SE, SW) else CLIFF[1]
+    return img
+
+
+def chasm_atlas():
+    out = Image.new("RGBA", (256, 256), (0, 0, 0, 0))
+    for mask in range(256):
+        out.paste(chasm_cell(na.auto_normalize(mask)), ((mask % 16) * 16, (mask // 16) * 16))
+    return out
+
+
+def outline(img, color=OUTLINE):
+    """불투명 칸 둘레(투명한 이웃)에 1px 진한 테두리 — 어두운 동굴에서도 모양이 보이게 (#324 소품과 같은 처리)"""
+    src = img.copy()
+    sp, px = src.load(), img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            if sp[x, y][3] > 0:
+                continue
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < img.width and 0 <= ny < img.height and sp[nx, ny][3] > 0:
+                    px[x, y] = color
+                    break
+    return img
+
+
+def rock_blob(img, cx, cy, rx, ry, seed):
+    """둥근 바위 하나 (위 왼쪽이 밝고 아래 오른쪽이 어두움)"""
+    rr = random.Random(seed)
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            dx, dy = (x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry
+            d = dx * dx + dy * dy
+            if d > 1:
+                continue
+            light = -dx * 0.6 - dy * 0.8
+            c = ROCK_HI if light > 0.55 else ROCK_LO if light < -0.35 or d > 0.82 and light < 0 else ROCK
+            if rr.random() < 0.08:
+                c = ROCK_LO
+            px[x, y] = c
+
+
+def boulder_sprite(variant):
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    if variant == 0:
+        rock_blob(img, 5.5, 10.5, 5.2, 4.6, 1)
+        rock_blob(img, 11.2, 11.5, 4.3, 3.9, 2)
+        rock_blob(img, 8.5, 5.8, 4.6, 4.2, 3)
+    else:
+        rock_blob(img, 10.5, 10.5, 5.2, 4.8, 4)
+        rock_blob(img, 4.8, 11.8, 4.0, 3.6, 5)
+        rock_blob(img, 6.8, 5.6, 4.4, 4.0, 6)
+    return outline(img)
+
+
+def boulder_done(ground):
+    """폭파한 자리: 바닥 + 흩어진 자갈 + 그을음 (지나갈 수 있음이 보이게 가볍게)"""
+    img = ground.copy()
+    px = img.load()
+    rr = random.Random(7)
+    for x, y in ((5, 6), (6, 6), (9, 8), (10, 8), (10, 9), (7, 11), (12, 4), (3, 12)):
+        px[x, y] = (88, 76, 72, 255)
+    for _ in range(7):
+        x, y = rr.randrange(2, 14), rr.randrange(2, 14)
+        px[x, y] = ROCK
+        px[x, min(15, y + 1)] = ROCK_LO
+    return img
+
+
+def lift_prop():
+    """도르래 승강기 (2칸 너비 × 2.5칸): 나무 기둥 둘 + 위 가로대의 도르래 바퀴 + 밧줄 + 아래 나무 발판 (승강기 칸 아래 변에 맞춤)"""
+    w, h = 32, 40
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+
+    def put(x, y, c):
+        if 0 <= x < w and 0 <= y < h:
+            px[x, y] = c
+
+    for x0 in (3, 27):                                   # 기둥
+        for y in range(6, h - 2):
+            put(x0, y, WOOD_HI)
+            put(x0 + 1, y, WOOD)
+            put(x0 + 2, y, WOOD_LO)
+    for x in range(2, 30):                               # 가로대
+        put(x, 5, WOOD_HI)
+        put(x, 6, WOOD)
+        put(x, 7, WOOD_LO)
+    cx, cy, r = 16, 6, 5                                  # 도르래 바퀴
+    for y in range(h):
+        for x in range(w):
+            d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+            if r - 1.3 <= d <= r:
+                put(x, y, IRON_HI if y < cy else IRON)
+            elif d < 1.3:
+                put(x, y, IRON_LO)
+    for a in range(0, 360, 60):                           # 바퀴살
+        for t in range(1, r - 1):
+            put(int(cx + math.cos(math.radians(a)) * t), int(cy + math.sin(math.radians(a)) * t), IRON_LO)
+    for x0 in (12, 20):                                  # 밧줄
+        for y in range(9, 27):
+            put(x0, y, ROPE if y % 3 else ROPE_LO)
+    for y in range(26, 37):                              # 발판 우리 (나무 난간)
+        for x in range(6, 26):
+            edge = y in (26, 36) or x in (6, 25)
+            if edge:
+                put(x, y, WOOD_HI if y == 26 else WOOD_LO if y == 36 else WOOD)
+            elif y >= 33:
+                put(x, y, WOOD if (x // 3) % 2 else WOOD_HI)  # 바닥 판자
+            elif x in (11, 16, 21):
+                put(x, y, WOOD_LO)                         # 난간 살
+    for x in range(6, 26):                               # 발판 아래 그림자
+        put(x, 37, OUTLINE)
+    return outline(img)
+
+
+def station_prop():
+    """레일역의 광차 (탈 수 있는 것 — 랜턴이 달려 반짝): 무너진 갱도 광차 그림 + 앞 기둥 랜턴"""
+    path = os.path.join(PROPS, "minecart.png")
+    base = Image.open(path).convert("RGBA") if os.path.exists(path) else Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    img = Image.new("RGBA", (16, 20), (0, 0, 0, 0))
+    img.alpha_composite(base, (0, 4))
+    px = img.load()
+    for y in range(1, 7):                                # 랜턴 기둥
+        px[13, y] = WOOD_LO
+    for x, y, c in ((12, 1, OUTLINE), (14, 1, OUTLINE), (12, 2, FLAME[1]), (13, 2, FLAME[0]), (14, 2, FLAME[1]),
+                    (12, 3, FLAME[2]), (13, 3, FLAME[1]), (14, 3, FLAME[2]), (13, 0, OUTLINE)):
+        px[x, y] = c
+    return img
+
+
+def torch_sprites():
+    """벽 횃불 (16×16 한 칸 — 벽 칸 아래쪽 절벽면에 걸림): 꺼짐 1장 + 켜짐 3장(불꽃 흔들림) 가로 시트"""
+    def base():
+        img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+        px = img.load()
+        for y in range(9, 15):                           # 자루
+            px[7, y] = WOOD_HI
+            px[8, y] = WOOD_LO
+        for x in range(5, 11):                           # 쇠 고리
+            px[x, 12] = IRON_HI if x < 8 else IRON
+        px[5, 11] = px[10, 11] = IRON_LO
+        for x in (6, 7, 8, 9):                           # 머리 (감은 천)
+            px[x, 8] = (70, 52, 40, 255)
+            px[x, 9] = (54, 40, 32, 255)
+        return img
+
+    frames = []
+    off = outline(base())
+    shapes = [
+        [(7, 7, 0), (8, 7, 0), (7, 6, 1), (8, 6, 0), (6, 7, 1), (9, 7, 1), (7, 5, 1), (8, 5, 1), (7, 4, 2), (8, 3, 2), (6, 6, 2), (9, 6, 2)],
+        [(7, 7, 0), (8, 7, 0), (7, 6, 0), (8, 6, 1), (6, 7, 1), (9, 7, 1), (8, 5, 1), (7, 5, 1), (8, 4, 2), (7, 3, 2), (9, 5, 2), (6, 6, 2)],
+        [(7, 7, 0), (8, 7, 0), (7, 6, 1), (8, 6, 1), (6, 7, 2), (9, 7, 1), (7, 5, 1), (8, 5, 2), (7, 4, 2), (6, 5, 2), (9, 6, 2), (8, 4, 3)],
+    ]
+    for shape in shapes:
+        img = base()
+        px = img.load()
+        for x, y, k in shape:
+            px[x, y] = FLAME[k]
+        frames.append(outline(img))
+    sheet = Image.new("RGBA", (16 * len(frames), 16), (0, 0, 0, 0))
+    for i, f in enumerate(frames):
+        sheet.paste(f, (i * 16, 0))
+    return off, sheet
+
+
+def shaft_texture():
+    """승강기 연출의 흙·돌 벽 (위아래로 이어지는 32×32): 흙 바탕 + 박힌 돌 + 가로 지층"""
+    rr = random.Random(324)
+    img = Image.new("RGBA", (32, 32), (92, 72, 60, 255))
+    px = img.load()
+    for y in range(32):
+        for x in range(32):
+            band = (y * 3 + int(4 * math.sin(x / 5.0))) % 16
+            c = (98, 77, 64, 255) if band < 5 else (86, 67, 56, 255) if band < 11 else (78, 61, 52, 255)
+            if rr.random() < 0.06:
+                c = (110, 88, 72, 255)
+            px[x, y] = c
+    for _ in range(9):                                   # 박힌 돌
+        cx, cy, r = rr.randrange(32), rr.randrange(32), rr.uniform(1.6, 3.2)
+        for y in range(-4, 5):
+            for x in range(-4, 5):
+                if x * x + y * y <= r * r:
+                    c = ROCK_HI if x + y < -r * 0.6 else ROCK_LO if x + y > r * 0.6 else ROCK
+                    px[(cx + x) % 32, (cy + y) % 32] = c
+    return img
+
+
+def word_ore_relic():
+    """성유물 '낱말 원석' (#324 갉아먹지네 보상 안): 거친 돌덩이 속에 빛나는 보라 결정 + 글자 획 하나 (16px)"""
+    img = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    rock_blob(img, 8, 9.5, 6.4, 5.2, 9)
+    px = img.load()
+    gem = [(7, 5), (8, 5), (6, 6), (7, 6), (8, 6), (9, 6), (6, 7), (7, 7), (8, 7), (9, 7), (10, 7), (7, 8), (8, 8), (9, 8), (8, 9)]
+    for x, y in gem:
+        px[x, y] = (176, 120, 232, 255)
+    for x, y in ((7, 5), (6, 6), (7, 6)):
+        px[x, y] = (226, 196, 255, 255)
+    for x, y in ((9, 8), (10, 7), (8, 9)):
+        px[x, y] = (112, 70, 170, 255)
+    for x, y in ((8, 6), (8, 7)):                         # 글자 획 (반짝)
+        px[x, y] = (255, 246, 220, 255)
+    px[12, 4] = (255, 246, 220, 255)                      # 반짝임
+    px[13, 3] = px[11, 3] = (200, 170, 240, 255)
+    return outline(img)
+
+
+def build_mine_region(ground):
+    na.save_if_changed(track_atlas(), os.path.join(TILES, "Cave_Track_auto.png"))
+    na.save_if_changed(track_cell(E | W), os.path.join(TILES, "Cave_Track.png"))
+    na.save_if_changed(chasm_atlas(), os.path.join(TILES, "Cave_Chasm_auto.png"))
+    na.save_if_changed(chasm_cell(N | E | S | W), os.path.join(TILES, "Cave_Chasm.png"))
+    station = station_prop()
+    na.save_if_changed(station, os.path.join(TILES, "Cave_Station_prop.png"))     # 게임 = 레일 바닥 + 이 그림
+    whole = track_cell(E | W)
+    whole.alpha_composite(station.crop((0, 4, 16, 20)))
+    na.save_if_changed(whole, os.path.join(TILES, "Cave_Station.png"))
+    lift = lift_prop()
+    na.save_if_changed(lift, os.path.join(TILES, "Cave_Lift_prop.png"))           # 게임 = 벽 바탕 + 이 그림
+    small = Image.new("RGBA", (16, 16), (40, 42, 52, 255))
+    small.alpha_composite(lift.resize((16, 20), Image.NEAREST).crop((0, 4, 16, 20)))
+    na.save_if_changed(small, os.path.join(TILES, "Cave_Lift.png"))
+    for variant, suffix in ((0, ""), (1, "_v1")):
+        tile = ground.copy()
+        tile.alpha_composite(boulder_sprite(variant))
+        na.save_if_changed(tile, os.path.join(TILES, f"Cave_Boulder{suffix}.png"))
+    na.save_if_changed(boulder_done(ground), os.path.join(TILES, "Cave_Boulder_done.png"))
+    off, lit = torch_sprites()
+    os.makedirs(FIELD, exist_ok=True)
+    na.save_if_changed(off, os.path.join(FIELD, "torch_off.png"))
+    na.save_if_changed(lit, os.path.join(FIELD, "torch_lit.png"))
+    wall = Image.new("RGBA", (16, 16), (40, 42, 52, 255))
+    na.save_if_changed(Image.alpha_composite(wall, off), os.path.join(TILES, "Cave_Torch.png"))
+    na.save_if_changed(Image.alpha_composite(wall, lit.crop((0, 0, 16, 16))), os.path.join(TILES, "Cave_Torch_done.png"))
+    na.save_if_changed(shaft_texture(), os.path.join(FIELD, "lift_shaft.png"))
+    na.save_if_changed(lift, os.path.join(FIELD, "lift_platform.png"))
+    os.makedirs(RELICS, exist_ok=True)
+    na.save_if_changed(word_ore_relic(), os.path.join(RELICS, "relic_word_ore.png"))
+    print("mine region: Track·Chasm·Station·Lift·Boulder·Torch + Field/torch·lift_shaft + Relics/relic_word_ore")
+
+
 def main():
     ground = Image.open(os.path.join(TILES, "Cave_Lawn.png")).convert("RGBA")
     os.makedirs(TILES, exist_ok=True)
@@ -265,6 +611,7 @@ def main():
         whole.alpha_composite(sprite)
         na.save_if_changed(whole, os.path.join(TILES, "Cave_Minecart.png"))         # 한 장짜리 (그림 검사·예비)
         print("prop", "Cave_Minecart(_prop).png")
+    build_mine_region(ground)
 
 
 if __name__ == "__main__":

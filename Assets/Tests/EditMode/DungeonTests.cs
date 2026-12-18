@@ -158,8 +158,8 @@ namespace WordRPG.Tests
             {
                 var map = area.Map;
                 var seen = FieldReach.Flood(map); // 보스 방 문·덩굴 다리를 연 뒤 기준 (숲의 정글 출입구는 보스 공터 안, #80)
-                foreach (var door in map.Doors)
-                    Assert.IsTrue(seen.Contains(door), $"{area.name}: {door}의 출입구에 갈 수 없음");
+                foreach (var door in map.Doors) // 광산 승강기(#324)는 막힌 칸 — 옆에 서서 [확인]
+                    Assert.IsTrue(seen.Contains(door) || map.Get(door) == FieldTile.Lift && FieldReach.Touches(seen, door), $"{area.name}: {door}의 출입구에 갈 수 없음");
             }
         }
     }

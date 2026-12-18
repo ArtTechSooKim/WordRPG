@@ -81,6 +81,13 @@ namespace WordRPG.UI
                 case FieldTile.Rubble: return Make(t + "rubble", (x, y) => Noise(x, y, 7) < 0.55f && y > 3 ? new Color(0.45f, 0.47f, 0.46f) : ground(x, y));
                 case FieldTile.Timber: return Make(t + "timber", (x, y) => x > 4 && x < 11 ? new Color(0.45f, 0.32f, 0.22f) : ground(x, y));
                 case FieldTile.Wreck: return Make(t + "wreck", Layer(ChestOpen, ground));
+                // 광산 (#324)
+                case FieldTile.Lift: return Make(t + "lift", (x, y) => x < 2 || x > 13 || y > 13 ? new Color(0.48f, 0.34f, 0.22f) : y < 4 ? new Color(0.5f, 0.5f, 0.55f) : new Color(0.17f, 0.18f, 0.22f));
+                case FieldTile.Station: return Make(t + "station", Layer(ChestOpen, (x, y) => y == 4 || y == 11 ? new Color(0.66f, 0.67f, 0.69f) : new Color(0.07f, 0.06f, 0.09f)));
+                case FieldTile.Track: return Make(t + "track", (x, y) => y == 4 || y == 11 ? new Color(0.66f, 0.67f, 0.69f) : x % 4 < 2 && y > 2 && y < 13 ? new Color(0.38f, 0.27f, 0.2f) : new Color(0.07f, 0.06f, 0.09f));
+                case FieldTile.Chasm: return Make(t + "chasm", (x, y) => y > 11 ? new Color(0.36f, 0.3f, 0.28f) : new Color(0.06f, 0.05f, 0.08f));
+                case FieldTile.Boulder: return opened ? Make(t + "boulder_open", ground) : Make(t + "boulder", (x, y) => Noise(x, y, 11) < 0.75f && y > 1 ? new Color(0.42f, 0.42f, 0.45f) : ground(x, y));
+                case FieldTile.Torch: return Make(t + (opened ? "torch_lit" : "torch"), (x, y) => x > 6 && x < 9 && y < 9 ? new Color(0.45f, 0.3f, 0.2f) : opened && x > 5 && x < 10 && y >= 9 && y < 13 ? new Color(1f, 0.65f, 0.25f) : new Color(0.17f, 0.18f, 0.22f));
                 default: return Make(t + "floor", ground);
             }
         }

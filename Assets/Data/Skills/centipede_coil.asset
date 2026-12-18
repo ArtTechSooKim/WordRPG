@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 71c0dd365e2553c48922bec3a339f174, type: 3}
+  m_Name: centipede_coil
+  m_EditorClassIdentifier: WordRPG::WordRPG.Monsters.SkillData
+  skillId: centipede_coil
+  displayName: "\uBAB8\uD1B5 \uD718\uAC10\uAE30"
+  description: "\uAE30\uB2E4\uB780 \uBAB8\uC73C\uB85C \uBAA8\uB450\uB97C \uD718\uAC10\uC544
+    \uC870\uC778\uB2E4."
+  kind: 0
+  target: 1
+  power: 120
+  chargeTurns: 0
+  shattersShields: 0
+  shieldBonusDamage: 0
+  shieldTurns: 0
+  burrows: 0
+  throwsDirt: 0
+  quizDirection: 0
+  fx: 8

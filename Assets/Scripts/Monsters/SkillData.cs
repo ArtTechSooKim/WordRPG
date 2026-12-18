@@ -48,7 +48,8 @@ namespace WordRPG.Monsters
         GuardEcho,   // 메아리 — 소리 고리
         GuardBook,   // 책·필통·백과 — 금빛 방패
         GuardTime,   // 모래시계
-        GuardSeed    // 마침표 씨앗
+        GuardSeed,   // 마침표 씨앗
+        Blast        // 폭발 — 단어마이트·낱말석 폭발 (#324): 번쩍 + 크게 흔들림
     }
 
     [CreateAssetMenu(fileName = "NewSkill", menuName = "WordRPG/Skill", order = 11)]

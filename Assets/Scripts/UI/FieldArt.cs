@@ -67,9 +67,10 @@ namespace WordRPG.UI
         // 칸보다 큰 그림 (#80): 유적 제단의 잠든 석상(2×2) — Tiles/{테마}_{종류}_prop.png, 16px = 1칸.
         // 바닥 칸 위에 아래 가운데를 맞춰 따로 그린다. 끝난 칸(동료가 깨어난 제단)은 없음
         // 광차 (#324): 레일 바닥 위에 선 광차 한 칸 (Tiles/{테마}_Minecart_prop.png)
+        // 광산 (#324): 도르래 승강기(2×2.5칸 — 벽 바탕 위) · 레일역의 광차(랜턴 — 레일 바닥 위)
         public static Sprite Prop(FieldTile tile, FieldTheme theme, bool done)
         {
-            if (done || (tile != FieldTile.Shrine && tile != FieldTile.Minecart)) return null;
+            if (done || (tile != FieldTile.Shrine && tile != FieldTile.Minecart && tile != FieldTile.Lift && tile != FieldTile.Station)) return null;
             return LoadProp($"{theme}_{tile}_prop");
         }
 

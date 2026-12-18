@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ec416e140bfc414b93cb9aa6306ba85, type: 3}
+  m_Name: pick_skeleton
+  m_EditorClassIdentifier: WordRPG::WordRPG.Monsters.MonsterSpecies
+  speciesId: pick_skeleton
+  displayName: "\uACE1\uAD2D\uC774\uBF08\uB2E4\uADC0"
+  description: "\uAD11\uC0B0\uC5D0\uC11C \uC77C\uD558\uB2E4 \uB0A8\uC740 \uC61B \uAD11\uBD80\uC758
+    \uD574\uACE8. \uC544\uC9C1\uB3C4 \uB179\uC2A8 \uACE1\uAD2D\uC774\uB97C \uB193\uC9C0
+    \uC54A\uB294\uB2E4."
+  role: 1
+  sprite: {fileID: 21300000, guid: 497fa4f2ed8d6184d8a625d0bb429227, type: 3}
+  placeholderColor: {r: 0.9, g: 0.7, b: 0.5, a: 1}
+  baseStats:
+    maxHp: 40
+    attack: 16
+    defense: 15
+  growthPerLevel:
+    maxHp: 7
+    attack: 3
+    defense: 3
+  skills:
+  - {fileID: 11400000, guid: bc75422089536e64e9f776747bdfef41, type: 2}
+  - {fileID: 11400000, guid: 2f937b6865de9b14385a3da98c94daf6, type: 2}
+  expReward: 24
+  goldReward: 23
+  drops:
+  - item: {fileID: 11400000, guid: 1e3af499576bc6040a52fac76ed9d294, type: 2}
+    chance: 0.35
+    count: 1
+  - item: {fileID: 11400000, guid: 4ef0a20b2f82e9c4c8ea2a134a013bf4, type: 2}
+    chance: 0.35
+    count: 1
+  trainingDummy: 0
+  gimmick: 0
+  gimmickHint: 
+  minion: {fileID: 0}
+  minionLevel: 5
+  fleeTier: 2

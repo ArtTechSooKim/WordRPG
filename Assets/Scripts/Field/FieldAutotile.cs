@@ -20,9 +20,10 @@ namespace WordRPG.Field
         // 풀숲 (#101·#102): 초원 풀숲의 테두리 따기 · 서고 바닥 안개 자리. 풀숲이 아닌 쪽은 모두 테두리
         // 나루터 (#121): 여러 칸 나무 부두 — 물에 닿는 쪽에만 말뚝·테두리 (그림이 있는 테마만: Jungle_Dock_auto)
         // 낡은 레일 (#324): 레일·광차 쪽으로 이어짐 (그림은 네 변만 봄 — 곧은 길·굽은 길·갈림길·끊긴 끝)
+        // 광산 (#324): 달리는 레일은 레일·역 쪽으로, 낭떠러지는 낭떠러지·레일 쪽으로 (레일이 낭떠러지 위를 지나감 — 레일 옆엔 낭떠러지 가장자리가 없음)
         public static bool IsAutotiled(FieldTile tile) => tile == FieldTile.Floor || tile == FieldTile.Water || tile == FieldTile.Stream
                                                           || tile == FieldTile.Wall || tile == FieldTile.Grass || tile == FieldTile.Dock
-                                                          || tile == FieldTile.Rail;
+                                                          || tile == FieldTile.Rail || tile == FieldTile.Track || tile == FieldTile.Chasm;
 
         // 이어지는 이웃: 길은 길·출입구(길이 문까지 이어지게), 물은 물. 얕은 강·덩굴 다리(물 위)·깊은 물은 한 물줄기로 이어진다 (#80)
         public static bool Connects(FieldTile tile, FieldTile neighbor)
@@ -34,7 +35,7 @@ namespace WordRPG.Field
                 // 나루터 쪽도 이어진 물 (#121): 물가 풀 테두리가 부두를 감싸 땅 위에 놓인 것처럼 보이지 않게 — 부두 끝은 나루터 그림이 말뚝으로
                 case FieldTile.Stream: return neighbor == FieldTile.Water || neighbor == FieldTile.Stream || neighbor == FieldTile.Bridge
                                               || neighbor == FieldTile.Dock;
-                case FieldTile.Wall: return neighbor == FieldTile.Wall;
+                case FieldTile.Wall: return neighbor == FieldTile.Wall || neighbor == FieldTile.Torch || neighbor == FieldTile.Lift; // 횃불·승강기는 벽에 붙어 있음 (#324)
                 // 풀숲은 풀숲끼리만 이어짐 (#102): 잔디·덤불·물·물건 쪽은 모두 풀잎 모양 테두리 — 짙은 네모 바탕이 드러나지 않게
                 case FieldTile.Grass: return neighbor == FieldTile.Grass;
                 // 나루터는 나루터·뭍(걸을 수 있는 땅)과 이어짐 → 물(얕은 강 포함)·벽 쪽만 부두 끝(말뚝)
@@ -42,14 +43,19 @@ namespace WordRPG.Field
                 // 레일은 레일·광차와 이어짐 (#324). 광차 칸의 바닥도 레일 모양으로 그려서 레일이 광차 밑으로 지나감
                 case FieldTile.Rail:
                 case FieldTile.Minecart: return neighbor == FieldTile.Rail || neighbor == FieldTile.Minecart;
+                case FieldTile.Track:
+                case FieldTile.Station: return neighbor == FieldTile.Track || neighbor == FieldTile.Station;
+                case FieldTile.Chasm: return neighbor == FieldTile.Chasm || neighbor == FieldTile.Track;
                 default: return false;
             }
         }
 
         // 맵 밖: 물·벽은 이어진 것으로 (강이 맵 끝까지 흘러가게, 맵 가장자리 덤불은 바깥으로 이어진 숲), 길은 막힌 것으로
-        public static int Mask(FieldMap map, Vector2Int cell)
+        public static int Mask(FieldMap map, Vector2Int cell) => MaskAs(map, cell, map.Get(cell));
+
+        // 그 칸을 다른 종류로 보고 만든 마스크 (#324): 횃불·승강기 칸의 벽 바탕, 레일역 칸의 레일 바탕
+        public static int MaskAs(FieldMap map, Vector2Int cell, FieldTile tile)
         {
-            var tile = map.Get(cell);
             int mask = 0;
             for (int i = 0; i < Offsets.Length; i++)
             {

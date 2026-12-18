@@ -1,0 +1,397 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using WordRPG.Battle;
+using WordRPG.Field;
+using WordRPG.Game;
+using WordRPG.Words;
+
+namespace WordRPG.UI
+{
+    // 필드 > 1.5 광산 (#324 사용자, GDD 9-19 · Docs/GameStory/광산_시놉시스.md): 도르래 승강기 'e'(내려가는 연출) · 레일역 's'(광차 타기) ·
+    // 큰 바위 더미 '&'(단어마이트 한 문제로 '펑') · 벽 횃불 't'(가까이 가면 '화르륵'). 규칙 = Game/Mine.cs, 보스 추격은 FieldScreen.MineChase
+    public partial class FieldScreen
+    {
+        private const float CartCellsPerSecond = 8f; // 보통 광차 빠르기 (추격은 ChaseRun.CartSpeed)
+
+        private readonly List<FieldTorch> torches = new List<FieldTorch>();
+        private readonly List<Vector2Int> torchCells = new List<Vector2Int>();
+        private Vector3? cartSeat;   // 광차에 탄 동안 동료가 앉는 자리 (LateUpdate)
+        private Vector2Int blastCell;
+        private bool blastCrack;     // 단어마이트로 갈라진 틈을 벌리는 중 (아니면 바위 더미)
+        private TrainingQuizProvider blastQuiz;
+
+        public int LiftRides { get; private set; }       // 테스트용
+        public int LiftDescents { get; private set; }    // 긴 내려가는 연출을 본 수
+        public int CartRides { get; private set; }
+        public int BouldersBlasted { get; private set; }
+        public int BlastFizzles { get; private set; }
+        public int TorchesLit { get; private set; }      // 이번에 켜는 것을 본 횃불 수
+        public bool IsBlasting => blastQuiz != null;
+        public string LastMineLine { get; private set; } // 테스트용 — 마지막 혼잣말
+
+        private void SayMine(string line, float seconds)
+        {
+            LastMineLine = line;
+            bubble.Say(line, seconds);
+            bubbleKeepUntil = Time.unscaledTime + 1.5f;
+        }
+
+        // ------------------------------------------------------------------ 벽 횃불
+
+        private void DrawTorches(FieldArea fieldArea)
+        {
+            foreach (var torch in torches) if (torch != null) Destroy(torch.gameObject);
+            torches.Clear();
+            torchCells.Clear();
+            var map = fieldArea.Map;
+            for (int x = 0; x < map.Width; x++)
+            for (int y = 0; y < map.Height; y++)
+            {
+                var cell = new Vector2Int(x, y);
+                if (map.Get(cell) != FieldTile.Torch) continue;
+                torches.Add(FieldTorch.Create(transform, CellCenter(cell), Torches.IsLit(fieldArea, session.World, cell), 6));
+                torchCells.Add(cell);
+            }
+        }
+
+        // 탐험 기록이 늘면: 새로 들어온 횃불이 켜짐 (announce = '화르륵' 소리·불티)
+        private void RefreshTorches(bool announce)
+        {
+            if (torches.Count == 0 || area == null) return;
+            bool any = false;
+            for (int i = 0; i < torches.Count; i++)
+            {
+                var torch = torches[i];
+                if (torch == null || torch.Lit || !Torches.IsLit(area, session.World, torchCells[i])) continue;
+                torch.SetLit(true);
+                TorchesLit++;
+                any = true;
+                if (announce) StartCoroutine(FieldFx.Play(transform, CellCenter(torchCells[i]), Fx.Spark, 0.9f, animationScale, 12, tint: new Color(1f, 0.75f, 0.4f)));
+            }
+            if (any && announce) Sound.Play(Sfx.TorchIgnite);
+        }
+
+        // ------------------------------------------------------------------ 도르래 승강기
+
+        private void UseLift(Vector2Int cell)
+        {
+            if (transitioning) return;
+            if (moving) SnapPlayer();
+            var exit = area.GetExit(cell);
+            if (exit == null || exit.Target == null)
+            {
+                SayMine("승강기가 멈춰 있다…", 2.5f);
+                return;
+            }
+            if (IsDoorLocked(cell))
+            {
+                SayMine("도르래가 꿈쩍도 안 한다…", 2.5f); // 파묻두더지를 이기기 전 (#324 사용자)
+                return;
+            }
+            if (IsPaywalled(cell))
+            {
+                ShowPaywall(cell);
+                return;
+            }
+            StartCoroutine(RideLift(exit));
+        }
+
+        // '내려가볼까?' → 어두워짐 → (내려갈 때만) 승강기 연출 → 어두워짐 → 도착 지역 승강기 옆 (#324 사용자)
+        private IEnumerator RideLift(AreaExit exit)
+        {
+            transitioning = true;
+            guide.Hide();
+            var target = exit.Target;
+            var doors = target.Map.Doors;
+            if (exit.TargetDoorIndex < 0 || exit.TargetDoorIndex >= doors.Count)
+            {
+                Debug.LogError($"[FieldScreen] {area.name}의 승강기가 {target.name}의 {exit.TargetDoorIndex}번 출입구를 가리키지만 없음");
+                transitioning = false;
+                yield break;
+            }
+            bool down = MineLift.GoesDown(area, target);
+            LastMineLine = down ? "내려가볼까?" : "올라가볼까?";
+            bubble.Say(LastMineLine, 1.6f);
+            yield return WaitLine(1.3f);
+            bubble.Hide();
+            Sound.Play(Sfx.LiftCreak);
+            var cutscene = GateCutscene.Create(transform);
+            yield return cutscene.Fade(0f, 1f, 0.4f * animationScale);
+            if (down)
+            {
+                hudCanvas.enabled = false;
+                var view = LiftCutsceneView.Create(transform, PlayerArt.Get(Direction.Down, 0));
+                yield return cutscene.Fade(1f, 0f, 0.3f * animationScale);
+                yield return view.Play(animationScale);
+                yield return cutscene.Fade(0f, 1f, 0.35f * animationScale);
+                Destroy(view.gameObject);
+                hudCanvas.enabled = true;
+                LiftDescents++;
+            }
+            var lift = doors[exit.TargetDoorIndex];
+            EnterArea(target, MineLift.ArrivalCell(target.Map, lift));
+            walker.Face(Direction.Down);
+            SnapPlayer();
+            LiftRides++;
+            SaveNow();
+            yield return cutscene.Fade(1f, 0f, 0.4f * animationScale);
+            Destroy(cutscene.gameObject);
+            transitioning = false;
+            interactCooldown = 0.5f;
+            ShowToast(area.DisplayName, 1.5f);
+        }
+
+        // ------------------------------------------------------------------ 광차
+
+        private bool ChaseOpen => area.Boss != null && session.World.IsBossDefeated(area.BossId);
+
+        private void RideStation(Vector2Int station)
+        {
+            if (transitioning || chaseRunning) return; // 추격 중엔 레일역 옆에 닿으면 저절로 탐 (MineChase)
+            if (moving) SnapPlayer();
+            var map = area.Map;
+            if (map.IsChaseStation(station) && !ChaseOpen)
+            {
+                // 보스 방의 추격 레일역 — 보스를 깨우면 이 광차로 도망침 (MineChase)
+                SayMine($"{UiKit.WithJosa(area.Boss != null ? area.Boss.Species.DisplayName : "무언가", "이", "가")} 깨어나면…\n이 광차로 도망쳐야겠어", 3.5f);
+                return;
+            }
+            if (!MineRails.CanRide(map, station, ChaseOpen))
+            {
+                SayMine(MineRails.Destination(map, station).HasValue
+                    ? "광차 바퀴가 녹슬어 꿈쩍도 안 한다…\n저쪽에서 힘껏 밀고 오면 모를까" // 보스를 이기기 전, 끝 역에서 거꾸로 (#324)
+                    : "레일이 끊겨 있다…", 3.5f);
+                return;
+            }
+            StartCoroutine(RideCart(station, MineRails.Ride(map, station)));
+        }
+
+        // 광차를 타고 레일 끝 역까지: 카메라가 따라가며 지나는 곳을 탐험 기록에 · 덜컹 소리·불티 → 도착 역 옆에 내림
+        private IEnumerator RideCart(Vector2Int station, List<Vector2Int> path)
+        {
+            transitioning = true;
+            guide.Hide();
+            bubble.Hide();
+            var points = new List<Vector3> { CellCenter(station) };
+            foreach (var cell in path) points.Add(CellCenter(cell));
+            var dest = path[path.Count - 1];
+            var cart = BeginCart(station, dest);
+            Sound.Play(Sfx.CartRumble);
+            float travelled = 0f, total = points.Count - 1, rumble = 0f, spark = 0.3f;
+            var lastCell = station;
+            var facing = walker.Facing;
+            while (travelled < total)
+            {
+                float dt = Time.unscaledDeltaTime / Mathf.Max(0.01f, animationScale);
+                travelled = Mathf.Min(total, travelled + dt * CartCellsPerSecond);
+                var (position, direction) = AlongPath(points, travelled);
+                facing = direction ?? facing;
+                PlaceCart(cart, position, facing);
+                var cell = new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
+                if (cell != lastCell)
+                {
+                    lastCell = cell;
+                    if (session.World.Reveal(area.AreaId, area.Map.Width, area.Map.Height, cell) > 0)
+                    {
+                        minimap.Redraw();
+                        RefreshTorches(true);
+                    }
+                    RefreshDarkness();
+                }
+                rumble -= dt;
+                if (rumble <= 0f)
+                {
+                    rumble = 0.45f;
+                    Sound.Play(Sfx.CartRumble);
+                }
+                spark -= dt;
+                if (spark <= 0f)
+                {
+                    spark = 0.5f;
+                    StartCoroutine(FieldFx.Play(transform, position + new Vector3(0f, -0.35f, 0f), Fx.Spark, 0.5f, animationScale, 12,
+                        tint: new Color(1f, 0.8f, 0.45f)));
+                }
+                yield return null;
+            }
+            EndCart(cart, station, dest, facing);
+            CartRides++;
+            SaveNow();
+            transitioning = false;
+            interactCooldown = 0.5f;
+        }
+
+        // 역에 선 광차를 숨기고 움직이는 광차를 만듦
+        private GameObject BeginCart(Vector2Int from, Vector2Int to)
+        {
+            SetStationCart(from, false);
+            SetStationCart(to, false);
+            var go = new GameObject("RidingCart", typeof(SpriteRenderer));
+            go.transform.SetParent(transform, false);
+            var renderer = go.GetComponent<SpriteRenderer>();
+            renderer.sprite = FieldArt.Prop(FieldTile.Station, area.Theme, false);
+            renderer.sortingOrder = 11; // 주인공(10) 위 — 광차 안에 앉은 모습
+            return go;
+        }
+
+        private void PlaceCart(GameObject cart, Vector3 center, Direction facing)
+        {
+            if (cart != null) cart.transform.position = center + new Vector3(0f, -0.5f, 0f); // 큰 그림은 아래 가운데 기준
+            player.position = center + new Vector3(0f, 0.2f, 0f);
+            playerRenderer.sprite = PlayerArt.Get(facing, 0);
+            cartSeat = center + new Vector3(0f, 0.32f, 0f) - (Vector3)(Vector2)facing.ToOffset() * 0.3f;
+            cameraFocus = CameraTarget(center);
+        }
+
+        private void EndCart(GameObject cart, Vector2Int from, Vector2Int dest, Direction facing)
+        {
+            if (cart != null) Destroy(cart);
+            SetStationCart(from, true);
+            SetStationCart(dest, true);
+            cartSeat = null;
+            cameraFocus = null;
+            var exitCell = MineRails.ExitCell(area.Map, dest, c => walker.CanStand(c)) ?? walker.Position;
+            walker.WarpTo(exitCell);
+            var away = exitCell - dest;
+            walker.Face(away == Vector2Int.up ? Direction.Up : away == Vector2Int.left ? Direction.Left : away == Vector2Int.right ? Direction.Right : Direction.Down);
+            SnapPlayer();
+            session.World.SetPosition(area.AreaId, walker.Position);
+            session.World.Reveal(area.AreaId, area.Map.Width, area.Map.Height, walker.Position);
+            minimap.Redraw();
+            RefreshDarkness();
+            RefreshNameTags();
+        }
+
+        private void SetStationCart(Vector2Int cell, bool visible)
+        {
+            if (propAt.TryGetValue(cell, out var prop) && prop != null) prop.SetActive(visible);
+        }
+
+        // 꺾은선 위 거리 d의 자리와 그때 가는 방향
+        private static (Vector3 position, Direction? direction) AlongPath(List<Vector3> points, float d)
+        {
+            if (points.Count == 0) return (Vector3.zero, null);
+            if (d <= 0f || points.Count == 1) return (points[0], points.Count > 1 ? StepDirection(points[0], points[1]) : (Direction?)null);
+            int i = Mathf.Min(points.Count - 2, Mathf.FloorToInt(d));
+            float k = Mathf.Clamp01(d - i);
+            return (Vector3.Lerp(points[i], points[i + 1], k), StepDirection(points[i], points[i + 1]));
+        }
+
+        private static Direction? StepDirection(Vector3 from, Vector3 to)
+        {
+            var delta = to - from;
+            if (delta.sqrMagnitude < 1e-6f) return null;
+            if (Mathf.Abs(delta.x) > Mathf.Abs(delta.y)) return delta.x > 0 ? Direction.Right : Direction.Left;
+            return delta.y > 0 ? Direction.Up : Direction.Down;
+        }
+
+        // ------------------------------------------------------------------ 단어마이트 (큰 바위 더미 · 갈라진 틈)
+
+        private void TouchBoulder(Vector2Int cell)
+        {
+            if (transitioning || Boulders.IsBlasted(area, session.World, cell)) return;
+            if (moving) SnapPlayer();
+            if (!Wordmite.Has(area, session))
+            {
+                SayMine("커다란 바위 더미가 길을 막고 있다…\n폭탄이라도 있으면 날려 버릴 텐데", 3.5f);
+                return;
+            }
+            OfferBlast(cell, false);
+        }
+
+        // #324 사용자 '한 문제로 펑': 도화선이 타는 동안(곡괭이와 같은 시간) 뜻을 맞히면 펑 / 틀리면 '피식…' 불발 → 다시 [확인]
+        private void OfferBlast(Vector2Int cell, bool crack)
+        {
+            crackDialog.Show("단어마이트를 써 볼까?",
+                crack ? "도화선이 다 타기 전에 단어의 뜻을 맞히면\n틈이 한 번에 벌어진다!\n틀리면 불발 — 다시 해 보면 된다."
+                      : "도화선이 다 타기 전에 단어의 뜻을 맞히면\n바위 더미가 날아간다!\n틀리면 불발 — 다시 해 보면 된다.",
+                "불붙이기", false, () => StartBlast(cell, crack), "skill_attack", "나중에");
+        }
+
+        private void StartBlast(Vector2Int cell, bool crack)
+        {
+            var books = Preemptive.QuizBooks(area.Words != null ? area.Words.Words : null,
+                TrainingBooks().ConvertAll(b => (IReadOnlyList<WordEntry>)b.Words), session.Vocabulary);
+            if (books.Count == 0)
+            {
+                SayMine("단어를 더 만나면 힘이 날 것 같다", 3f);
+                return;
+            }
+            blastQuiz = PuzzleWords(books); // 이정표·석판·반딧돌과 같은 한 바퀴 (#290)
+            blastCell = cell;
+            blastCrack = crack;
+            guide.Hide();
+            var question = blastQuiz.NextQuestion(QuizDirection.EnglishToMeaning);
+            var look = new PreemptLook
+            {
+                Banner = "단어마이트!",
+                BannerSub = "도화선이 다 타기 전에 뜻을 맞혀라!",
+                HitTitle = "펑!",
+                HitSub = crack ? "틈이 한 번에 벌어졌다!" : "바위 더미가 날아갔다!",
+                MissTitle = "피식…",
+                MissSub = "불발… 다시 해 보자",
+                TimeoutSub = "도화선이 꺼졌다… 다시 해 보자",
+                HitSound = Sfx.SkillBlast,
+                MissSound = Sfx.BlastFizzle,
+                Slash = false
+            };
+            Vector2? Focus() => MarkPoint(CellCenter(blastCell));
+            preemptView.Show(question, Preemptive.AnswerSeconds, index =>
+            {
+                bool correct = question.IsCorrect(index);
+                blastQuiz?.SubmitAnswer(question, correct);
+                blastQuiz = null;
+                if (correct) StartCoroutine(Blast(blastCell, blastCrack));
+                else
+                {
+                    BlastFizzles++;
+                    StartCoroutine(FieldFx.Play(transform, CellCenter(blastCell), Fx.Smoke, 0.8f, animationScale, 14, tint: new Color(0.7f, 0.7f, 0.7f)));
+                    interactCooldown = 0.8f;
+                }
+            }, Focus, TilePixels, 0, settings != null && settings.Vibration, look);
+        }
+
+        // '펑' — 바위 더미 덩어리가 한꺼번에 날아감 (세이브에 바로) / 갈라진 틈은 곡괭이 세 번 대신 한 번에
+        private IEnumerator Blast(Vector2Int cell, bool crack)
+        {
+            transitioning = true;
+            var opened = crack ? PickCracks.Open(area, session.World, cell) : Boulders.Blast(area, session.World, cell);
+            SaveNow();
+            var tile = crack ? FieldTile.Crack : FieldTile.Boulder;
+            var center = Vector3.zero;
+            foreach (var c in opened) center += CellCenter(c);
+            if (opened.Count > 0) center /= opened.Count;
+            StartCoroutine(FieldFx.Play(transform, center, Fx.Explosion, 2.4f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
+            StartCoroutine(ShakeCamera(0.45f, 0.14f));
+            yield return WaitUnscaled(0.15f);
+            foreach (var c in opened)
+            {
+                tilemap.SetTile(new Vector3Int(c.x, c.y, 0), TileFor(tile, true, area.Theme));
+                StartCoroutine(FieldFx.Play(transform, CellCenter(c), Fx.Rock, 1.4f, animationScale, 14, tint: new Color(0.85f, 0.8f, 0.75f)));
+            }
+            if (crack) CracksOpened++;
+            else BouldersBlasted++;
+            Sound.PlayJingle(Sfx.GateOpen);
+            ShowToast(crack ? "틈이 벌어졌다! 안쪽으로 들어갈 수 있다" : "바위 더미가 날아갔다! 길이 열렸다", 2.5f);
+            AfterFieldChange();
+            yield return WaitUnscaled(0.6f);
+            transitioning = false;
+            interactCooldown = 0.5f;
+        }
+
+        // 카메라 흔들림 (주인공을 비추는 중일 때만 — 연출이 카메라를 쥐고 있으면 그 위에 더함)
+        private IEnumerator ShakeCamera(float seconds, float strength)
+        {
+            float duration = seconds * animationScale;
+            for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
+            {
+                if (cam != null)
+                {
+                    float fade = 1f - t / duration;
+                    cam.transform.position += new Vector3(Mathf.Sin(t * 83f), Mathf.Cos(t * 71f), 0f) * strength * fade;
+                }
+                yield return null;
+            }
+        }
+    }
+}

@@ -51,7 +51,14 @@ namespace WordRPG.Field
         Minecart,   // 광차 'm' (막힘): 레일 위에 선 녹슨 광차 — 바닥은 레일로 이어지고 광차는 큰 그림 (FieldArt.Prop)
         Rubble,     // 돌무더기 'o' (막힘): 무너져 내린 돌
         Timber,     // 나무 버팀목 'b' (막힘): 갱도 천장을 받치던 기둥
-        Wreck       // 넘어진 광차 'w' (막힘): 레일 밖에 버려진 광차·상자
+        Wreck,      // 넘어진 광차 'w' (막힘)
+        // ---- 1.5 광산 (#324, GDD 9-19)
+        Lift,       // 도르래 승강기 'e' (막힘): 옆에서 [확인] = 다른 지역으로 오르내림 — 출입구 번호에 들어감 (Doors), 그림은 큰 그림
+        Station,    // 레일역 's' (막힘 — 광차가 서 있음): 옆에서 [확인] = 레일 'r'을 따라 다른 역까지 (MineRails). 'c' = 보스 추격 레일역 (IsChaseStation)
+        Track,      // 달리는 레일 'r' (막힘 — 광차만): 낭떠러지 위·바위 속 굴
+        Chasm,      // 낭떠러지 '_' (막힘)
+        Boulder,    // 큰 바위 더미 '&' (막힘): 단어마이트로 폭파하면 열림 (Boulders — WorldState 이벤트)
+        Torch       // 벽 횃불 't' (막힘 — 벽): 가까이 가면(탐험 기록) 켜져 빛을 냄 (CaveLight.TorchRadius): 레일 밖에 버려진 광차·상자
     }
 
     // 지역 분위기에 따라 같은 칸도 다르게 그린다 (초원: 나무·풀숲·물 / 서고: 책장·흩어진 책장·잉크 웅덩이 / 숲: 짙은 덤불·고사리·늪)
@@ -126,6 +133,7 @@ namespace WordRPG.Field
         private readonly List<Vector2Int> doors;  // 같은 순서 (출입구 연결 배정 순서)
         private readonly Dictionary<Vector2Int, Direction> streams; // 얕은 강 칸의 물살 방향
         private readonly HashSet<Vector2Int> caveMouths;            // 'O' 출입구 (그림만 큰 동굴 입구)
+        private HashSet<Vector2Int> chaseStations = new HashSet<Vector2Int>(); // 'c' 레일역 = 보스 추격 레일의 머리 (#324 광산)
         private readonly List<Vector2Int> npcSpots;                 // 인물이 서는 자리 N·n: 위→아래, 왼→오른 순 (FieldArea npcs 배정 순서, #209)
         private HashSet<Vector2Int> raftWater;   // 나루터에서 뗏목으로 갈 수 있는 깊은 물 (처음 물을 때 계산)
         private List<List<Vector2Int>> bridges;   // 이어진 덩굴 다리 칸 덩어리들
@@ -206,6 +214,7 @@ namespace WordRPG.Field
             var doors = new List<Vector2Int>();
             var streams = new Dictionary<Vector2Int, Direction>();
             var caveMouths = new HashSet<Vector2Int>();
+            var chaseStations = new HashSet<Vector2Int>();
             Vector2Int? start = null;
             Vector2Int? boss = null;
             var npcSpots = new List<Vector2Int>();
@@ -232,6 +241,8 @@ namespace WordRPG.Field
                             doors.Add(cell);
                             if (c == FieldTiles.CaveMouthSymbol) caveMouths.Add(cell);
                             break;
+                        case FieldTile.Lift: doors.Add(cell); break; // 승강기도 출입구 번호 (#324) — [확인]으로 탐
+                        case FieldTile.Station: if (c == FieldTiles.ChaseStationSymbol) chaseStations.Add(cell); break;
                         case FieldTile.Boss:
                             if (boss.HasValue) throw new FormatException("보스 'B'는 지역마다 하나만 둘 수 있습니다");
                             boss = cell;
@@ -248,7 +259,7 @@ namespace WordRPG.Field
             }
 
             if (!start.HasValue) throw new FormatException("시작 위치 'P'가 없습니다");
-            return new FieldMap(tiles, start.Value, chests, doors, boss, streams, caveMouths, npcSpots);
+            return new FieldMap(tiles, start.Value, chests, doors, boss, streams, caveMouths, npcSpots) { chaseStations = chaseStations };
         }
 
         public bool InBounds(Vector2Int p) => p.x >= 0 && p.y >= 0 && p.x < Width && p.y < Height;
@@ -263,6 +274,30 @@ namespace WordRPG.Field
 
         // 'O'로 적은 출입구인지 (#115): 하는 일은 'D'와 같고 그림만 큰 동굴 입구 (FieldArt.CaveMouthProp)
         public bool IsCaveMouth(Vector2Int p) => caveMouths.Contains(p);
+
+        // 'c'로 적은 레일역인지 (#324): 하는 일은 's'와 같고, 보스 추격이 시작되는 역 — 보스를 이기기 전엔 거꾸로 타고 올 수 없음 (FieldReach)
+        public bool IsChaseStation(Vector2Int p) => chaseStations.Contains(p);
+
+        // 붙어 있는 같은 종류 칸 한 덩어리 (위·아래·왼·오른) — 큰 바위 더미처럼 한 번에 열리는 칸 (#324)
+        public List<Vector2Int> Group(Vector2Int cell)
+        {
+            var group = new List<Vector2Int>();
+            var tile = Get(cell);
+            if (!InBounds(cell)) return group;
+            var seen = new HashSet<Vector2Int> { cell };
+            var queue = new Queue<Vector2Int>(seen);
+            while (queue.Count > 0)
+            {
+                var at = queue.Dequeue();
+                group.Add(at);
+                foreach (var step in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                {
+                    var next = at + step;
+                    if (InBounds(next) && Get(next) == tile && seen.Add(next)) queue.Enqueue(next);
+                }
+            }
+            return group;
+        }
 
         // 얕은 강의 물살 방향 (얕은 강이 아니면 null)
         public Direction? StreamDirection(Vector2Int p) => streams.TryGetValue(p, out var d) ? d : (Direction?)null;

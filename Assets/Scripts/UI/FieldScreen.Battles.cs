@@ -86,33 +86,7 @@ namespace WordRPG.UI
             // #124 처음 시작 흐름: 첫 승리 뒤 목표(까먹대왕)를 한 번
             if (won && !wasBoss && heroSetup && !session.Tutorials.Has(TutorialProgress.Goal)) StartCoroutine(GoalReminder());
 
-            if (won && wasBoss)
-            {
-                session.World.MarkBossDefeated(area.BossId);
-                var bossCell = walker.Map.BossPosition.Value;
-                tilemap.SetTile(new Vector3Int(bossCell.x, bossCell.y, 0), TileFor(FieldTile.Boss, true));
-                DrawBigBoss(area); // 크게 서 있던 보스도 사라짐 (#233)
-                SetUpSkull(); // 의학 용어면 보석 옆에 힐끔해골 (#281)
-                var lectern = walker.Map.Find(FieldTile.Lectern);
-                if (lectern.HasValue && area.HasDictionary)
-                    tilemap.SetTile(new Vector3Int(lectern.Value.x, lectern.Value.y, 0), TileFor(FieldTile.Lectern, true));
-                minimap.Redraw();
-                BuildNameTags(); // '의 기억 · 다시 싸우기' (#251·#255)
-                RefreshNameTags();
-                string name = area.Boss.Species.DisplayName;
-                var relic = session.GrantRelic(area.Boss.RewardRelic);
-                var rewardItem = area.Boss.RewardItem; // 기술문서 등
-                if (rewardItem != null) session.Inventory.Add(rewardItem);
-                SaveNow();
-                string message = relic != null
-                    ? $"★ {UiKit.WithJosa(name, "을", "를")} 물리쳤다!\n성유물 '{relic.Data.DisplayName}' 획득 — {RelicHint(relic)}"
-                    : $"★ {UiKit.WithJosa(name, "을", "를")} 물리쳤다!\n{area.DisplayName}에 잊혀진 기억이 돌아왔다";
-                if (rewardItem != null) message += $"\n{rewardItem.DisplayName} 획득!";
-                if (area.HasDictionary) message += $"\n쉼터 받침대에 {UiKit.WithJosa(area.DictionaryName, "이", "가")} 놓였다";
-                // 이 보스가 여는 출입구가 있으면 카메라가 가서 보여 준다 → 기술 배우기 → 시작 지점으로 돌아갈지 묻기
-                var gates = database != null ? FieldArea.GatesOpenedBy(area, database.Areas) : new List<AreaGate>();
-                StartCoroutine(WhileAfterBoss(AfterBossVictory(message, gates, rewardItem != null && rewardItem.IsSkillDocument ? rewardItem : null)));
-            }
+            if (won && wasBoss) WinBoss();
             else if (outcome == BattlePhase.Defeat)
             {
                 // 패배: 전투 화면이 이미 주인공을 회복시켰다. 이 지역의 시작 위치로 돌아간다
@@ -125,6 +99,35 @@ namespace WordRPG.UI
             }
             npcs.Refresh(area, session); // 보스를 이겼거나 단어를 찾았으면 말이 되돌아옴 (#209)
             RefreshHud();
+        }
+
+        // 보스를 처음 이겼을 때 (전투 · 광산 추격 #324): 보석·성유물·보상 아이템·사전 → 길 열림·배웅·돌아가기
+        private void WinBoss()
+        {
+            session.World.MarkBossDefeated(area.BossId);
+            var bossCell = walker.Map.BossPosition.Value;
+            tilemap.SetTile(new Vector3Int(bossCell.x, bossCell.y, 0), TileFor(FieldTile.Boss, true));
+            DrawBigBoss(area); // 크게 서 있던 보스도 사라짐 (#233)
+            SetUpSkull(); // 의학 용어면 보석 옆에 힐끔해골 (#281)
+            var lectern = walker.Map.Find(FieldTile.Lectern);
+            if (lectern.HasValue && area.HasDictionary)
+                tilemap.SetTile(new Vector3Int(lectern.Value.x, lectern.Value.y, 0), TileFor(FieldTile.Lectern, true));
+            minimap.Redraw();
+            BuildNameTags(); // '의 기억 · 다시 싸우기' (#251·#255)
+            RefreshNameTags();
+            string name = area.Boss.Species.DisplayName;
+            var relic = session.GrantRelic(area.Boss.RewardRelic);
+            var rewardItem = area.Boss.RewardItem; // 기술문서 등
+            if (rewardItem != null) session.Inventory.Add(rewardItem);
+            SaveNow();
+            string message = relic != null
+                ? $"★ {UiKit.WithJosa(name, "을", "를")} 물리쳤다!\n성유물 '{relic.Data.DisplayName}' 획득 — {RelicHint(relic)}"
+                : $"★ {UiKit.WithJosa(name, "을", "를")} 물리쳤다!\n{area.DisplayName}에 잊혀진 기억이 돌아왔다";
+            if (rewardItem != null) message += $"\n{rewardItem.DisplayName} 획득!";
+            if (area.HasDictionary) message += $"\n쉼터 받침대에 {UiKit.WithJosa(area.DictionaryName, "이", "가")} 놓였다";
+            // 이 보스가 여는 출입구가 있으면 카메라가 가서 보여 준다 → 기술 배우기 → 시작 지점으로 돌아갈지 묻기
+            var gates = database != null ? FieldArea.GatesOpenedBy(area, database.Areas) : new List<AreaGate>();
+            StartCoroutine(WhileAfterBoss(AfterBossVictory(message, gates, rewardItem != null && rewardItem.IsSkillDocument ? rewardItem : null)));
         }
 
         // 보스를 이긴 뒤 (#60 사용자 요청): 승리 알림(또는 길 열림 연출) → 기술문서를 받았으면 배우기 →
@@ -290,7 +293,8 @@ namespace WordRPG.UI
             var approach = ApproachDirection(gate.Area.Map, gate.Cell);
             // 출입구는 대개 맵 끝에 있으므로 카메라는 출입구보다 몇 칸 안쪽을 비춘다 (맵 밖 빈 곳이 덜 보이게).
             // 동굴 입구는 맵 가운데의 큰 그림이라 그림 한가운데를 비춘다 (#244 사용자)
-            var focus = gate.Area.Map.IsCaveMouth(gate.Cell) ? CaveMouthMiddle(gate.Cell) : gateCenter - approach * 3f;
+            bool lift = gate.Area.Map.Get(gate.Cell) == FieldTile.Lift; // 광산 도르래 승강기 (#324) — 벽에 붙은 큰 그림이라 그림을 비춤
+            var focus = gate.Area.Map.IsCaveMouth(gate.Cell) ? CaveMouthMiddle(gate.Cell) : lift ? gateCenter + Vector3.up * 0.5f : gateCenter - approach * 3f;
             cameraFocus = focus - approach * 4f;
             cutscene.ShowLetterbox(gate.Area.DisplayName);
             yield return cutscene.Fade(1f, 0f, 0.35f * animationScale);
@@ -317,9 +321,10 @@ namespace WordRPG.UI
             cameraFocus = focus;
             UpdateCamera();
             StartCoroutine(cutscene.PlaySmoke(cam, gateCenter, animationScale));
-            tilemap.SetTile(new Vector3Int(gate.Cell.x, gate.Cell.y, 0), DoorTile(gate.Area, gate.Cell, false));
+            if (lift) Sound.Play(Sfx.LiftCreak); // 승강기는 그림 그대로 — 도르래가 삐걱 풀림
+            else tilemap.SetTile(new Vector3Int(gate.Cell.x, gate.Cell.y, 0), DoorTile(gate.Area, gate.Cell, false));
             string target = gate.Exit.Target != null ? gate.Exit.Target.DisplayName : "새 지역";
-            cutscene.ShowBanner($"{UiKit.WithJosa(target, "으로", "로")} 가는 길이 열렸다!");
+            cutscene.ShowBanner(lift ? $"{UiKit.WithJosa(target, "으로", "로")} 내려가는 승강기가 움직인다!" : $"{UiKit.WithJosa(target, "으로", "로")} 가는 길이 열렸다!");
             lastGateBanner = cutscene.BannerText;
             lastGateCamera = cam.transform.position;
             revealedGates.Add(gate);

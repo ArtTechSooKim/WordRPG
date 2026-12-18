@@ -71,7 +71,7 @@ MonoBehaviour:
 
     ######:..:::::::::,::~~~~~~~:Q::################
 
-    ######..C::::###:::Q:~~~~~~~,:::################
+    ######..C::::###:::Q:~~~~~~~,:::############e###
 
     ######..::::#####::::::~~~:,,,,:b:::b:o::b::::##
 
@@ -206,6 +206,9 @@ MonoBehaviour:
   - target: {fileID: 11400000, guid: 3eaceaca8882957449f036b992066ba9, type: 2}
     targetDoorIndex: 0
     openedByBossOf: {fileID: 0}
+  - target: {fileID: 11400000, guid: 9afeeba35453b784a898ffd433937b6c, type: 2}
+    targetDoorIndex: 0
+    openedByBossOf: {fileID: 11400000}
   boss:
     species: {fileID: 11400000, guid: 1476930e20dc645459e0cf79fe4a799f, type: 2}
     level: 24
@@ -242,3 +245,4 @@ MonoBehaviour:
     \uC5F4\uB9AC\uB77C."
   - "\uBAA8\uB798 \uB108\uBA38 \xB7 \xB7 \xB7 \uC2E0\uC804\uC5D0 \xB7 \xB7 \xB7 \uB9E1\uAE34\u2026"
   crackTool: {fileID: 11400000, guid: b8ab26843de35344e955164591ccea72, type: 2}
+  blastTool: {fileID: 11400000, guid: a262aa602be0226458929ff6b36d0fe2, type: 2}

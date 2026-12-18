@@ -1,0 +1,385 @@
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using WordRPG.Battle;
+using WordRPG.Field;
+using WordRPG.Game;
+using WordRPG.Monsters;
+using WordRPG.Words;
+
+namespace WordRPG.UI
+{
+    // 필드 > 광산 보스 추격 (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음): 잠든 갉아먹지네 옆 [확인] → 대사 → 깨어나 쫓아옴 →
+    // 보스 방 아래 추격 레일역 'c' 옆에 닿으면 저절로 광차에 탐 → 레일 추격(규칙 ChaseRun: 몇 초마다 단어 한 문제 — 맞히면 단어마이트로 천장이 무너져
+    // 지네가 막힘 / 틀리면 바짝) → 끝 역에 닿으면 따돌림 = 승리 (보상·보석은 전투와 같이 WinBoss). 잡히면 벌점 없이 보스 방에서 바로 다시 (사용자)
+    public partial class FieldScreen
+    {
+        private const float BossRunCellsPerSecond = 5f; // 필드에서 쫓아오는 빠르기 — 걷기(6.25칸/초)보다 조금 느림
+        private const float BossWakeSeconds = 1.1f;     // 울부짖고 나서 쫓기 시작할 때까지
+        private const float FieldCatchDistance = 1.1f;
+        private const float FieldRunLimit = 30f;        // 너무 오래 달아나기만 하면 결국 잡힘 (초)
+        private const float ChaseBossTiles = 3.5f;      // 쫓아오는 지네 그림 크기 (칸)
+
+        private ChaseRun chase;
+        private bool chaseRunning;
+        private GameObject chaseBoss;
+        private Image chaseFill;
+        private GameObject chaseBar;
+
+        public bool IsChasing => chaseRunning;     // 테스트용
+        public ChaseRun CurrentChase => chase;     // 레일 추격 중이면 (아니면 null)
+        public int ChasesCaught { get; private set; }
+        public int ChasesEscaped { get; private set; }
+
+        private IEnumerator BossChase(bool rematch)
+        {
+            var boss = area.Boss;
+            var station = FindChaseStation();
+            var bossCell = area.Map.BossPosition;
+            if (boss == null || !station.HasValue || !bossCell.HasValue)
+            {
+                Debug.LogError("[FieldScreen] 추격 보스인데 맵에 추격 레일역 'c'나 보스 칸이 없음");
+                yield break;
+            }
+            transitioning = true;
+            chaseRunning = true;
+            guide.Hide();
+            bubble.Hide();
+            if (moving) SnapPlayer();
+            var startCell = walker.Position;
+
+            // 잠든 큰 그림 대신 움직이는 지네 (이긴 뒤 다시 하기면 보석 자리에서 나타남)
+            if (bigBoss != null) bigBoss.SetActive(false);
+            if (bossGem != null) bossGem.SetActive(false);
+            bossBody = BossBody.None;
+            var bossPos = new Vector3(bossCell.Value.x + 0.5f, bossCell.Value.y + 0.5f, 0f);
+            chaseBoss = MakeChaseBoss(boss);
+            PlaceChaseBoss(bossPos);
+
+            if (boss.BossLine.Length > 0)
+            {
+                bubble.Speak(chaseBoss.transform, boss.Species.DisplayName, boss.BossLine, 3f);
+                yield return WaitLine(3f);
+            }
+            if (boss.HeroLine.Length > 0)
+            {
+                bubble.Say(boss.HeroLine, 2.5f);
+                yield return WaitLine(2.5f);
+            }
+            bubble.Hide();
+            Sound.Play(Sfx.CentipedeRoar);
+            Sound.PlayBattleMusic(area.Theme, true);
+            StartCoroutine(ShakeCamera(0.8f, 0.18f));
+            ShowToast("도망쳐! 아래 광차까지!", 2.2f);
+            transitioning = false;
+
+            // 필드 달아나기: 지네가 주인공이 지나간 자취를 따라옴
+            float scale = Mathf.Max(0.01f, animationScale);
+            var trail = new List<Vector3> { player.position };
+            float elapsed = 0f;
+            bool caught = false;
+            while (true)
+            {
+                if (IsPanelOpen || inBattle)
+                {
+                    yield return null; // 가방 등을 여는 동안은 멈춤
+                    continue;
+                }
+                elapsed += Time.unscaledDeltaTime;
+                if ((player.position - trail[trail.Count - 1]).sqrMagnitude > 0.04f) trail.Add(player.position);
+                if (elapsed > BossWakeSeconds * scale)
+                {
+                    float step = BossRunCellsPerSecond * Time.unscaledDeltaTime / scale;
+                    while (step > 0f)
+                    {
+                        var to = trail[0];
+                        var delta = to - bossPos;
+                        float length = delta.magnitude;
+                        if (length <= step)
+                        {
+                            bossPos = to;
+                            step -= length;
+                            if (trail.Count > 1) trail.RemoveAt(0);
+                            else break;
+                        }
+                        else
+                        {
+                            bossPos += delta / length * step;
+                            step = 0f;
+                        }
+                    }
+                    if ((bossPos - player.position).magnitude < FieldCatchDistance || elapsed > FieldRunLimit * scale)
+                    {
+                        caught = true;
+                        break;
+                    }
+                }
+                PlaceChaseBoss(bossPos);
+                if (!moving && IsBeside(walker.Position, station.Value)) break; // 레일역 옆 = 저절로 광차에
+                yield return null;
+            }
+            if (caught)
+            {
+                yield return CaughtByBoss(startCell, null, station.Value);
+                yield break;
+            }
+            yield return RailChase(boss, station.Value, bossPos, startCell, rematch);
+        }
+
+        private Vector2Int? FindChaseStation()
+        {
+            var map = area.Map;
+            for (int y = 0; y < map.Height; y++)
+            for (int x = 0; x < map.Width; x++)
+                if (map.IsChaseStation(new Vector2Int(x, y))) return new Vector2Int(x, y);
+            return null;
+        }
+
+        private static bool IsBeside(Vector2Int a, Vector2Int b) => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y) == 1;
+
+        private IEnumerator RailChase(BossEncounter boss, Vector2Int station, Vector3 bossStart, Vector2Int startCell, bool rematch)
+        {
+            transitioning = true;
+            guide.Hide();
+            var path = MineRails.Ride(area.Map, station);
+            var points = new List<Vector3> { CellCenter(station) };
+            foreach (var cell in path) points.Add(CellCenter(cell));
+            var dest = path[path.Count - 1];
+            var cart = BeginCart(station, dest);
+            chase = new ChaseRun(points.Count - 1);
+            var back = (bossStart - points[0]).sqrMagnitude > 1e-4f ? (bossStart - points[0]).normalized : Vector3.up;
+            ShowChaseBar(true);
+            Sound.Play(Sfx.CartRumble);
+
+            var books = Preemptive.QuizBooks(area.Words != null ? area.Words.Words : null,
+                TrainingBooks().ConvertAll(b => (IReadOnlyList<WordEntry>)b.Words), session.Vocabulary);
+            var quiz = books.Count > 0 ? PuzzleWords(books) : null;
+            float scale = Mathf.Max(0.01f, animationScale), rumble = 0f, spark = 0.3f;
+            var facing = walker.Facing;
+            var lastCell = station;
+            Vector3 bossPos = bossStart;
+            while (!chase.Over)
+            {
+                if (preemptView.IsOpen)
+                {
+                    yield return null; // 문제를 푸는 동안은 멈춤
+                    continue;
+                }
+                if (chase.QuestionDue && quiz != null)
+                {
+                    AskChaseQuestion(quiz, () => bossPos);
+                    yield return null;
+                    continue;
+                }
+                float dt = Time.unscaledDeltaTime / scale;
+                chase.Tick(dt);
+                var (position, direction) = AlongPath(points, chase.Cart);
+                facing = direction ?? facing;
+                PlaceCart(cart, position, facing);
+                bossPos = chase.Boss >= 0f ? AlongPath(points, chase.Boss).position : points[0] + back * -chase.Boss;
+                PlaceChaseBoss(bossPos);
+                UpdateChaseBar();
+                var cellNow = new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
+                if (cellNow != lastCell)
+                {
+                    lastCell = cellNow;
+                    if (session.World.Reveal(area.AreaId, area.Map.Width, area.Map.Height, cellNow) > 0) minimap.Redraw();
+                    RefreshDarkness();
+                }
+                rumble -= dt;
+                if (rumble <= 0f)
+                {
+                    rumble = 0.4f;
+                    Sound.Play(Sfx.CartRumble);
+                }
+                spark -= dt;
+                if (spark <= 0f)
+                {
+                    spark = 0.4f;
+                    StartCoroutine(FieldFx.Play(transform, position + new Vector3(0f, -0.35f, 0f), Fx.Spark, 0.5f, animationScale, 12,
+                        tint: new Color(1f, 0.8f, 0.45f)));
+                }
+                yield return null;
+            }
+
+            if (chase.Caught)
+            {
+                yield return CaughtByBoss(startCell, cart, station, dest);
+                yield break;
+            }
+            // 끝 역 — 마지막 단어마이트로 갱도 입구가 무너져 지네가 갇힘
+            int correct = chase.Correct;
+            ChasesEscaped++;
+            Sound.Play(Sfx.SkillBlast);
+            Sound.Play(Sfx.CentipedeRoar);
+            StartCoroutine(FieldFx.Play(transform, bossPos, Fx.Explosion, 3f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
+            for (int i = 0; i < 4; i++)
+                StartCoroutine(FieldFx.Play(transform, bossPos + new Vector3(Random.Range(-1f, 1f), Random.Range(-0.5f, 1.5f), 0f), Fx.Rock, 1.4f, animationScale, 14));
+            StartCoroutine(ShakeCamera(0.7f, 0.2f));
+            yield return WaitUnscaled(0.5f);
+            if (chaseBoss != null) Destroy(chaseBoss);
+            chaseBoss = null;
+            EndCart(cart, station, dest, facing);
+            ShowChaseBar(false);
+            chase = null;
+            Sound.PlayMusic(AreaMusic);
+
+            // 보상: 전투와 같은 셈 (보스 경험치·골드 + 맞힌 수) — 다시 하기는 경험치·골드만
+            var enemy = new MonsterInstance(boss.Species, boss.Level);
+            var reward = BattleRewardCalculator.Calculate(new List<MonsterInstance> { enemy }, correct, battleConfig, rng, session.Hero.Level);
+            if (rematch) reward = reward.WithoutItems();
+            int levels = BattleRewardCalculator.Apply(reward, session.Hero, session.Inventory);
+            if (session.PartyCompanion != null) BattleRewardCalculator.ApplyTo(reward, session.PartyCompanion);
+            Sound.Play(Sfx.Victory);
+            string name = boss.Species.DisplayName;
+            string gained = $"경험치 +{reward.Exp} · {reward.Gold} 골드{(levels > 0 ? " · 레벨 업!" : "")}";
+            chaseRunning = false;
+            transitioning = false;
+            if (rematch)
+            {
+                Rematches++;
+                ShowToast($"{UiKit.WithJosa(name, "을", "를")} 다시 따돌렸다!\n{gained}", 3f);
+                SaveNow();
+            }
+            else
+            {
+                transitioning = true;
+                ShowToast($"{UiKit.WithJosa(name, "을", "를")} 따돌렸다!\n{gained}", 3f);
+                yield return WaitLine(2.4f);
+                transitioning = false;
+                WinBoss(); // 보석·성유물·사전·길 열림·돌아가기 — 전투로 이긴 것과 같이
+            }
+            npcs.Refresh(area, session);
+            RefreshHud();
+        }
+
+        private void AskChaseQuestion(TrainingQuizProvider quiz, System.Func<Vector3> bossAt)
+        {
+            var question = quiz.NextQuestion(QuizDirection.EnglishToMeaning);
+            var look = new PreemptLook
+            {
+                Banner = "단어마이트!",
+                BannerSub = "맞히면 뒤로 던져 천장을 무너뜨린다!",
+                HitTitle = "펑!",
+                HitSub = "천장이 무너져 지네가 막혔다!",
+                MissTitle = "놓쳤다!",
+                MissSub = "지네가 바짝 따라붙었다!",
+                TimeoutSub = "시간 초과! 지네가 바짝 따라붙었다!",
+                HitSound = Sfx.SkillBlast,
+                MissSound = Sfx.CentipedeRoar,
+                Slash = false
+            };
+            Vector2? Focus() => MarkPoint(bossAt());
+            preemptView.Show(question, Preemptive.AnswerSeconds, index =>
+            {
+                bool correct = question.IsCorrect(index);
+                quiz.SubmitAnswer(question, correct);
+                if (chase == null) return;
+                chase.Answer(correct);
+                var at = bossAt();
+                if (correct)
+                {
+                    // 무너지는 천장: 지네 앞에 폭발 + 돌덩이
+                    StartCoroutine(FieldFx.Play(transform, at + new Vector3(0f, 0.6f, 0f), Fx.Explosion, 2.2f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
+                    for (int i = 0; i < 3; i++)
+                        StartCoroutine(FieldFx.Play(transform, at + new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(0f, 1.2f), 0f), Fx.Rock, 1.3f, animationScale, 14));
+                    StartCoroutine(ShakeCamera(0.4f, 0.14f));
+                }
+                else StartCoroutine(ShakeCamera(0.3f, 0.08f));
+            }, Focus, TilePixels, 0, settings != null && settings.Vibration, look);
+        }
+
+        // 잡힘: 벌점 없이 보스 방에서 바로 다시 (사용자 결정) — 잠든 지네(또는 보석) 앞으로
+        private IEnumerator CaughtByBoss(Vector2Int startCell, GameObject cart, Vector2Int station, Vector2Int? dest = null)
+        {
+            transitioning = true;
+            ChasesCaught++;
+            Sound.Play(Sfx.CentipedeRoar);
+            StartCoroutine(ShakeCamera(0.5f, 0.2f));
+            ShowToast($"{area.Boss.Species.DisplayName}에게 잡혔다!", 2f);
+            yield return WaitUnscaled(0.9f);
+            var cutscene = GateCutscene.Create(transform);
+            yield return cutscene.Fade(0f, 1f, 0.4f * animationScale);
+            if (chaseBoss != null) Destroy(chaseBoss);
+            chaseBoss = null;
+            if (cart != null) Destroy(cart);
+            SetStationCart(station, true);
+            if (dest.HasValue) SetStationCart(dest.Value, true);
+            cartSeat = null;
+            cameraFocus = null;
+            ShowChaseBar(false);
+            chase = null;
+            walker.WarpTo(startCell);
+            walker.Face(Direction.Up);
+            SnapPlayer();
+            session.World.SetPosition(area.AreaId, walker.Position);
+            DrawBigBoss(area); // 잠든 지네(이긴 뒤면 보석)가 제자리에
+            Sound.PlayMusic(AreaMusic);
+            RefreshDarkness();
+            RefreshNameTags();
+            yield return cutscene.Fade(1f, 0f, 0.4f * animationScale);
+            Destroy(cutscene.gameObject);
+            chaseRunning = false;
+            transitioning = false;
+            interactCooldown = 0.6f;
+            string hint = area.Boss.Species.GimmickHint;
+            ShowToast("보스 방으로 돌아왔다 — 다시 도전해 보자" + (hint.Length > 0 ? $"\n{hint}" : ""), 4f);
+        }
+
+        private GameObject MakeChaseBoss(BossEncounter boss)
+        {
+            var go = new GameObject("ChaseBoss_" + boss.Species.SpeciesId, typeof(SpriteRenderer));
+            go.transform.SetParent(transform, false);
+            var renderer = go.GetComponent<SpriteRenderer>();
+            renderer.sprite = boss.Species.Sprite;
+            renderer.sortingOrder = 12; // 광차·주인공 위로 덮쳐 오는 모습
+            if (renderer.sprite != null)
+            {
+                var natural = renderer.sprite.bounds.size;
+                go.transform.localScale = new Vector3(ChaseBossTiles / natural.x, ChaseBossTiles / natural.y, 1f);
+            }
+            return go;
+        }
+
+        // 지네의 발치가 at에 오게 (그림은 위로 크게)
+        private void PlaceChaseBoss(Vector3 at)
+        {
+            if (chaseBoss == null) return;
+            float wobble = Mathf.Sin(Time.unscaledTime * 14f) * 0.06f; // 기어 오는 들썩임
+            chaseBoss.transform.position = at + new Vector3(0f, ChaseBossTiles * 0.35f + wobble, 0f);
+        }
+
+        // 화면 아래쪽 거리 막대: 지네와 멀수록 길고 가까우면 빨강
+        private void ShowChaseBar(bool show)
+        {
+            if (!show)
+            {
+                if (chaseBar != null) Destroy(chaseBar);
+                chaseBar = null;
+                return;
+            }
+            if (chaseBar != null) return;
+            // 알림(0.29~) 아래 · 스틱 위 — 광차에 탄 동안은 스틱을 안 씀. 위쪽은 미니맵·메뉴와 겹치고, 가운데는 지네와의 사이를 가림
+            var panel = UiKit.RoundPanel("ChaseBar", hudRoot, Palette.Scrim, UiKit.RadiusMd, 0.08f, 0.222f, 0.92f, 0.282f);
+            panel.raycastTarget = false;
+            chaseBar = panel.gameObject;
+            var label = UiKit.Display(UiKit.OneLine(UiKit.Label("Label", panel.transform, $"{UiKit.WithJosa(area.Boss.Species.DisplayName, "과", "와")}의 거리", 34, Palette.Text,
+                0.04f, 0.52f, 0.96f, 0.98f)));
+            label.raycastTarget = false;
+            var track = UiKit.Panel("Track", panel.transform, Palette.Track, 0.04f, 0.14f, 0.96f, 0.46f);
+            track.raycastTarget = false;
+            chaseFill = UiKit.Panel("Fill", track.transform, Palette.Gold);
+            chaseFill.raycastTarget = false;
+            UpdateChaseBar();
+        }
+
+        private void UpdateChaseBar()
+        {
+            if (chaseFill == null || chase == null) return;
+            float k = Mathf.Clamp01(chase.Gap / ChaseRun.MaxGap);
+            chaseFill.rectTransform.anchorMax = new Vector2(k, 1f);
+            chaseFill.color = chase.Gap < 3f ? Palette.Bad : Palette.Gold;
+        }
+    }
+}

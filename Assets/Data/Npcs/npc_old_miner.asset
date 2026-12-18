@@ -22,6 +22,13 @@ MonoBehaviour:
       \uC61B\uB0A0\uC5D0."
     motion: 1
     pace: 0.6
+  - bossOf: {fileID: 11400000, guid: e5688a266572ae14facd8665c59fdac1, type: 2}
+    wordsNeeded: 0
+    line: "\uAC31\uB3C4 \uB05D \uB3C4\uB974\uB798\u2026 \uC544\uB798 \uAD11\uC0B0\uC73C\uB85C
+      \uB0B4\uB824\uAC00\uB294 \uC2B9\uAC15\uAE30\uC57C.\n\uC6B0\uB9AC \uD560\uC544\uBC84\uC9C0
+      \uB54C \uB2EB\uC558\uC9C0."
+    motion: 1
+    pace: 0.6
   springLeapAfter: {fileID: 0}
   springLeapLines: []
   entryLines: []

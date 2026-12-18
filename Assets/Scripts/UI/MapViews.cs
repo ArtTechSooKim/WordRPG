@@ -127,7 +127,15 @@ namespace WordRPG.UI
                 .Set(FieldTile.Minecart, new Color32(92, 74, 56, 255))
                 .Set(FieldTile.Rubble, new Color32(84, 88, 86, 255))
                 .Set(FieldTile.Timber, new Color32(96, 70, 50, 255))
-                .Set(FieldTile.Wreck, new Color32(92, 74, 56, 255)),
+                .Set(FieldTile.Wreck, new Color32(92, 74, 56, 255))
+                // 광산 (#324): 승강기·레일역 = 눈에 띄는 노란빛 (찾아가는 곳) · 달리는 레일 = 밝은 쇠빛 줄 (광차 길이 보이게) · 낭떠러지 = 아주 까맣게 ·
+                // 바위 더미 = 회색(날리면 바닥) · 벽 횃불 = 벽색(켜지면 주황)
+                .Set(FieldTile.Lift, new Color32(240, 214, 120, 255))
+                .Set(FieldTile.Station, new Color32(228, 196, 96, 255))
+                .Set(FieldTile.Track, new Color32(176, 172, 176, 255))
+                .Set(FieldTile.Chasm, new Color32(16, 14, 22, 255))
+                .Set(FieldTile.Boulder, new Color32(128, 128, 132, 255), new Color32(104, 84, 68, 255))
+                .Set(FieldTile.Torch, new Color32(44, 47, 58, 255), new Color32(236, 140, 60, 255)),
         };
 
         private static ThemeColors ColorsOf(FieldTheme theme) => Themes.TryGetValue(theme, out var colors) ? colors : Themes[FieldTheme.Meadow];

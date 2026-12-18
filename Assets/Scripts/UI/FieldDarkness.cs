@@ -68,7 +68,9 @@ namespace WordRPG.UI
         public void Refresh()
         {
             if (darkness == null) return;
-            var lights = CaveLight.StaticLights(map, cell => isStoneLit != null && isStoneLit(cell) && cell != growing);
+            // 벽 횃불은 가까이 가 본 칸(탐험 기록)이면 켜짐 (#324 광산 — Game.Torches와 같은 규칙)
+            var lights = CaveLight.StaticLights(map, cell => isStoneLit != null && isStoneLit(cell) && cell != growing,
+                cell => explored != null && explored(cell));
             if (growing.HasValue) lights.Add(new LightSource(new Vector2(growing.Value.x + 0.5f, growing.Value.y + 0.5f), growRadius));
             darkness.SetStatic(lights, explored, allLit != null && allLit() ? CaveLight.AllLitGlow : 0f);
             Repaint();

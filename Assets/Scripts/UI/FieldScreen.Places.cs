@@ -187,6 +187,11 @@ namespace WordRPG.UI
                 if (!afterBossRunning) OfferRematch(); // 이긴 직후의 알림·컷씬이 끝나기 전엔 안 열림 (연타)
                 return;
             }
+            if (boss.Species.Gimmick == BossGimmick.Chase) // 광산 갉아먹지네 (#324): 추격이 곧 보스전 — 턴제 전투 없음
+            {
+                StartCoroutine(BossChase(false));
+                return;
+            }
             var enemies = new List<MonsterInstance> { new MonsterInstance(boss.Species, boss.Level) };
             StartCoroutine(Encounter(enemies, BossLines.Intro(boss, session.Hero.DisplayName), true));
         }
@@ -218,6 +223,11 @@ namespace WordRPG.UI
             string name = boss.Species.DisplayName;
             returnDialog.Show($"{name}의 기억 속으로 들어갈까요?", "보상은 경험치와 골드만 받아요.", "다시 싸우기", false, () =>
             {
+                if (boss.Species.Gimmick == BossGimmick.Chase)
+                {
+                    StartCoroutine(BossChase(true)); // 추격 다시 (#324)
+                    return;
+                }
                 var enemies = new List<MonsterInstance> { new MonsterInstance(boss.Species, boss.Level) };
                 StartCoroutine(Encounter(enemies, BossLines.Intro(boss, session.Hero.DisplayName), true, rematch: true));
             }, "star_full", "그만두기");

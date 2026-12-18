@@ -199,6 +199,8 @@ namespace WordRPG.Field
         [SerializeField] private List<string> records = new List<string>();
         [Tooltip("갈라진 틈 '%'을 벌리는 도구 = 기술문서 '곡괭이질'. 가방에 있거나 배웠으면 [확인]으로 곡괭이질 (PickCracks)")]
         [SerializeField] private ItemData crackTool;
+        [Tooltip("1.5 광산 (#324): 큰 바위 더미 '&'를 폭파하고 갈라진 틈도 한 번에 벌리는 도구 (기술문서 단어마이트 — 가지고만 있어도)")]
+        [SerializeField] private ItemData blastTool;
 
         [NonSerialized] private FieldMap parsed;
         [NonSerialized] private string parsedFrom;
@@ -232,6 +234,8 @@ namespace WordRPG.Field
         public RelicData GlowStoneRelic => glowStoneRelic;
         public IReadOnlyList<string> Records => records ?? (IReadOnlyList<string>)Array.Empty<string>();
         public ItemData CrackTool => crackTool;
+        public ItemData BlastTool => blastTool;
+        public string BoulderId(Vector2Int position) => ChestId(position); // 큰 바위 더미 (#324)
         public IReadOnlyList<Vector2Int> GoldRaccoonSpots => goldRaccoonSpots ?? (IReadOnlyList<Vector2Int>)Array.Empty<Vector2Int>();
         public IReadOnlyList<int> GoldRaccoonGold => goldRaccoonGold ?? (IReadOnlyList<int>)Array.Empty<int>();
 
@@ -290,6 +294,7 @@ namespace WordRPG.Field
                 case FieldTile.Lectern: if (HasDictionary) return dictionaryName; break;
                 case FieldTile.Gate: if (!IsMiddleOfRun(position, tile)) return null; break; // 여러 칸짜리 문은 가운데 칸에만
                 case FieldTile.Crack: if (!IsMiddleOfRun(position, tile)) return null; break; // 이어진 갈라진 틈도 이름표 하나 (#310)
+                case FieldTile.Boulder: if (Map.Group(position).Min(c => (-c.y, c.x)) != (-position.y, position.x)) return null; break; // 바위 더미 한 덩어리에 이름표 하나 — 맵 글자 순서로 첫 칸 (#324)
                 case FieldTile.Key: if (bossKey != null) return bossKey.DisplayName; break;
                 case FieldTile.Dock: if (Map.DockGroup(position)[0] != position) return null; break; // 2×2 부두는 맨 위 왼쪽 칸에만 (#121)
                 case FieldTile.Door:

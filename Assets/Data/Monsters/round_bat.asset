@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ec416e140bfc414b93cb9aa6306ba85, type: 3}
+  m_Name: round_bat
+  m_EditorClassIdentifier: WordRPG::WordRPG.Monsters.MonsterSpecies
+  speciesId: round_bat
+  displayName: "\uB3CC\uB9BC\uB178\uB798\uBC15\uC950"
+  description: "\uAC19\uC740 \uB9D0\uC744 \uB3CC\uB824 \uAC00\uBA70 \uB05D\uC5C6\uC774
+    \uBD80\uB974\uB294 \uBC15\uC950. \uAD11\uC0B0 \uCC9C\uC7A5\uC5D0 \uAC70\uAFB8\uB85C
+    \uB9E4\uB2EC\uB824 \uB3CC\uB9BC\uB178\uB798\uB97C \uD55C\uB2E4."
+  role: 0
+  sprite: {fileID: 21300000, guid: 75f5809735764984aba711a00f9e3e5e, type: 3}
+  placeholderColor: {r: 0.4, g: 0.75, b: 0.95, a: 1}
+  baseStats:
+    maxHp: 28
+    attack: 16
+    defense: 9
+  growthPerLevel:
+    maxHp: 5
+    attack: 3
+    defense: 2
+  skills:
+  - {fileID: 11400000, guid: 81fac25993f8e864fa623bdc9f1e41df, type: 2}
+  - {fileID: 11400000, guid: 9c187612cb8dbcc4e966cfde09e7b303, type: 2}
+  expReward: 21
+  goldReward: 20
+  drops:
+  - item: {fileID: 11400000, guid: 1e3af499576bc6040a52fac76ed9d294, type: 2}
+    chance: 0.3
+    count: 1
+  - item: {fileID: 11400000, guid: 83903ba43d39288409cddb3a5f7b0f43, type: 2}
+    chance: 0.3
+    count: 1
+  trainingDummy: 0
+  gimmick: 0
+  gimmickHint: 
+  minion: {fileID: 0}
+  minionLevel: 5
+  fleeTier: 0

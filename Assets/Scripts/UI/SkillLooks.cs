@@ -83,6 +83,9 @@ namespace WordRPG.UI
             [SkillFx.GuardTime] = new SkillLook { Sound = Sfx.SkillGuardTime, Motion = SkillMotion.Cast, Hit = Fx.Spirit, Tint = new Color(1f, 0.95f, 0.8f),
                 Glow = new Color(0.95f, 0.92f, 0.75f) },
             [SkillFx.GuardSeed] = new SkillLook { Sound = Sfx.SkillGuardSeed, Motion = SkillMotion.Cast, Hit = Fx.Circle, Tint = HealGreen, Glow = HealGreen },
+            // 단어마이트 (#324): 폭탄이 날아가 '펑' — 폭발 그림 + 번쩍 + 크게 흔들림
+            [SkillFx.Blast] = new SkillLook { Sound = Sfx.SkillBlast, Motion = SkillMotion.Cast, Hit = Fx.Explosion, HitScale = 1.45f, Projectile = Fx.RockFly,
+                Shake = 16f, Flash = new Color(1f, 0.85f, 0.6f, 0.08f), Glow = new Color(1f, 0.6f, 0.3f) },
         };
 
         public static bool Has(SkillFx fx) => fx == SkillFx.Auto || Table.ContainsKey(fx);

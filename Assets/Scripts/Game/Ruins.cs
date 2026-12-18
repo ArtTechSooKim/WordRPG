@@ -97,6 +97,8 @@ namespace WordRPG.Game
                 case FieldTile.SecretHaze:
                 case FieldTile.BossHaze: return Signposts.IsHazeCleared(area, world, cell); // 숨은 안개 = 이정표 모두 · 보스 뒤 (#292)
                 case FieldTile.Crack: return PickCracks.IsOpen(area, world, cell); // 곡괭이질로 벌린 틈 (#310)
+                case FieldTile.Boulder: return Boulders.IsBlasted(area, world, cell); // 단어마이트로 날린 바위 더미 (#324)
+                case FieldTile.Torch: return Torches.IsLit(area, world, cell);       // 켜진 벽 횃불 (#324)
                 default: return false;
             }
         }

@@ -360,8 +360,9 @@ namespace WordRPG.Tests
             Assert.AreSame(cave, cave.Exits[0].OpenedByBossOf, "말줄임덩굴을 물리치면 열림");
             Assert.AreSame(jungle, cave.Exits[1].Target);
             Assert.AreEqual(1, jungle.Exits.First(e => e.Target == cave).TargetDoorIndex, "정글 → 동굴은 아래 출입구(1번)");
-            Assert.AreSame(cave, deep.Exits.Single().Target);
-            Assert.AreEqual(0, deep.Exits.Single().TargetDoorIndex);
+            Assert.AreEqual(2, deep.Exits.Count, "깊은 동굴 0 = 계단(동굴) · 1 = 갱도 끝 도르래 승강기(광산 #324)");
+            Assert.AreSame(cave, deep.Exits[0].Target);
+            Assert.AreEqual(0, deep.Exits[0].TargetDoorIndex);
             Assert.AreEqual(FieldTheme.Cave, deep.Theme);
             Assert.IsTrue(deep.RequiresFullVersion);
             Assert.AreSame(cave.Words, deep.Words, "단어는 같이 씀 (사용자)");

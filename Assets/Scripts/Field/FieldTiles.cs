@@ -59,6 +59,7 @@ namespace WordRPG.Field
     {
         public const char StartSymbol = 'P';     // 시작 위치 (칸은 길)
         public const char CaveMouthSymbol = 'O'; // 그림만 큰 동굴 입구인 출입구 (#115, FieldMap.IsCaveMouth)
+        public const char ChaseStationSymbol = 'c'; // 보스 추격 레일역 (#324, FieldMap.IsChaseStation)
 
         private const TileTraits None = TileTraits.None, Walk = TileTraits.Walk, Roam = TileTraits.Roam, Use = TileTraits.Use,
             Tag = TileTraits.NameTag, Done = TileTraits.DoneLook, Opens = TileTraits.OpensWhenDone, Camp = TileTraits.Camp;
@@ -109,6 +110,12 @@ namespace WordRPG.Field
             new TileDefinition(FieldTile.Rubble,    "o",    None,                          null,          Cave),   // 돌무더기
             new TileDefinition(FieldTile.Timber,    "b",    None,                          null,          Cave),   // 나무 버팀목
             new TileDefinition(FieldTile.Wreck,     "w",    None,                          null,          Cave),   // 넘어진 광차
+            new TileDefinition(FieldTile.Lift,      "e",    Use | Tag,                     "도르래 승강기", Cave), // #324 광산 — 출입구 번호에 들어감
+            new TileDefinition(FieldTile.Station,   "sc",   Use | Tag,                     "광차",        Cave),   // 레일역 (c = 보스 추격 레일역)
+            new TileDefinition(FieldTile.Track,     "r",    None,                          null,          Cave),   // 달리는 레일 — 광차만
+            new TileDefinition(FieldTile.Chasm,     "_",    None,                          null,          Cave),   // 낭떠러지
+            new TileDefinition(FieldTile.Boulder,   "&",    Use | Tag | Done | Opens,      "큰 바위 더미", Cave),  // 단어마이트로 폭파
+            new TileDefinition(FieldTile.Torch,     "t",    Done,                          null,          Cave),   // 벽 횃불 — 가까이 가면 켜짐 (끝난 모습 = 켜진 횃불)
         };
 
         private static readonly TileDefinition[] ByTile = BuildByTile();

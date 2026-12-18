@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2ec416e140bfc414b93cb9aa6306ba85, type: 3}
+  m_Name: rust_newt
+  m_EditorClassIdentifier: WordRPG::WordRPG.Monsters.MonsterSpecies
+  speciesId: rust_newt
+  displayName: "\uB179\uBB3C\uB3C4\uB871\uB1FD"
+  description: "\uAD11\uC0B0 \uC6C5\uB369\uC774\uC758 \uB179\uBB3C\uC5D0 \uC228\uC5B4
+    \uC788\uB2E4\uAC00 \uD280\uC5B4\uB098\uC624\uB294 \uB3C4\uB871\uB1FD. \uC9C0\uB098\uAC04
+    \uC790\uB9AC\uC5D0 \uBD89\uC740 \uB179\uBB3C\uC774 \uB0A8\uB294\uB2E4."
+  role: 0
+  sprite: {fileID: 21300000, guid: 88cede3dab4beff4abf2b6f34e96a972, type: 3}
+  placeholderColor: {r: 0.75, g: 0.4, b: 0.3, a: 1}
+  baseStats:
+    maxHp: 32
+    attack: 16
+    defense: 10
+  growthPerLevel:
+    maxHp: 6
+    attack: 3
+    defense: 2
+  skills:
+  - {fileID: 11400000, guid: b2b9ce528a59a5c43961313c03ca293d, type: 2}
+  expReward: 22
+  goldReward: 21
+  drops:
+  - item: {fileID: 11400000, guid: 1e3af499576bc6040a52fac76ed9d294, type: 2}
+    chance: 0.3
+    count: 1
+  - item: {fileID: 11400000, guid: d068093b31fa6bd479a9978022d8bc1f, type: 2}
+    chance: 0.35
+    count: 1
+  trainingDummy: 0
+  gimmick: 0
+  gimmickHint: 
+  minion: {fileID: 0}
+  minionLevel: 5
+  fleeTier: 1
