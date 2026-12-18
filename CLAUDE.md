@@ -164,6 +164,7 @@
    - **광산** (#324 사용자, 1.5 — GDD 9-19, 이야기 `Docs/GameStory/광산_시놉시스.md`): 지역 `mine`(areaId — 출시 뒤 바꾸지 말 것) 56×72 동굴 테마, storyOrder 7(비밀의 숲 8), 정식판.
      입구 = 깊은 동굴 갱도 오른쪽 끝 'e' 도르래 승강기 — 출입구 번호에 들어가지만 막힌 칸이라 옆에서 [확인] (`FieldScreen.Mine` UseLift, 도착 = `MineLift.ArrivalCell` 승강기 바로 앞).
      파묻두더지를 이기기 전엔 '도르래가 꿈쩍도 안 한다…'(openedByBossOf), 이긴 뒤 '내려가볼까?' → 어두워짐 → 내려가는 연출 `LiftCutsceneView`(흙·돌 벽이 올라가고 양옆 횃불이 짝지어 켜짐, 내려갈 때만 = `MineLift.GoesDown` storyOrder) → 광산. 올라갈 땐 '올라가볼까?'만.
+     도르래가 실제로 돎 (#326 사용자): 바퀴가 시계 반대로 돌고 왼쪽 줄 내려감·오른쪽 줄 올라감 = `LiftArt`(Field/lift_turn 6장, 0번 = 칸 그림 — 올라갈 땐 거꾸로) — 탈 때 1초 돌다 어두워짐 · 도착하면 그곳 바퀴가 천천히 멈춤 · 연출에서도 (`FieldScreen.Mine` TurnLiftWheel). 승강기 이름표는 그림 꼭대기(`NameTagTop`)
      깊은 동굴 출입구: 0 = 동굴 · 1 = 광산 승강기. 맵 글자: 's' 레일역(막힘, 옆에서 [확인] = 광차로 'r' 레일을 따라 끝 역까지 `MineRails`, 지나간 곳은 탐험 기록) · 'c' 보스 추격 레일역(이기기 전엔 '…이 광차로 도망쳐야겠어',
      끝 역 → 보스 방 쪽은 이기기 전엔 못 탐 `MineRails.CanRide` — 도달 검사 `FieldReach.Flood(chaseOpen)`도 같음) · 'r' 달리는 레일 · '_' 낭떠러지 · '&' 큰 바위 더미(붙은 덩어리 = 하나, 세이브 = WorldState 이벤트 `boulder:{id}`, `Boulders`) ·
      't' 벽 횃불(탐험 기록에 들어오면 켜짐 '화르륵' — 세이브 칸 없음 `Torches`, 그림 Field/torch_lit·off `FieldTorch`, 빛 `CaveLight.TorchRadius`).
@@ -303,7 +304,7 @@ Assets/
                         GuideHints(튜토리얼: 화면을 막지 않는 한 줄 알약 + 손끝 끌기·톡톡·화살표, 해 보면 끝 — #61),
                         PauseTutorial(예외로 화면을 멈추는 단계 설명 — 정글 첫 선제공격 기회 #79, 강조할 버튼만 막 위로),
                         TabletQuizView(단어 석판 문제 창 — #81) · FieldStreams(얕은 강 물결선 — #81) · FieldDarkness(동굴 어둠 한 장 — #112) ·
-                        GlowStoneQuizView(글자 반딧돌 문제 창 — #113), MineViews(광산 벽 횃불 FieldTorch · 승강기 내려가는 연출 LiftCutsceneView — #324),
+                        GlowStoneQuizView(글자 반딧돌 문제 창 — #113), MineViews(광산 벽 횃불 FieldTorch · 승강기 내려가는 연출 LiftCutsceneView — #324 · 돌아가는 도르래 그림 LiftArt — #326),
                         PaywallView(정식판 안내: 구매·구매 복원·나중에), CompanionViews(가방 > 동료 탭 CompanionPage · 동료 조우 연출 CompanionCutscene — #77),
                         FieldFollower(필드에서 주인공 자취를 한 칸 뒤 따라오는 동료 그림 — 보이기만 함, 칸 영향 없음 #78) · CharacterSheet(주인공과 같은 배치의 캐릭터 시트 자르기), FieldRoamerViews(필드 위 보이는 몬스터 그림·'!') · PreemptView([선제공격] QTE: 집중선·줄어드는 원·2×2 선택지·결과 도장 + TargetLock 조준 괄호),
                         UiRing(두께가 일정한 원 테두리 — 코드로 만들 땐 CanvasRenderer를 먼저 붙임),

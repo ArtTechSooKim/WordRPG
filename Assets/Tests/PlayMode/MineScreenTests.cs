@@ -111,16 +111,23 @@ namespace WordRPG.Tests
             Assert.AreEqual("내려가볼까?", field.LastMineLine);
             yield return WaitFor(() => field.LiftRides == 1, 8f);
             Assert.AreEqual(1, field.LiftDescents, "내려갈 때는 승강기 연출");
+            Assert.AreEqual(6, LiftArt.Frames()?.Length ?? 0, "돌아가는 도르래 그림 6장 (#326)");
+            Assert.Greater(field.LiftCutsceneWheelFrames, 0, "내려가는 연출에서도 바퀴가 돎 (#326)");
+            int departing = field.LiftWheelFrames;
+            Assert.Greater(departing, 0, "어두워지기 전 필드 승강기 바퀴가 돎 (#326 사용자)");
             Assert.AreSame(mine, field.CurrentArea, "광산에 내림");
             Assert.AreEqual(new Vector2Int(2, 1), field.PlayerCell, "승강기 바로 앞");
             yield return WaitFor(() => !field.IsInBattle, 3f);
-
             yield return new WaitForSecondsRealtime(0.6f);
+            Assert.Greater(field.LiftWheelFrames, departing, "도착한 광산 승강기 바퀴가 돌다가 멈춤 (#326)");
+
             yield return FaceStick(field, Direction.Up);
             yield return PressConfirm(field);
             Assert.AreEqual("올라가볼까?", field.LastMineLine);
+            int beforeUp = field.LiftWheelFrames;
             yield return WaitFor(() => field.LiftRides == 2, 8f);
             Assert.AreEqual(1, field.LiftDescents, "올라갈 때는 연출 없이 바로");
+            Assert.Greater(field.LiftWheelFrames, beforeUp, "올라갈 때도 바퀴가 돎 (거꾸로)");
             Assert.AreSame(deep, field.CurrentArea);
             Object.Destroy(field.gameObject);
             yield return null;

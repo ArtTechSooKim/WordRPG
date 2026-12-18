@@ -13,7 +13,7 @@
 
 1.5 광산 (#324, GDD 9-19) 칸도 여기서: 달리는 레일 Cave_Track_auto(까만 바닥 위 레일 — 낭떠러지 다리·바위 속 굴) · 낭떠러지 Cave_Chasm_auto ·
 레일역 Cave_Station(_prop = 랜턴 단 광차) · 도르래 승강기 Cave_Lift(_prop 2×2.5칸) · 큰 바위 더미 Cave_Boulder(_v1·_done) · 벽 횃불 Cave_Torch(_done) +
-Field/torch_off·torch_lit(불꽃 3장) · 승강기 연출 Field/lift_shaft(흙벽)·lift_platform · 성유물 Relics/relic_word_ore (낱말 원석)
+Field/torch_off·torch_lit(불꽃 3장) · 승강기 연출 Field/lift_shaft(흙벽)·lift_platform·lift_turn(돌아가는 도르래 6장 #326) · 성유물 Relics/relic_word_ore (낱말 원석)
 """
 import math
 import os
@@ -417,8 +417,15 @@ def boulder_done(ground):
     return img
 
 
-def lift_prop():
-    """도르래 승강기 (2칸 너비 × 2.5칸): 나무 기둥 둘 + 위 가로대의 도르래 바퀴 + 밧줄 + 아래 나무 발판 (승강기 칸 아래 변에 맞춤)"""
+LIFT_TURN_FRAMES = 6   # 바퀴살 셋(120°) = 6장 (한 장에 20°) · 밧줄 무늬 3px = 3장 → 6장이면 둘 다 제자리로 돌아와 이어짐
+LIFT_TURN_STEP = 20    # 한 장에 바퀴가 도는 각도 (#326 — 시안 넷 중 살 셋·20°가 가장 또렷하게 돌아 보임)
+WHEEL_INSIDE = (30, 31, 38, 255)  # 바퀴 안 (어둡게 채워 밝은 살이 보이게)
+
+
+def lift_prop(turn=0):
+    """도르래 승강기 (2칸 너비 × 2.5칸): 나무 기둥 둘 + 위 가로대의 도르래 바퀴 + 밧줄 + 아래 나무 발판 (승강기 칸 아래 변에 맞춤).
+    turn = 돌아가는 장 번호 (#326 사용자: 바퀴가 실제로 돌고 왼쪽 줄은 내려가고 오른쪽 줄은 올라가게) —
+    화면에서 시계 반대 방향으로 turn×10° · 왼쪽 밧줄 무늬는 turn px 아래로 · 오른쪽은 turn px 위로. 0 = 멈춘 그림 (필드 칸 그림과 같음)"""
     w, h = 32, 40
     img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = img.load()
@@ -442,14 +449,21 @@ def lift_prop():
             d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
             if r - 1.3 <= d <= r:
                 put(x, y, IRON_HI if y < cy else IRON)
-            elif d < 1.3:
-                put(x, y, IRON_LO)
-    for a in range(0, 360, 60):                           # 바퀴살
-        for t in range(1, r - 1):
-            put(int(cx + math.cos(math.radians(a)) * t), int(cy + math.sin(math.radians(a)) * t), IRON_LO)
-    for x0 in (12, 20):                                  # 밧줄
+            elif d < r - 1.3:
+                put(x, y, WHEEL_INSIDE)
+    for a in range(0, 360, 120):                          # 바퀴살 셋 (화면에서 시계 반대 방향으로 돎 — y가 아래로 커지니 sin을 뺌)
+        rad = math.radians(a + turn * LIFT_TURN_STEP)
+        t = 0.9
+        while t <= r - 1.4:
+            put(int(math.floor(cx + math.cos(rad) * t)), int(math.floor(cy - math.sin(rad) * t)), IRON_HI)
+            t += 0.25
+    for y in range(h):                                   # 굴대
+        for x in range(w):
+            if math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 1.3:
+                put(x, y, IRON)
+    for x0, sign in ((12, -1), (20, 1)):                 # 밧줄: 왼쪽 무늬는 아래로 · 오른쪽은 위로 (바퀴가 시계 반대로 돌 때)
         for y in range(9, 27):
-            put(x0, y, ROPE if y % 3 else ROPE_LO)
+            put(x0, y, ROPE if (y + sign * turn) % 3 else ROPE_LO)
     for y in range(26, 37):                              # 발판 우리 (나무 난간)
         for x in range(6, 26):
             edge = y in (26, 36) or x in (6, 25)
@@ -462,6 +476,15 @@ def lift_prop():
     for x in range(6, 26):                               # 발판 아래 그림자
         put(x, 37, OUTLINE)
     return outline(img)
+
+
+def lift_turn_sheet():
+    """돌아가는 도르래 승강기 (#326): lift_prop(0..5)를 가로로 이은 시트 (한 장 32×40) — 앞으로 넘기면 내려감, 거꾸로 넘기면 올라감"""
+    frames = [lift_prop(i) for i in range(LIFT_TURN_FRAMES)]
+    sheet = Image.new("RGBA", (32 * len(frames), 40), (0, 0, 0, 0))
+    for i, frame in enumerate(frames):
+        sheet.alpha_composite(frame, (32 * i, 0))
+    return sheet
 
 
 def station_prop():
@@ -584,6 +607,7 @@ def build_mine_region(ground):
     na.save_if_changed(Image.alpha_composite(wall, lit.crop((0, 0, 16, 16))), os.path.join(TILES, "Cave_Torch_done.png"))
     na.save_if_changed(shaft_texture(), os.path.join(FIELD, "lift_shaft.png"))
     na.save_if_changed(lift, os.path.join(FIELD, "lift_platform.png"))
+    na.save_if_changed(lift_turn_sheet(), os.path.join(FIELD, "lift_turn.png"))   # 돌아가는 바퀴·밧줄 6장 (#326)
     os.makedirs(RELICS, exist_ok=True)
     na.save_if_changed(word_ore_relic(), os.path.join(RELICS, "relic_word_ore.png"))
     print("mine region: Track·Chasm·Station·Lift·Boulder·Torch + Field/torch·lift_shaft + Relics/relic_word_ore")

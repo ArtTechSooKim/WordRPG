@@ -116,7 +116,9 @@ namespace WordRPG.UI
 
         // 이름표를 붙일 높이 (칸 아래 변에서 몇 칸 위): 크게 선 보스는 머리 위
         private float NameTagTop(Vector2Int cell) =>
-            area != null && area.Boss != null && area.Boss.StandsBig && cell == area.Map.BossPosition && !session.World.IsBossDefeated(area.BossId) ? area.Boss.FieldSize.y : 1f;
+            area != null && area.Boss != null && area.Boss.StandsBig && cell == area.Map.BossPosition && !session.World.IsBossDefeated(area.BossId) ? area.Boss.FieldSize.y
+            : area != null && area.Map.Get(cell) == FieldTile.Lift ? LiftArt.FrameHeight / 16f // 도르래 승강기는 그림 꼭대기(바퀴 위) — 도는 바퀴·줄을 가리지 않게 (#326)
+            : 1f;
 
         // 상점 가판대 (#210): 뒤 벽 → (상인 6) → 계산대 → (주인공 10) → 차양. 뒤로 지나가면 차양에 가려짐
         private readonly List<GameObject> stalls = new List<GameObject>();

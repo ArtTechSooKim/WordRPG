@@ -23,6 +23,8 @@ namespace WordRPG.UI
 
         public int LiftRides { get; private set; }       // 테스트용
         public int LiftDescents { get; private set; }    // 긴 내려가는 연출을 본 수
+        public int LiftWheelFrames { get; private set; } // 필드 승강기 바퀴 그림을 넘긴 수 (#326)
+        public int LiftCutsceneWheelFrames { get; private set; } // 내려가는 연출에서 넘긴 수 (#326)
         public int CartRides { get; private set; }
         public int BouldersBlasted { get; private set; }
         public int BlastFizzles { get; private set; }
@@ -94,11 +96,11 @@ namespace WordRPG.UI
                 ShowPaywall(cell);
                 return;
             }
-            StartCoroutine(RideLift(exit));
+            StartCoroutine(RideLift(exit, cell));
         }
 
-        // '내려가볼까?' → 어두워짐 → (내려갈 때만) 승강기 연출 → 어두워짐 → 도착 지역 승강기 옆 (#324 사용자)
-        private IEnumerator RideLift(AreaExit exit)
+        // '내려가볼까?' → 도르래가 돌기 시작(#326) → 어두워짐 → (내려갈 때만) 승강기 연출 → 어두워짐 → 도착 지역 승강기 옆, 그 도르래가 천천히 멈춤 (#324 사용자)
+        private IEnumerator RideLift(AreaExit exit, Vector2Int liftCell)
         {
             transitioning = true;
             guide.Hide();
@@ -116,6 +118,9 @@ namespace WordRPG.UI
             yield return WaitLine(1.3f);
             bubble.Hide();
             Sound.Play(Sfx.LiftCreak);
+            // 바퀴가 천천히 돌기 시작해 빨라지는 것을 잠깐 보여 주고 어두워짐 (어두워지는 동안에도 돎)
+            StartCoroutine(TurnLiftWheel(liftCell, down, (LiftSpinUpSeconds + 0.4f) * animationScale, true));
+            yield return new WaitForSecondsRealtime(LiftSpinUpSeconds * animationScale);
             var cutscene = GateCutscene.Create(transform);
             yield return cutscene.Fade(0f, 1f, 0.4f * animationScale);
             if (down)
@@ -124,6 +129,7 @@ namespace WordRPG.UI
                 var view = LiftCutsceneView.Create(transform, PlayerArt.Get(Direction.Down, 0));
                 yield return cutscene.Fade(1f, 0f, 0.3f * animationScale);
                 yield return view.Play(animationScale);
+                LiftCutsceneWheelFrames += view.WheelFrames;
                 yield return cutscene.Fade(0f, 1f, 0.35f * animationScale);
                 Destroy(view.gameObject);
                 hudCanvas.enabled = true;
@@ -135,11 +141,44 @@ namespace WordRPG.UI
             SnapPlayer();
             LiftRides++;
             SaveNow();
+            StartCoroutine(TurnLiftWheel(lift, down, LiftSlowDownSeconds * animationScale, false)); // 막 도착한 승강기 — 밝아지며 바퀴가 천천히 멈춤
             yield return cutscene.Fade(1f, 0f, 0.4f * animationScale);
             Destroy(cutscene.gameObject);
             transitioning = false;
             interactCooldown = 0.5f;
             ShowToast(area.DisplayName, 1.5f);
+        }
+
+        private const float LiftSpinUpSeconds = 1.0f;   // 어두워지기 전 바퀴가 도는 것을 보여 주는 시간 (#326)
+        private const float LiftSlowDownSeconds = 1.1f; // 도착한 뒤 바퀴가 멈출 때까지
+
+        // 도르래 바퀴 돌리기 (#326 사용자): 그 칸 큰 그림(Tiles/Cave_Lift_prop)을 LiftArt 장으로 넘김. down = 바퀴가 시계 반대(왼쪽 줄 내려감).
+        // speedUp = 천천히 → 다 돌 때까지 빨라짐 / 아니면 다 돌다가 천천히 멈춤 (멈춘 장 그대로 — 처음 그림으로 튀지 않게).
+        // 지역이 바뀌어 그림이 지워지면 그냥 끝
+        private IEnumerator TurnLiftWheel(Vector2Int cell, bool down, float seconds, bool speedUp)
+        {
+            var frames = LiftArt.Frames();
+            if (frames == null || !propAt.TryGetValue(cell, out var prop) || prop == null) yield break;
+            var renderer = prop.GetComponent<SpriteRenderer>();
+            if (renderer == null) yield break;
+            float scale = Mathf.Max(0.01f, animationScale);
+            float turned = 0f;
+            int shown = 0;
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                if (prop == null) yield break;
+                float k = seconds > 0f ? t / seconds : 1f;
+                float speed = speedUp ? Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(k * 1.6f)) : Mathf.Lerp(1f, 0.2f, k);
+                turned += LiftArt.FramesPerSecond * speed * Time.unscaledDeltaTime / scale;
+                int index = LiftArt.Index(turned, frames.Length, down);
+                if (index != shown)
+                {
+                    shown = index;
+                    renderer.sprite = frames[index];
+                    LiftWheelFrames++;
+                }
+                yield return null;
+            }
         }
 
         // ------------------------------------------------------------------ 광차

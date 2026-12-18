@@ -64,8 +64,47 @@ namespace WordRPG.UI
         }
     }
 
+    // 돌아가는 도르래 승강기 (#326 사용자: '도르래의 원 모양이 실제로 돌아가고 줄도 왼쪽은 내려가고 오른쪽은 올라가면'):
+    // Field/lift_turn = 32×40 여섯 장 (Tools/make_mine_art.py lift_turn_sheet). 앞으로 넘기면 바퀴가 시계 반대로 돌고 왼쪽 줄은 내려가고 오른쪽 줄은 올라감 = 내려감,
+    // 거꾸로 넘기면 올라감. 0번 장 = 필드 칸 그림(Tiles/Cave_Lift_prop)과 같음 — 멈추면 그대로 이어짐
+    public static class LiftArt
+    {
+        public const int FrameWidth = 32, FrameHeight = 40;
+        public const float FramesPerSecond = 10f; // 다 돌 때 빠르기 (장/초)
+        private static Sprite[] frames;
+
+        // 필드 큰 그림과 같은 기준 (아래 가운데, 16px = 1칸). 그림이 없으면 null
+        public static Sprite[] Frames()
+        {
+            if (frames != null) return frames.Length > 0 ? frames : null;
+            var texture = Resources.Load<Texture2D>("Art/NinjaAdventure/Field/lift_turn");
+            if (texture == null || texture.width < FrameWidth)
+            {
+                frames = new Sprite[0];
+                return null;
+            }
+            int count = texture.width / FrameWidth;
+            frames = new Sprite[count];
+            for (int i = 0; i < count; i++)
+            {
+                frames[i] = Sprite.Create(texture, new Rect(i * FrameWidth, 0, FrameWidth, FrameHeight), new Vector2(0.5f, 0f), 16, 0, SpriteMeshType.FullRect);
+                frames[i].name = "lift_turn_" + i;
+            }
+            return frames;
+        }
+
+        // 돌아간 양(장 수 — 소수) → 보일 장. down = false면 거꾸로 (바퀴가 시계 방향 · 왼쪽 줄이 올라감)
+        public static int Index(float turned, int count, bool down)
+        {
+            if (count <= 0) return 0;
+            int step = ((int)Mathf.Floor(turned) % count + count) % count;
+            return down ? step : (count - step) % count;
+        }
+    }
+
     // 도르래 승강기로 내려가는 연출 (#324 사용자): 화면 가득 흙·돌 벽이 위로 흘러가고, 승강기 위 주인공 양옆으로 횃불이 한 쌍씩 '화르륵' 켜짐 (약 4초).
     // FieldScreen.RideLift가 어둡게 → 이 화면 → 어둡게로 감쌈. 그림 = Field/lift_shaft(흙벽 32px 무늬) · lift_platform(승강기) · torch_off/lit
+    // 승강기 위 도르래 바퀴가 내려가는 빠르기에 맞춰 돌고 밧줄이 움직임 (#326 — LiftArt, 천천히 출발 → 빨라짐 → 천천히 멈춤)
     public class LiftCutsceneView : MonoBehaviour
     {
         private const float Seconds = 4f;
@@ -77,11 +116,17 @@ namespace WordRPG.UI
         private const float IgniteY = -260f;   // 횃불이 이 높이(가운데 기준)를 지나며 켜짐 — 주인공 발치쯤
         private static Sprite glowSprite;
 
+        private const float WheelSpin = 1.4f;  // 다 내려갈 때 바퀴 빠르기 = LiftArt.FramesPerSecond × 이 값 (필드보다 조금 빠르게)
+
         private RectTransform shaft, platform;
+        private Image cage;
+        private Sprite[] wheelFrames;
         private readonly List<Torch> torches = new List<Torch>();
-        private float offset;
+        private float offset, wheelTurned;
+        private int wheelShown;
 
         public int TorchesLit { get; private set; } // 테스트용
+        public int WheelFrames { get; private set; } // 테스트용 — 바퀴 그림을 넘긴 수 (#326)
 
         private class Torch
         {
@@ -156,8 +201,10 @@ namespace WordRPG.UI
                 var heroImage = Picture("Hero", view.platform, hero, hero.rect.size * 7f);
                 heroImage.rectTransform.anchoredPosition = new Vector2(0f, -10f);
             }
-            var cage = Picture("Lift", view.platform, LoadSprite("Art/NinjaAdventure/Field/lift_platform", new Vector2(0.5f, 0.5f)), new Vector2(32f, 40f) * 8f);
-            cage.rectTransform.anchoredPosition = new Vector2(0f, 20f);
+            view.wheelFrames = LiftArt.Frames();
+            var still = view.wheelFrames != null ? view.wheelFrames[0] : LoadSprite("Art/NinjaAdventure/Field/lift_platform", new Vector2(0.5f, 0.5f));
+            view.cage = Picture("Lift", view.platform, still, new Vector2(32f, 40f) * 8f);
+            view.cage.rectTransform.anchoredPosition = new Vector2(0f, 20f);
             return view;
         }
 
@@ -173,6 +220,7 @@ namespace WordRPG.UI
                 // 천천히 출발 → 내려감 → 천천히 멈춤
                 float ease = Mathf.Clamp01(Mathf.Min(k * 5f, (1f - k) * 4f + 0.25f));
                 offset += Speed * ease * Time.unscaledDeltaTime / scale;
+                wheelTurned += LiftArt.FramesPerSecond * WheelSpin * ease * Time.unscaledDeltaTime / scale;
                 Step(t / scale);
                 if (!creaked && k > 0.55f)
                 {
@@ -187,6 +235,16 @@ namespace WordRPG.UI
         {
             shaft.anchoredPosition = new Vector2(0f, Mathf.Repeat(offset, TileSize));
             platform.anchoredPosition = new Vector2(0f, Mathf.Sin(time * 9f) * 4f); // 밧줄에 매달려 살짝 흔들림
+            if (wheelFrames != null)
+            {
+                int index = LiftArt.Index(wheelTurned, wheelFrames.Length, true);
+                if (index != wheelShown)
+                {
+                    wheelShown = index;
+                    cage.sprite = wheelFrames[index];
+                    WheelFrames++;
+                }
+            }
             var lit = FieldTorch.Frames(true);
             var off = FieldTorch.Frames(false);
             foreach (var torch in torches)
