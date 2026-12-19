@@ -114,6 +114,29 @@ namespace WordRPG.Game
             return null;
         }
 
+        // 저절로 뜨는 선물 창은 세이브마다 그해 한 번만 (#331 사용자: 다시 켰더니 또 나옴) — 한 번 떴으면 받을 때까지 메일함 맨 위 선물 줄로만.
+        // 기록 = WorldState 이벤트 'gift_shown:{받은 기록 id}' (세이브 칸 없음 — 예전 앱은 모르는 이벤트를 그냥 둠)
+        public const string ShownPrefix = "gift_shown:";
+
+        public static string ShownId(GiftEvent gift, DateTime localNow) => ShownPrefix + gift.ClaimId(localNow);
+
+        public static bool Shown(GameSession session, GiftEvent gift, DateTime localNow) =>
+            session != null && gift != null && session.World.HasEvent(ShownId(gift, localNow));
+
+        public static void MarkShown(GameSession session, GiftEvent gift, DateTime localNow)
+        {
+            if (session != null && gift != null && !string.IsNullOrEmpty(gift.EventId)) session.World.MarkEvent(ShownId(gift, localNow));
+        }
+
+        // 필드에 들어왔을 때 저절로 띄울 선물 퀴즈: 받을 수 있고 올해 아직 한 번도 안 뜬 것 (없으면 null)
+        public static GiftEvent PopUp(GameSession session, IEnumerable<GiftEvent> gifts, DateTime localNow)
+        {
+            if (session == null || gifts == null) return null;
+            foreach (var gift in gifts)
+                if (IsPlayable(gift) && gift.IsOpen(localNow) && !Claimed(session, gift, localNow) && !Shown(session, gift, localNow)) return gift;
+            return null;
+        }
+
         // 선물 상자 수 = 기본 1개(기본 선물이 있으면) + 맞힌 문제마다 1개
         public static int Boxes(GiftEvent gift, int correct) =>
             gift == null ? 0 : (HasAny(gift.BaseGift) ? 1 : 0) + (HasAny(gift.RewardPerCorrect) ? Math.Max(0, correct) : 0);

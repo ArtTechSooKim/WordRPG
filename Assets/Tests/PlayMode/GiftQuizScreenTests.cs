@@ -67,9 +67,11 @@ namespace WordRPG.Tests
             return field;
         }
 
+        private static readonly Heroes.HeroData HeroData = TestData.Hero(new MonsterStats(100, 30, 10));
+
         private static GameSession Session(bool played)
         {
-            var session = GameSession.NewGame(TestData.Hero(new MonsterStats(100, 30, 10)), 3);
+            var session = GameSession.NewGame(HeroData, 3);
             if (played) session.Record.RecordBattle(true, 3, 0);
             return session;
         }
@@ -77,6 +79,7 @@ namespace WordRPG.Tests
         [TearDown]
         public void TearDown()
         {
+            TesterBuild.Enabled = false;
             if (go != null) UnityEngine.Object.Destroy(go);
         }
 
@@ -212,7 +215,7 @@ namespace WordRPG.Tests
             Assert.IsFalse(session.World.HasEvent("christmas_2026"), "나중에 = 받지 않은 것");
             Assert.AreEqual(0, session.Inventory.GetCount(great));
             yield return new WaitForSecondsRealtime(1.5f);
-            Assert.IsFalse(field.GiftOpen, "이번에 켠 동안은 다시 안 뜸 (다음에 켜면)");
+            Assert.IsFalse(field.GiftOpen, "다시 안 뜸 (다시 켜도 — #331)");
 
             // #323 사용자: [나중에]를 눌렀더니 그냥 사라짐 → 메일함 맨 위에 선물 줄 (빨간 점) — 누르면 다시 안내 창
             Assert.IsTrue(field.MailDotVisible, "받을 선물이 메일함에 있음");
@@ -242,6 +245,45 @@ namespace WordRPG.Tests
             Assert.AreEqual(1, mailbox.RowCount);
             StringAssert.Contains("크리스마스 편지", mailbox.RowText(0));
             Assert.IsNull(ActiveButton(field.transform, "GiftRow_christmas"));
+        }
+
+        // #331 사용자: 다시 켜고 테스터 메뉴에서 레벨·재료를 눌렀더니 크리스마스 퀴즈가 또 나옴
+        // → 저절로 뜨는 창은 세이브마다 그해 한 번 (예전: 받을 때까지 켤 때마다). 다시 켜면 메일함 빨간 점 + 맨 위 선물 줄로만
+        [UnityTest]
+        public IEnumerator PutOffGiftDoesNotPopUpAgainAfterRelaunch()
+        {
+            var session = Session(played: true);
+            var field = CreateField(session, December);
+            yield return WaitFor(() => field.GiftOpen, 2f);
+            Assert.IsTrue(field.GiftOpen, "처음 켰을 땐 뜸");
+            field.HandleBack(); // [나중에]
+            yield return null;
+            UnityEngine.Object.Destroy(go);
+            yield return null;
+
+            // 다시 켬 = 세이브에서 불러온 세션으로 새 필드 → 테스터 메뉴 [레벨 +5]·[재료 ×10] → 닫기
+            var loaded = GameSession.FromSaveData(session.ToSaveData(DateTime.UtcNow), null, HeroData);
+            TesterBuild.Enabled = true;
+            field = CreateField(loaded, December);
+            yield return null;
+            yield return null;
+            var hud = field.transform.Find("FieldHud/SafeArea");
+            FindButton(hud, "SettingsButton").onClick.Invoke();
+            ActiveButton(hud.Find("SettingsView"), "TesterMenuButton").onClick.Invoke();
+            var menu = field.TesterMenu.Root.transform;
+            ActiveButton(menu, "TesterLevelUp").onClick.Invoke();
+            ActiveButton(menu, "TesterMaterials").onClick.Invoke();
+            field.HandleBack(); // 테스터 메뉴
+            field.HandleBack(); // 설정
+            yield return null;
+            Assert.IsFalse(field.IsPanelOpen);
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.IsFalse(field.GiftOpen, "한 번 뜬 선물 창은 다시 켜도 저절로 안 뜸");
+            Assert.IsTrue(field.MailDotVisible, "받을 선물은 메일함에 (빨간 점)");
+
+            yield return Press(field, "MailButton");
+            yield return Press(field, "GiftRow_christmas");
+            Assert.IsTrue(field.GiftOpen, "메일함 선물 줄을 누르면 안내 창");
         }
 
         // #323 사용자: 처음부터 했더니 크리스마스 창이 촌장 컷씬 때 뜸 → 첫 승리 뒤 목표 안내(촌장 이야기·목표 갱신)가 끝난 뒤

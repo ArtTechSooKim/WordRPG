@@ -18,11 +18,15 @@ namespace WordRPG.Tests
         [TearDown]
         public void TurnOff() => TesterBuild.Enabled = false;
 
+        // 실제 데이터엔 크리스마스 선물 퀴즈가 있어서 12월에 돌리면 선물 창이 설정 위에 떠 버튼을 가림 (#331 — 12월에 가끔 실패하던 까닭)
+        private static readonly System.DateTime OutsideGiftSeason = new System.DateTime(2026, 11, 10, 12, 0, 0, System.DateTimeKind.Local);
+
         private static FieldScreen MakeField(GameDatabase database, GameSession session, System.Action saved)
         {
             var meadow = TesterTools.StoryAreas(database.Areas).First();
             var field = new GameObject("TesterUnderTest").AddComponent<FieldScreen>();
             field.Configure(meadow, session, saved, step: 0.05f, animScale: 0.01f, gameDatabase: database);
+            field.LocalClock = () => OutsideGiftSeason;
             return field;
         }
 
@@ -38,6 +42,7 @@ namespace WordRPG.Tests
             var meadow = TesterTools.StoryAreas(database.Areas).First();
             var field = new GameObject("TesterUnderTest").AddComponent<FieldScreen>();
             field.Configure(meadow, session, () => { }, step: 0.05f, animScale: 0.01f, gameDatabase: database, owned: owned);
+            field.LocalClock = () => OutsideGiftSeason;
             yield return null;
             yield return null;
             Assert.AreEqual(1, field.FullVersionGiftsGiven, "이미 산 사람의 특전");

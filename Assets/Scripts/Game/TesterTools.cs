@@ -72,11 +72,15 @@ namespace WordRPG.Game
             owned.SetTesterFree(true);
         }
 
-        // 선물 퀴즈 다시 (#274 — 12월이 아니어도 TestFlight에서 보려고): 첫 선물 퀴즈의 올해 받은 기록을 지움. 반환 = 그 선물 퀴즈 (없으면 null)
+        // 선물 퀴즈 다시 (#274 — 12월이 아니어도 TestFlight에서 보려고): 첫 선물 퀴즈의 올해 받은 기록·창이 뜬 기록(#331)을 지움. 반환 = 그 선물 퀴즈 (없으면 null)
         public static GiftEvent ResetGift(GameSession session, IEnumerable<GiftEvent> gifts, DateTime localNow)
         {
             var gift = gifts?.FirstOrDefault(GiftEvents.IsPlayable);
-            if (gift != null) session.World.TesterForgetEvent(gift.ClaimId(localNow));
+            if (gift != null)
+            {
+                session.World.TesterForgetEvent(gift.ClaimId(localNow));
+                session.World.TesterForgetEvent(GiftEvents.ShownId(gift, localNow));
+            }
             return gift;
         }
 

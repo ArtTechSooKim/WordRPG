@@ -84,6 +84,37 @@ namespace WordRPG.Tests
             Assert.AreSame(gift, GiftEvents.Offer(loaded, gifts, new DateTime(2027, 12, 1)));
         }
 
+        // #331 사용자: [나중에] 뒤 다시 켰더니 또 나옴 → 저절로 뜨는 창은 세이브마다 그해 한 번, 그 뒤엔 메일함 줄(Offer)로만
+        [Test]
+        public void PopsUpOncePerYearThenWaitsInTheMailbox()
+        {
+            var great = TestData.Item("great");
+            var gift = Gift(Book(10), great, TestData.Item("quiet"));
+            var gifts = new[] { gift };
+            var session = Session();
+
+            Assert.IsNull(GiftEvents.PopUp(session, gifts, new DateTime(2026, 11, 30)), "11월엔 없음");
+            Assert.AreSame(gift, GiftEvents.PopUp(session, gifts, December), "처음엔 뜸");
+            GiftEvents.MarkShown(session, gift, December);
+            Assert.IsNull(GiftEvents.PopUp(session, gifts, new DateTime(2026, 12, 20)), "한 번 떴으면 다시 안 뜸");
+            Assert.AreSame(gift, GiftEvents.Offer(session, gifts, new DateTime(2026, 12, 20)), "받을 때까지 메일함 줄엔 있음");
+
+            // 세이브를 거쳐도 그대로 (= 다시 켜도), 내년 12월엔 다시 뜸
+            var loaded = GameSession.FromSaveData(session.ToSaveData(DateTime.UtcNow), null, HeroData);
+            Assert.IsNull(GiftEvents.PopUp(loaded, gifts, December));
+            Assert.AreSame(gift, GiftEvents.Offer(loaded, gifts, December));
+            Assert.AreSame(gift, GiftEvents.PopUp(loaded, gifts, new DateTime(2027, 12, 1)));
+
+            // 메일함에서 받으면 줄도 사라짐
+            GiftEvents.Claim(loaded, gift, 1, December);
+            Assert.IsNull(GiftEvents.Offer(loaded, gifts, December));
+            Assert.AreEqual(2, loaded.Inventory.GetCount(great));
+
+            // 테스터 메뉴 [선물 퀴즈]는 받은 기록과 뜬 기록을 같이 지움
+            Assert.AreSame(gift, TesterTools.ResetGift(loaded, gifts, December));
+            Assert.AreSame(gift, GiftEvents.PopUp(loaded, gifts, December));
+        }
+
         // #274 사용자: 하나도 못 맞혀도 기본 선물 — 선물 상자 = 기본 1 + 맞힌 수
         [Test]
         public void BasicGiftPlusOneOfEachPerCorrectAnswer()

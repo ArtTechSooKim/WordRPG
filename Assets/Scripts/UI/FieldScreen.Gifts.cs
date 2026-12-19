@@ -6,7 +6,8 @@ namespace WordRPG.UI
     // 필드 — 철마다 여는 선물 퀴즈 (#274 사용자: 12월 1~31일에 켠 사람에게 크리스마스 단어 3문제 — 기본 선물 + 맞힌 문제마다 하나 더,
     // 선물은 상자를 열 때까지 비밀, 받은 뒤 개발자의 편지).
     // 그 시기에 들어오면 바로 뜸 (#275 사용자 — 처음 시작 흐름·걷기 안내 중에는 끝난 뒤, 첫 승리 뒤 촌장 이야기·목표 갱신도 끝난 뒤 #323).
-    // [나중에]면 메일함 맨 위에 '크리스마스 선물' 줄로 남고(#323 사용자: 나중에를 눌렀더니 그냥 사라짐 — 받을 때까지, 그 시기 동안) 다음에 켤 때도 다시.
+    // [나중에]면 메일함 맨 위에 '크리스마스 선물' 줄로 남음(#323 사용자: 나중에를 눌렀더니 그냥 사라짐 — 받을 때까지, 그 시기 동안).
+    // 저절로 뜨는 창은 세이브마다 그해 한 번만 (#331 사용자: 다시 켰더니 또 나옴 — 예전엔 받을 때까지 켤 때마다 다시 떴음), 그 뒤엔 메일함 줄로만.
     // 다 풀면 그 자리에서 소지품에 넣고 저장 → 올해는 다시 안 뜸 (규칙 GiftEvents, 받은 기록 = WorldState 이벤트). 편지는 메일함에도
     public partial class FieldScreen
     {
@@ -39,8 +40,12 @@ namespace WordRPG.UI
             giftIdle += dt;
             if (giftIdle < GiftOfferDelay) return false;
             giftOfferDone = true;
-            var gift = PendingGift();
-            if (gift == null) return false;
+            var gift = database != null ? GiftEvents.PopUp(session, database.SeasonalEvents, LocalClock()) : null; // 올해 한 번도 안 뜬 것만 (#331)
+            if (gift == null)
+            {
+                RefreshMailDot(); // 이미 한 번 뜬 선물이 남아 있으면 메일함 빨간 점으로 (#331)
+                return false;
+            }
             OpenGift(gift);
             return true;
         }
@@ -60,6 +65,8 @@ namespace WordRPG.UI
             giftEvent = gift;
             giftQuiz = null;
             giftOfferDone = true; // 메일함·테스터 메뉴에서 열었어도 이번에 켠 동안은 저절로 다시 뜨지 않게
+            GiftEvents.MarkShown(session, gift, LocalClock()); // 다음에 켤 때도 (#331) — 받기 전까지는 메일함 맨 위 줄로
+            SaveNow();
             giftView.ShowIntro(gift, BeginGiftQuiz, () =>
             {
                 giftView.Hide();
