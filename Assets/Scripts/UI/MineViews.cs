@@ -233,9 +233,13 @@ namespace WordRPG.UI
         private static Sprite glowSprite;
 
         private const float WheelSpin = 1.4f;  // 다 내려갈 때 바퀴 빠르기 = LiftArt.FramesPerSecond × 이 값 (필드보다 조금 빠르게)
+        private const float RopePixel = 5f;    // 위에서 잡고 있는 밧줄 그림 1px = 화면 5px (줄 굵기 2px = 10px)
+        private const float RopeLength = 1400f;
+        private static Texture2D ropeTexture;
 
         private RectTransform shaft, platform;
         private Image cage;
+        private readonly List<RawImage> ropes = new List<RawImage>();
         private Sprite[] wheelFrames;
         private readonly List<Torch> torches = new List<Torch>();
         private float offset, wheelTurned;
@@ -243,6 +247,7 @@ namespace WordRPG.UI
 
         public int TorchesLit { get; private set; } // 테스트용
         public int WheelFrames { get; private set; } // 테스트용 — 바퀴 그림을 넘긴 수 (#326)
+        public float RopeMoved { get; private set; } // 테스트용 — 밧줄 무늬가 흘러간 거리 (화면 px, #334)
 
         private class Torch
         {
@@ -299,14 +304,18 @@ namespace WordRPG.UI
                 view.torches.Add(torch);
             }
 
-            // 밧줄 둘 + 승강기 (주인공은 승강기 그림 뒤 — 난간이 다리를 가림)
+            // 밧줄 둘 + 승강기 (주인공은 승강기 그림 뒤 — 난간이 다리를 가림).
+            // 밧줄 = 꼬인 줄 무늬 (#334 사용자: '위에서 잡고 있는 갈색 줄도 움직여야') — 굴 천장에 매인 줄을 타고 내려가니 무늬가 벽과 같은 빠르기로 위로 흘러감
             foreach (float x in new[] { -70f, 70f })
             {
-                var rope = UiKit.Panel("Rope", root, new Color(0.45f, 0.33f, 0.2f, 1f));
+                var rope = new GameObject("Rope", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+                rope.transform.SetParent(root, false);
+                rope.texture = RopeTexture();
                 rope.raycastTarget = false;
                 rope.rectTransform.anchorMin = rope.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
-                rope.rectTransform.sizeDelta = new Vector2(10f, 1400f);
+                rope.rectTransform.sizeDelta = new Vector2(2f * RopePixel, RopeLength);
                 rope.rectTransform.anchoredPosition = new Vector2(x, 820f);
+                view.ropes.Add(rope);
             }
             view.platform = new GameObject("Platform", typeof(RectTransform)).GetComponent<RectTransform>();
             view.platform.SetParent(root, false);
@@ -350,6 +359,10 @@ namespace WordRPG.UI
         private void Step(float time)
         {
             shaft.anchoredPosition = new Vector2(0f, Mathf.Repeat(offset, TileSize));
+            float period = RopeTexture().height * RopePixel; // 무늬 한 벌 (화면 px)
+            float v = -Mathf.Repeat(offset, period) / period; // uv가 줄면 무늬가 위로
+            foreach (var rope in ropes) rope.uvRect = new Rect(0f, v, 1f, RopeLength / period);
+            RopeMoved = offset;
             platform.anchoredPosition = new Vector2(0f, Mathf.Sin(time * 9f) * 4f); // 밧줄에 매달려 살짝 흔들림
             if (wheelFrames != null)
             {
@@ -414,6 +427,25 @@ namespace WordRPG.UI
         }
 
         // 횃불 둘레의 따뜻한 빛 (가운데가 밝고 가장자리로 사라지는 원) — 코드로 한 번만
+        // 꼬인 밧줄 무늬 2×6px (위아래로 이어짐 — 굵은 줄 두 가닥이 비스듬히 감김). 색은 승강기 안 밧줄(ROPE)보다 한 톤 어둡게 — 어두운 굴 (은은하게)
+        private static Texture2D RopeTexture()
+        {
+            if (ropeTexture != null) return ropeTexture;
+            var hi = new Color32(160, 128, 84, 255);
+            var mid = new Color32(126, 96, 60, 255);
+            var lo = new Color32(88, 64, 40, 255);
+            // 아래 줄부터: [왼, 오른]
+            var rows = new[] { new[] { lo, mid }, new[] { mid, hi }, new[] { hi, hi }, new[] { hi, mid }, new[] { mid, lo }, new[] { lo, lo } };
+            var pixels = new Color32[2 * rows.Length];
+            for (int y = 0; y < rows.Length; y++)
+            for (int x = 0; x < 2; x++)
+                pixels[y * 2 + x] = rows[y][x];
+            ropeTexture = new Texture2D(2, rows.Length, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapModeU = TextureWrapMode.Clamp, wrapModeV = TextureWrapMode.Repeat, name = "LiftRope" };
+            ropeTexture.SetPixels32(pixels);
+            ropeTexture.Apply();
+            return ropeTexture;
+        }
+
         private static Sprite GlowSprite()
         {
             if (glowSprite != null) return glowSprite;

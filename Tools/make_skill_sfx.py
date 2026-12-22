@@ -149,12 +149,16 @@ SOUNDS = {
                         (ROAR, "creature2/roar_06", -3, 160, "asetrate=44100*0.75,aresample=44100,highpass=f=90," + CAVE_ECHO),
                         (ROAR, "creature2/monster_20", -8, 60, "asetrate=44100*0.85,aresample=44100,highpass=f=120")], 0, -3.0),
     # 1.5 광산 #328 사용자: "카트 굴러가는 소리 · 펑 터지고 동굴 천장 무너지는 '쿠구구구' 소리 · 내가 놓친 효과음들"
-    # 광차 '드르르르' = 바퀴가 구르는 낮은 울림(갈색 잡음, 바퀴 떨림) + 0.4초마다 레일 이음새 '덜컹' — 달리는 동안 반복 (Sound.PlayRolling, 1.6초)
+    # 광차 '드르르르' = 바퀴가 구르는 울림(갈색 잡음, 바퀴 떨림) + 0.4초마다 레일 이음새 '덜컹' — 달리는 동안 반복 (Sound.PlayRolling, 1.6초)
+    # #334 사용자: '광차 지나가는 소리를 더 키워줘 지금은 너무 작아' → 후보 B: 울림을 폰 스피커가 내는 대역(160~1000Hz)으로 올리고 덜덜 떨림 한 겹 + 덜컹을 키움, 최고 -8 → -3.
+    # 폰 대역(250Hz~4kHz) 평균: 예전 -32.3dB(광산 음악보다 5dB 작음) → -23.9dB(음악보다 3dB 큼). 예전 = 갈색 잡음 lowpass 420 · 덜컹 쇠 -13 · Hit7 -11, 최고 -8.0
     "cartroll": ([(SYNTH, "anoisesrc=color=brown:duration=1.6:amplitude=0.9:seed=5", 0, 0,
-                   "lowpass=f=420,tremolo=f=13:d=0.45,afade=t=in:d=0.02,afade=t=out:st=1.58:d=0.02")]
-                 + [(METAL100, "metal_hit_01", -13, ms, "lowpass=f=1300,atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.07:d=0.05")
+                   "highpass=f=160,lowpass=f=1000,tremolo=f=13:d=0.45,afade=t=in:d=0.02,afade=t=out:st=1.58:d=0.02"),
+                  (SYNTH, "anoisesrc=color=pink:duration=1.6:amplitude=0.5:seed=9", -10, 0,
+                   "highpass=f=300,lowpass=f=1500,tremolo=f=26:d=0.6,afade=t=in:d=0.02,afade=t=out:st=1.58:d=0.02")]
+                 + [(METAL100, "metal_hit_01", -9, ms, "lowpass=f=1300,atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.07:d=0.05")
                     for ms in (0, 400, 800, 1200)]
-                 + [(HIT, "Hit7", -11, ms + 70, "lowpass=f=900") for ms in (0, 400, 800, 1200)], 0, -8.0),
+                 + [(HIT, "Hit7", -7, ms + 70, "lowpass=f=900") for ms in (0, 400, 800, 1200)], 0, -3.0),
     # 천장이 무너짐 '쿠구구구' (펑 바로 뒤 · 바닥·벽이 무너질 때) — #330 사용자: 안 들림 → 실제 동굴 붕괴 녹음(후보 A) + 땅울림 녹음을 조금.
     # 예전(#328)은 260Hz 아래 합성 땅울림이 대부분이라 폰 스피커가 거의 못 냄 (폰 대역에서 음악보다 3dB 작았음 → 이 소리는 +15dB, Sound.DucksMusic 포함)
     # 예전 층: 갈색 잡음 lowpass 260 + tremolo 8 · sine 38Hz · CC0 bfh1_rock_falling_01(-5, 120ms)·04(-8, 520ms), 최고 -4.0

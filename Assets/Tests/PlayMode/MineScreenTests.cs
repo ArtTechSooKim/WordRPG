@@ -114,6 +114,7 @@ namespace WordRPG.Tests
             Assert.AreEqual(1, field.LiftDescents, "내려갈 때는 승강기 연출");
             Assert.AreEqual(6, LiftArt.Frames()?.Length ?? 0, "돌아가는 도르래 그림 6장 (#326)");
             Assert.Greater(field.LiftCutsceneWheelFrames, 0, "내려가는 연출에서도 바퀴가 돎 (#326)");
+            Assert.Greater(field.LiftCutsceneRopeMoved, 100f, "위에서 잡고 있는 밧줄 무늬도 흘러감 (#334 사용자)");
             int departing = field.LiftWheelFrames;
             Assert.Greater(departing, 0, "어두워지기 전 필드 승강기 바퀴가 돎 (#326 사용자)");
             Assert.AreSame(mine, field.CurrentArea, "광산에 내림");
@@ -130,6 +131,45 @@ namespace WordRPG.Tests
             Assert.AreEqual(1, field.LiftDescents, "올라갈 때는 연출 없이 바로");
             Assert.Greater(field.LiftWheelFrames, beforeUp, "올라갈 때도 바퀴가 돎 (거꾸로)");
             Assert.AreSame(deep, field.CurrentArea);
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
+        // 파묻두더지를 이기면 카메라가 승강기를 비추며 '내려가는 승강기가 움직인다!' — 그때 도르래 바퀴도 돌기 시작했다가 멈춤 (#334 사용자)
+        //  y=3 ##e##  ← 승강기 (2,3)
+        //  y=2 #...#
+        //  y=1 #BP.#  ← 파묻두더지 (1,1) · 시작 (2,1)
+        [UnityTest]
+        public IEnumerator BeatingTheMoleShowsTheLiftWheelTurning()
+        {
+            var bite = TestData.Skill("bite", SkillKind.Damage, SkillTarget.SingleEnemy, 1);
+            var mole = TestData.Species("mole", new MonsterStats(40, 1, 50), new MonsterStats(0, 0, 0), bite).Set("displayName", "파묻두더지");
+            var deep = Area("deep_test", "깊은 동굴", "#####\n##e##\n#...#\n#BP.#\n#####", 6).Set("boss", new BossEncounter(mole, 3));
+            var mine = Area("mine_test", "광산", LiftMap, 7);
+            deep.Set("exits", new List<AreaExit> { new AreaExit(mine, 0, deep) });
+            mine.Set("exits", new List<AreaExit> { new AreaExit(deep, 0) });
+            var database = ScriptableObject.CreateInstance<GameDatabase>();
+            database.ReplaceContents(new[] { mole }, new ItemData[0], new[] { deep, mine });
+            var strike = TestData.Skill("strike", SkillKind.Damage, SkillTarget.SingleEnemy, 40);
+            var session = GameSession.NewGame(TestData.Hero(new MonsterStats(100, 30, 10)).Set("basicSkill", strike), 5);
+            foreach (var word in deep.Words.Words) session.Vocabulary.Discover(word.Id, System.DateTime.UtcNow.AddDays(-1));
+            var field = new GameObject("MineField").AddComponent<FieldScreen>();
+            field.Configure(deep, session, step: 0.05f, animScale: 0.05f, gameDatabase: database, tutorials: false);
+            yield return null;
+
+            yield return FaceStick(field, Direction.Left);
+            yield return PressConfirm(field);
+            yield return WaitFor(() => field.Battle.IsRunning);
+            yield return PlayUntilResult(field.Battle, answerCorrectly: true);
+            int before = field.LiftWheelFrames;
+            FindButton(field.Battle.transform, "ResultButton_Primary").onClick.Invoke();
+
+            yield return WaitFor(() => field.IsRevealingGate);
+            yield return WaitFor(() => !field.IsRevealingGate, 10f);
+            Assert.AreEqual(1, field.RevealedGates.Count);
+            Assert.AreEqual(new Vector2Int(2, 3), field.RevealedGates[0].Cell, "카메라가 비춘 곳 = 승강기");
+            StringAssert.Contains("광산으로 내려가는 승강기가 움직인다", field.LastGateBanner);
+            Assert.Greater(field.LiftWheelFrames, before + 3, "길이 열리는 연출에서 도르래 바퀴가 돎 (#334 사용자)");
             Object.Destroy(field.gameObject);
             yield return null;
         }

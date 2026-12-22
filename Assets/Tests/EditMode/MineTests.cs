@@ -270,6 +270,36 @@ namespace WordRPG.Tests
             Assert.IsTrue(Touches(shut, end), "끝 역은 문 밖 (아래 굴)");
         }
 
+        // #335 사용자: '열쇠로 여는 것 말고도 단어마이트로 터뜨려야 보스 방 — 자물쇠는 1줄만' · '승강장 아래 바위 더미를 터뜨리면 지나가게'
+        [Test]
+        public void TheBossRoomNeedsTheKeyAndAWordmiteBlastAndTheShortcutOpensFromThePlatform()
+        {
+            var map = Load("mine").Map;
+            var gate = map.FindAll(FieldTile.Gate);
+            Assert.AreEqual(3, gate.Count, "자물쇠 문은 1줄 (세로 3칸)");
+            Assert.AreEqual(1, gate.Select(c => c.x).Distinct().Count());
+            var boss = map.BossPosition.Value;
+            // 문을 열어도 바위 더미를 안 터뜨리면 보스에 못 감 (추격 레일을 거꾸로 타는 길은 빼고)
+            Assert.IsFalse(Touches(FieldReach.Flood(map, gatesOpen: true, hazeCleared: _ => false, chaseOpen: false), boss), "열쇠만으로는 안 됨");
+            Assert.IsTrue(Touches(FieldReach.Flood(map, gatesOpen: true, chaseOpen: false), boss), "문 + 바위 더미 폭파 = 보스 방");
+            Assert.IsTrue(gate.Any(g => new[] { Vector2Int.left, Vector2Int.right }.Any(d => map.Get(g + d) == FieldTile.Boulder)), "바위 더미는 문 바로 안쪽");
+
+            // 승강장 방에서 걸어서(레일·폭파 없이) 닿는 바위 더미가 있음 = 위에서 터뜨리면 아래 굴 서쪽 길로 이어짐
+            var walk = new HashSet<Vector2Int> { map.Start };
+            var queue = new Queue<Vector2Int>(walk);
+            while (queue.Count > 0)
+            {
+                var cell = queue.Dequeue();
+                foreach (var d in new[] { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right })
+                    if (map.IsWalkable(cell + d) && walk.Add(cell + d)) queue.Enqueue(cell + d);
+            }
+            var shortcut = map.FindAll(FieldTile.Boulder).Where(b => Touches(walk, b)).ToList();
+            Assert.IsNotEmpty(shortcut, "승강장 방 바로 아래 바위 더미");
+            var below = shortcut.Select(b => b + Vector2Int.down).First(c => map.IsWalkable(c));
+            Assert.IsFalse(walk.Contains(below), "터뜨리기 전엔 막힘");
+            Assert.IsTrue(FieldReach.Flood(map, gatesOpen: false, hazeCleared: _ => true).Contains(below), "터뜨리면 아래 길로");
+        }
+
         [Test]
         public void WordmiteComesFirstAndTheKeyIsBehindABoulder()
         {

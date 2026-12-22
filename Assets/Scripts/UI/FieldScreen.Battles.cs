@@ -321,7 +321,11 @@ namespace WordRPG.UI
             cameraFocus = focus;
             UpdateCamera();
             StartCoroutine(cutscene.PlaySmoke(cam, gateCenter, animationScale));
-            if (lift) Sound.Play(Sfx.LiftCreak); // 승강기는 그림 그대로 — 도르래가 삐걱 풀림
+            if (lift)
+            {
+                Sound.Play(Sfx.LiftCreak); // 승강기는 그림 그대로 — 도르래가 삐걱 풀리며
+                WakeLiftWheel(gate.Cell);  // 바퀴가 돌기 시작했다가 천천히 멈춤 (#334 사용자)
+            }
             else tilemap.SetTile(new Vector3Int(gate.Cell.x, gate.Cell.y, 0), DoorTile(gate.Area, gate.Cell, false));
             string target = gate.Exit.Target != null ? gate.Exit.Target.DisplayName : "새 지역";
             cutscene.ShowBanner(lift ? $"{UiKit.WithJosa(target, "으로", "로")} 내려가는 승강기가 움직인다!" : $"{UiKit.WithJosa(target, "으로", "로")} 가는 길이 열렸다!");

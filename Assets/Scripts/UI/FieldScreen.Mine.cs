@@ -27,6 +27,7 @@ namespace WordRPG.UI
         public int LiftDescents { get; private set; }    // 긴 내려가는 연출을 본 수
         public int LiftWheelFrames { get; private set; } // 필드 승강기 바퀴 그림을 넘긴 수 (#326)
         public int LiftCutsceneWheelFrames { get; private set; } // 내려가는 연출에서 넘긴 수 (#326)
+        public float LiftCutsceneRopeMoved { get; private set; } // 내려가는 연출에서 위 밧줄 무늬가 흘러간 거리 (#334)
         public int CartRides { get; private set; }
         public int BouldersBlasted { get; private set; }
         public int BlastFizzles { get; private set; }
@@ -121,7 +122,7 @@ namespace WordRPG.UI
             bubble.Hide();
             Sound.Play(Sfx.LiftCreak);
             // 바퀴가 천천히 돌기 시작해 빨라지는 것을 잠깐 보여 주고 어두워짐 (어두워지는 동안에도 돎)
-            StartCoroutine(TurnLiftWheel(liftCell, down, (LiftSpinUpSeconds + 0.4f) * animationScale, true));
+            StartCoroutine(TurnLiftWheel(liftCell, down, (LiftSpinUpSeconds + 0.4f) * animationScale, LiftSpin.SpeedUp));
             yield return new WaitForSecondsRealtime(LiftSpinUpSeconds * animationScale);
             var cutscene = GateCutscene.Create(transform);
             yield return cutscene.Fade(0f, 1f, 0.4f * animationScale);
@@ -132,6 +133,7 @@ namespace WordRPG.UI
                 yield return cutscene.Fade(1f, 0f, 0.3f * animationScale);
                 yield return view.Play(animationScale);
                 LiftCutsceneWheelFrames += view.WheelFrames;
+                LiftCutsceneRopeMoved += view.RopeMoved;
                 yield return cutscene.Fade(0f, 1f, 0.35f * animationScale);
                 Destroy(view.gameObject);
                 hudCanvas.enabled = true;
@@ -143,7 +145,7 @@ namespace WordRPG.UI
             SnapPlayer();
             LiftRides++;
             SaveNow();
-            StartCoroutine(TurnLiftWheel(lift, down, LiftSlowDownSeconds * animationScale, false)); // 막 도착한 승강기 — 밝아지며 바퀴가 천천히 멈춤
+            StartCoroutine(TurnLiftWheel(lift, down, LiftSlowDownSeconds * animationScale, LiftSpin.SlowDown)); // 막 도착한 승강기 — 밝아지며 바퀴가 천천히 멈춤
             yield return cutscene.Fade(1f, 0f, 0.4f * animationScale);
             Destroy(cutscene.gameObject);
             transitioning = false;
@@ -153,11 +155,17 @@ namespace WordRPG.UI
 
         private const float LiftSpinUpSeconds = 1.0f;   // 어두워지기 전 바퀴가 도는 것을 보여 주는 시간 (#326)
         private const float LiftSlowDownSeconds = 1.1f; // 도착한 뒤 바퀴가 멈출 때까지
+        private const float LiftWakeSeconds = 2.0f;     // 보스를 이겨 승강기가 움직이는 연출에서 바퀴가 돌다 멈출 때까지 (#334 — 글이 떠 있는 2.2초 안)
+
+        // 바퀴 빠르기: 빨라지며 돎(탈 때) · 돌다가 멈춤(도착) · 풀려 돌기 시작했다가 천천히 멈춤(보스를 이긴 뒤 길이 열리는 연출 #334)
+        private enum LiftSpin { SpeedUp, SlowDown, StartThenStop }
+
+        // 보스를 이겨 승강기가 움직이는 연출 (#334 사용자: '두더지를 처치한 후 카메라로 비출 때 도르래가 움직이는 모션이 나왔으면') — 내려가는 방향(시계 반대)으로
+        private void WakeLiftWheel(Vector2Int cell) => StartCoroutine(TurnLiftWheel(cell, true, LiftWakeSeconds * animationScale, LiftSpin.StartThenStop));
 
         // 도르래 바퀴 돌리기 (#326 사용자): 그 칸 큰 그림(Tiles/Cave_Lift_prop)을 LiftArt 장으로 넘김. down = 바퀴가 시계 반대(왼쪽 줄 내려감).
-        // speedUp = 천천히 → 다 돌 때까지 빨라짐 / 아니면 다 돌다가 천천히 멈춤 (멈춘 장 그대로 — 처음 그림으로 튀지 않게).
-        // 지역이 바뀌어 그림이 지워지면 그냥 끝
-        private IEnumerator TurnLiftWheel(Vector2Int cell, bool down, float seconds, bool speedUp)
+        // spin = 빠르기 모양 (LiftSpin). 멈출 땐 멈춘 장 그대로 — 처음 그림으로 튀지 않게. 지역이 바뀌어 그림이 지워지면 그냥 끝
+        private IEnumerator TurnLiftWheel(Vector2Int cell, bool down, float seconds, LiftSpin spin)
         {
             var frames = LiftArt.Frames();
             if (frames == null || !propAt.TryGetValue(cell, out var prop) || prop == null) yield break;
@@ -170,7 +178,9 @@ namespace WordRPG.UI
             {
                 if (prop == null) yield break;
                 float k = seconds > 0f ? t / seconds : 1f;
-                float speed = speedUp ? Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(k * 1.6f)) : Mathf.Lerp(1f, 0.2f, k);
+                float speed = spin == LiftSpin.SpeedUp ? Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(k * 1.6f))
+                    : spin == LiftSpin.SlowDown ? Mathf.Lerp(1f, 0.2f, k)
+                    : k < 0.55f ? Mathf.Lerp(0.25f, 1f, Mathf.Clamp01(k / 0.35f)) : Mathf.Lerp(1f, 0.15f, (k - 0.55f) / 0.45f);
                 turned += LiftArt.FramesPerSecond * speed * Time.unscaledDeltaTime / scale;
                 int index = LiftArt.Index(turned, frames.Length, down);
                 if (index != shown)
