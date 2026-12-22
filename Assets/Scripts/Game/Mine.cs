@@ -57,6 +57,31 @@ namespace WordRPG.Game
 
         public static bool IsBlasted(FieldArea area, WorldState world, Vector2Int cell) => world.HasEvent(EventId(area, cell));
 
+        // 이 자리(player)에서 터뜨릴 수 있는지 (#336 사용자): FieldArea.OneWayBoulders에 든 덩어리는 정한 쪽에 서 있을 때만 —
+        // 광산 승강장 아래 지름길은 아래(먼 길로 돌아온 쪽)에서만. 그 밖의 바위 더미는 어느 쪽에서나
+        public static bool CanBlastFrom(FieldArea area, Vector2Int cell, Vector2Int player)
+        {
+            var group = area.Map.Group(cell);
+            foreach (var oneWay in area.OneWayBoulders)
+            {
+                if (oneWay == null || !group.Contains(oneWay.Cell)) continue;
+                int minX = int.MaxValue, maxX = int.MinValue, minY = int.MaxValue, maxY = int.MinValue;
+                foreach (var at in group)
+                {
+                    minX = Mathf.Min(minX, at.x); maxX = Mathf.Max(maxX, at.x);
+                    minY = Mathf.Min(minY, at.y); maxY = Mathf.Max(maxY, at.y);
+                }
+                switch (oneWay.Side)
+                {
+                    case Direction.Down: return player.y < minY;
+                    case Direction.Up: return player.y > maxY;
+                    case Direction.Left: return player.x < minX;
+                    default: return player.x > maxX;
+                }
+            }
+            return true;
+        }
+
         // 폭파. 반환 = 이번에 열린 칸들 (바위 더미가 아니거나 이미 열렸으면 빈 목록)
         public static IReadOnlyList<Vector2Int> Blast(FieldArea area, WorldState world, Vector2Int cell)
         {

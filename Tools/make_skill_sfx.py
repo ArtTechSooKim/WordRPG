@@ -152,13 +152,16 @@ SOUNDS = {
     # 광차 '드르르르' = 바퀴가 구르는 울림(갈색 잡음, 바퀴 떨림) + 0.4초마다 레일 이음새 '덜컹' — 달리는 동안 반복 (Sound.PlayRolling, 1.6초)
     # #334 사용자: '광차 지나가는 소리를 더 키워줘 지금은 너무 작아' → 후보 B: 울림을 폰 스피커가 내는 대역(160~1000Hz)으로 올리고 덜덜 떨림 한 겹 + 덜컹을 키움, 최고 -8 → -3.
     # 폰 대역(250Hz~4kHz) 평균: 예전 -32.3dB(광산 음악보다 5dB 작음) → -23.9dB(음악보다 3dB 큼). 예전 = 갈색 잡음 lowpass 420 · 덜컹 쇠 -13 · Hit7 -11, 최고 -8.0
+    # #338 사용자: '광차는 소리 더 키워줘' (두 번째) → 리미터로 눌러 평균을 키움 (최고 +3 → 리미터 -1dB, 깎은 뒤 다시 올리지 않음):
+    # 파일 폰 대역 평균 -17.9 → -12.7dB (+5.2) — 그리고 재생 음량도 효과음 설정 × 1.5 (Sound.RollingBoost, +3.5dB). #334 B = 최고 -3.0, 리미터 없음
     "cartroll": ([(SYNTH, "anoisesrc=color=brown:duration=1.6:amplitude=0.9:seed=5", 0, 0,
                    "highpass=f=160,lowpass=f=1000,tremolo=f=13:d=0.45,afade=t=in:d=0.02,afade=t=out:st=1.58:d=0.02"),
                   (SYNTH, "anoisesrc=color=pink:duration=1.6:amplitude=0.5:seed=9", -10, 0,
                    "highpass=f=300,lowpass=f=1500,tremolo=f=26:d=0.6,afade=t=in:d=0.02,afade=t=out:st=1.58:d=0.02")]
                  + [(METAL100, "metal_hit_01", -9, ms, "lowpass=f=1300,atrim=0:0.12,asetpts=PTS-STARTPTS,afade=t=out:st=0.07:d=0.05")
                     for ms in (0, 400, 800, 1200)]
-                 + [(HIT, "Hit7", -7, ms + 70, "lowpass=f=900") for ms in (0, 400, 800, 1200)], 0, -3.0),
+                 + [(HIT, "Hit7", -7, ms + 70, "lowpass=f=900") for ms in (0, 400, 800, 1200)], 0, 3.0,
+                 {"tone": TONE + ",alimiter=limit=0.89:attack=1:release=40:level=0", "lift": False}),
     # 천장이 무너짐 '쿠구구구' (펑 바로 뒤 · 바닥·벽이 무너질 때) — #330 사용자: 안 들림 → 실제 동굴 붕괴 녹음(후보 A) + 땅울림 녹음을 조금.
     # 예전(#328)은 260Hz 아래 합성 땅울림이 대부분이라 폰 스피커가 거의 못 냄 (폰 대역에서 음악보다 3dB 작았음 → 이 소리는 +15dB, Sound.DucksMusic 포함)
     # 예전 층: 갈색 잡음 lowpass 260 + tremolo 8 · sine 38Hz · CC0 bfh1_rock_falling_01(-5, 120ms)·04(-8, 520ms), 최고 -4.0

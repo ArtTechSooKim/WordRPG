@@ -126,9 +126,12 @@ namespace WordRPG.Game
         }
 
         // 전투가 끝난 뒤(이김·도망): 쓰러진 동료는 쓰러진 채(HP 0)로 남는다 — 필드에서 따라다니지 않아 쓰러진 걸 알 수 있음,
-        // 샘·패배 회복(RestoreHero)으로 다시 일어나 따라다님 (#294 사용자. 예전 #77은 HP 1로 일어났음)
+        // 샘·패배 회복(RestoreHero)으로 다시 일어나 따라다님 (#294 사용자. 예전 #77은 HP 1로 일어났음).
+        // 주인공만 쓰러진 채 동료가 이겼으면 주인공은 HP 1로 (#337 사용자 — 예전엔 HP 0으로 걷다가 다음 전투가 시작될 때 둘 다 다 회복됐음.
+        // 쓰러진 아군을 일으키는 부활 물약은 2.0 — #333)
         public void AfterBattle()
         {
+            Hero.ReviveIfFainted();
         }
 
         public Companion FindCompanion(CompanionData data) => companions.Find(c => c.Data == data);

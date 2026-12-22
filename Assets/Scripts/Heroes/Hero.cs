@@ -375,6 +375,12 @@ namespace WordRPG.Heroes
         // 저장된 HP로 맞출 때 (0 ~ 최대 HP)
         public void SetHp(int hp) => CurrentHp = Math.Max(0, Math.Min(hp, Stats.MaxHp));
 
+        // 쓰러졌는데 동료가 이기거나 도망쳐서 전투가 끝났을 때: HP 1로 일어남 (#337 사용자 — 예전엔 HP 0으로 걷다가 다음 전투에서 둘 다 다 회복됐음)
+        public void ReviveIfFainted()
+        {
+            if (IsFainted) CurrentHp = 1;
+        }
+
         private void ClampHp()
         {
             if (CurrentHp > Stats.MaxHp) CurrentHp = Stats.MaxHp;

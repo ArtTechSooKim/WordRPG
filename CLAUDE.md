@@ -52,7 +52,7 @@
      version을 올리면 예전 앱은 그 세이브를 '너무 새로움'으로 보고 건드리지 않음 (GameManager.SaveBlocked, 깨진 세이브와 구분)
    - 게임 진행 상태는 `GameManager.Instance.Session`에서 얻고, 바뀌면 `GameManager.Save()` 호출
    - 동료 (#77, 1.1): 데이터 = `CompanionData` SO(companionId — 출시 뒤 바꾸지 말 것, 얼굴 = Art/NinjaAdventure/Companions/{id}.png). 세이브 칸 companions·partyCompanionId.
-     전투는 `GameSession.PartyMembers`(주인공 → 동료 차례), 경험치는 둘 다(`BattleRewardCalculator.ApplyTo`), 이긴 뒤에도 쓰러진 동료는 쓰러진 채 HP 0(#294 사용자 — 예전 #77은 HP 1)
+     전투는 `GameSession.PartyMembers`(주인공 → 동료 차례), 경험치는 둘 다(`BattleRewardCalculator.ApplyTo`), 이긴 뒤에도 쓰러진 동료는 쓰러진 채 HP 0(#294 사용자 — 예전 #77은 HP 1) · 주인공만 쓰러진 채 동료가 이기면(도망도) 주인공은 HP 1 (#337 사용자 `GameSession.AfterBattle` — 예전엔 다음 전투에서 둘 다 다 회복)
      → 필드에서 따라다니지 않음(`FieldScreen.FollowingCompanion`, 동굴 횃불도 없음, HUD 얼굴 어둡게), 샘·패배 회복(`RestoreHero`)으로 다시 따라다님.
      상처약은 누구에게 사용할지 고름 (#294): 전투 = 둘 다 사용할 수 있으면 아군 카드를 눌러(`BattleEngine.UseItem` target), 가방 = `ConfirmDialog.ShowChoice`(`GameSession.UseHealingItem(item, target)`·`CanTakePotion`) — 쓰러진 아군은 안 됨(샘에서). 얻기 = `FieldScreen.MeetCompanion`(조우 연출) — 동료를 새로 만들면 Refresh Game Database (CompanionDataTests)
    - 세션을 쓰기 시작하는 화면(필드·전투)은 `MarkPlaying()`을 불러야 저장된다 (타이틀에서 시작 전엔 저장 안 함)
@@ -169,7 +169,7 @@
      끝 역 → 보스 방 쪽은 이기기 전엔 못 탐 `MineRails.CanRide` — 도달 검사 `FieldReach.Flood(chaseOpen)`도 같음) · 'r' 달리는 레일 · '_' 낭떠러지 · '&' 큰 바위 더미(붙은 덩어리 = 하나, 세이브 = WorldState 이벤트 `boulder:{id}`, `Boulders`) ·
      't' 벽 횃불(탐험 기록에 들어오면 켜짐 '화르륵' — 세이브 칸 없음 `Torches`, 그림 Field/torch_lit·off `FieldTorch`, 빛 `CaveLight.TorchRadius`).
      **단어마이트** = 기술문서 `skilldoc_wordmite`(첫 상자 — 승강장 가까이) = FieldArea `blastTool`(광산·깊은 동굴, **가지고만 있어도**): 바위 더미·갈라진 틈 [확인] → '단어마이트를 써 볼까?' → 선제공격 QTE 한 문제(`PreemptLook` '펑!'/'피식…') —
-     맞히면 덩어리가 한 번에 날아감(틈은 곡괭이 세 번 대신 한 번), 틀리면 불발 → 다시 [확인] (#324 사용자 '한 문제로 펑'). 배우면 전투 광역 기술 '단어마이트'(SkillFx.Blast). 열쇠 K는 바위 더미 뒤 (MineDataTests). 보스 방 문 = 자물쇠 'G' 1줄(바깥) + 문 안 바위 더미 2줄 — 열쇠로 열고 단어마이트로도 터뜨려야 보스 방 · 승강장 방 바로 아래 바위 더미 = 아래 굴 서쪽 길로 가는 지름길(위·아래 어디서든) (#335 사용자).
+     맞히면 덩어리가 한 번에 날아감(틈은 곡괭이 세 번 대신 한 번), 틀리면 불발 → 다시 [확인] (#324 사용자 '한 문제로 펑'). 배우면 전투 광역 기술 '단어마이트'(SkillFx.Blast). 열쇠 K는 바위 더미 뒤 (MineDataTests). 보스 방 문 = 자물쇠 'G' 1줄(바깥) + 문 안 바위 더미 2줄 — 열쇠로 열고 단어마이트로도 터뜨려야 보스 방 · 승강장 방 바로 아래 바위 더미 = 아래 굴 서쪽 길로 가는 지름길 (#335 사용자) — 아래에서만 터짐, 위에선 '반대쪽에서라면' 귀띔 (#336 사용자: FieldArea `oneWayBoulders` · `Boulders.CanBlastFrom` — 맵에서 옮기면 `SampleDataBuilder.MineShortcutBoulder`도).
      **보스 갉아먹지네 = 기믹 Chase** (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음, `FieldScreen.MineChase`): 잠든 지네 옆 [확인] → 대사 → 깨어나 주인공 자취를 쫓아옴(걷기보다 조금 느림) →
      보스 방 아래 'c' 옆에 닿으면 저절로 광차 → 레일 추격 `ChaseRun`(광차 6 · 지네 7칸/초, 출발 거리 6, 몇 초마다 한 문제 — 맞히면 천장이 무너져 1.4초 막힘 / 틀리면 2.5칸 바짝, 끝 역 3칸 앞부터는 문제 없음) →
      끝 역 = 1페이즈 끝 → **2·3페이즈 = 더 깊은 갱도** (#327 사용자 '추격 3배': '휴.. 따돌린 것 같아' → '쿠오..!!!' → '무슨소리지?' → 바닥이 꺼져 떨어짐 — 규칙 `Game/DeepChase.cs` `DeepChase`·`DeepTunnel`(맵 186×13 글자, 광산 맵과 따로 TunnelOrigin 아래에 그림 — #328 사용자 '눈이 바쁨': 해야 할 일(문제·[선로 바꾸기]·낙석·땅속·폭탄)끼리 `MinCalmCells` 14칸(2초) 넘게, DeepChaseTests가 검사), 화면 `FieldScreen.DeepChase`):
@@ -178,7 +178,7 @@
      광차 타기 (#328 사용자: 광차 밑에 있는 것처럼 보임): `RidingCart`(MineViews — SortingGroup: 광차 뒤 → 타는 사람 윗부분만 잘라 `Top` → 광차 앞 테두리 `FrontOf`), 동료가 있으면 광차 두 대를 이어 붙임(뒤 광차 = 동료 `SetMate`)
      지네 = 마디가 길에 따라 이어지는 몸 `ChaseCentipede`(UI `ChaseViews.cs`, 그림 Field/centipede_parts.png = `python Tools/make_centipede_art.py` — 머리·마디 다리 3단·꼬리·흙더미·불룩) — 보스 방에서 자는 모습도 같은 마디 지네를 둘둘 만 채(`DrawBigBoss`, 입 다묾 `Sleeping`, 가운데 = `CoilCenter` 막히는 칸과 같은 자리) → 말 걸면 그 자리·크기 그대로 깨어남 (#328 사용자: 처음과 쫓아올 때 크기가 다름 — 한 장 그림은 전투 카드·도감용), 보스전 화면 어둡게 `ChaseGloom`(광산 0.55 · 깊은 갱도 0.85).
      소리: 단어마이트 '불붙일까?' 동안 도화선 '치이익' `Sfx.FuseHiss`(반복 `Sound.PlayLoop`/`StopLoop` — 후보 A) → 맞히면 '펑' `Sfx.WordmiteBang`(후보 B #328, 필드·추격 — 전투 기술 SkillBlast는 그대로).
-     #328 소리: 광차 구르는 소리 `Sfx.CartRoll`(#334 사용자 '너무 작아' → 폰 대역 +8dB, 광산 음악보다 3dB 큼 · 반복 — 도화선과 다른 채널 `Sound.PlayRolling`/`StopRolling`, 문제 창이 열리면 멈춤) · 펑 뒤 천장 무너짐 '쿠구구구' `CaveIn` · 선로 바꾸기 `RailSwitch` · 떨어짐 `FallWhoosh` · 광차 멈춤 `CartStop` · 사다리 `LadderStep` · 지네 다리 `CentipedeSkitter`(가까우면)
+     #328 소리: 광차 구르는 소리 `Sfx.CartRoll`(#334 사용자 '너무 작아' → 폰 대역 +8dB, 광산 음악보다 3dB 큼 → #338 '더' = 리미터 +5dB + 재생 음량 효과음 × `Sound.RollingBoost` 1.5 · 반복 — 도화선과 다른 채널 `Sound.PlayRolling`/`StopRolling`, 문제 창이 열리면 멈춤) · 펑 뒤 천장 무너짐 '쿠구구구' `CaveIn` · 선로 바꾸기 `RailSwitch` · 떨어짐 `FallWhoosh` · 광차 멈춤 `CartStop` · 사다리 `LadderStep` · 지네 다리 `CentipedeSkitter`(가까우면)
      #330 사용자 '현장감·쿠구구구가 안 들림·전투 브금 따로': 지네 큰 포효 '쿠오..!!!' `CentipedeRoar`(깨어남·페이즈가 바뀔 때만) · 짧은 으르렁 `CentipedeGrowl`(틀림·잡힘·땅속) · `CaveIn` = CC0 실제 녹음 (make_skill_sfx.py `ROAR` = Builds/music_pilot/roar, 깃 밖 — 폰 스피커는 200Hz 아래를 못 내니 가운데 소리가 있는 녹음으로) ·
      이 셋이 나는 동안 음악을 절반으로 `Sound.DucksMusic` · 추격 곡 = `Music.BossChase`(Licensed/bosschase.wav — AI 곡 `prepare_music.py`, 없으면 공용 Boss — 예전엔 동굴 보스곡)
      끝 역 = 따돌림 = 승리(보상은 전투와 같은 셈 `BattleRewardCalculator`, 보석·성유물 `relic_word_ore` 낱말 원석·사전·돌아가기 = `WinBoss` — 전투 승리와 같은 함수) / 잡히면 벌점 없이 보스 방에서 바로 다시 (사용자). 다시 싸우기도 추격(경험치·골드만).

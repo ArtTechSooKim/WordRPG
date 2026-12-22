@@ -86,6 +86,27 @@ namespace WordRPG.Tests
             Assert.IsTrue(FieldReach.Flood(map, hazeCleared: c => Boulders.IsBlasted(area, world, c)).Contains(below));
         }
 
+        // #336 사용자: '위에서는 지름길 못 터뜨리게' — 한쪽에서만 터지는 덩어리는 정한 쪽에 서 있을 때만 (덩어리의 어느 칸을 적어도 됨)
+        [Test]
+        public void AOneWayBoulderBlastsOnlyFromItsSide()
+        {
+            var area = ScriptableObject.CreateInstance<FieldArea>().Set("areaId", "mine_test").Set("map", Map).Set("theme", FieldTheme.Cave);
+            var heap = At(5, 5);
+            var above = At(5, 4);
+            var below = At(6, 6);
+            Assert.IsTrue(Boulders.CanBlastFrom(area, heap, above), "정하지 않은 바위 더미는 어느 쪽에서나");
+            Assert.IsTrue(Boulders.CanBlastFrom(area, heap, below));
+
+            area.Set("oneWayBoulders", new List<OneWayBoulder> { new OneWayBoulder(At(6, 5), Direction.Down) });
+            Assert.IsFalse(Boulders.CanBlastFrom(area, heap, above), "위에선 못 터뜨림");
+            Assert.IsTrue(Boulders.CanBlastFrom(area, heap, below), "아래에선 터뜨림");
+            Assert.IsTrue(Boulders.CanBlastFrom(area, At(6, 5), At(6, 6)), "덩어리의 다른 칸도 같음");
+
+            area.Set("oneWayBoulders", new List<OneWayBoulder> { new OneWayBoulder(At(5, 5), Direction.Up) });
+            Assert.IsTrue(Boulders.CanBlastFrom(area, heap, above));
+            Assert.IsFalse(Boulders.CanBlastFrom(area, heap, below));
+        }
+
         [Test]
         public void ATorchLightsWhenTheHeroComesNear()
         {
@@ -271,10 +292,12 @@ namespace WordRPG.Tests
         }
 
         // #335 사용자: '열쇠로 여는 것 말고도 단어마이트로 터뜨려야 보스 방 — 자물쇠는 1줄만' · '승강장 아래 바위 더미를 터뜨리면 지나가게'
+        // #336 사용자: '위에서는 지름길 못 터뜨리게' — 아래(먼 길로 돌아온 쪽)에서만
         [Test]
-        public void TheBossRoomNeedsTheKeyAndAWordmiteBlastAndTheShortcutOpensFromThePlatform()
+        public void TheBossRoomNeedsTheKeyAndAWordmiteBlastAndTheShortcutOpensFromBelow()
         {
-            var map = Load("mine").Map;
+            var mine = Load("mine");
+            var map = mine.Map;
             var gate = map.FindAll(FieldTile.Gate);
             Assert.AreEqual(3, gate.Count, "자물쇠 문은 1줄 (세로 3칸)");
             Assert.AreEqual(1, gate.Select(c => c.x).Distinct().Count());
@@ -284,7 +307,7 @@ namespace WordRPG.Tests
             Assert.IsTrue(Touches(FieldReach.Flood(map, gatesOpen: true, chaseOpen: false), boss), "문 + 바위 더미 폭파 = 보스 방");
             Assert.IsTrue(gate.Any(g => new[] { Vector2Int.left, Vector2Int.right }.Any(d => map.Get(g + d) == FieldTile.Boulder)), "바위 더미는 문 바로 안쪽");
 
-            // 승강장 방에서 걸어서(레일·폭파 없이) 닿는 바위 더미가 있음 = 위에서 터뜨리면 아래 굴 서쪽 길로 이어짐
+            // 승강장 방에서 걸어서(레일·폭파 없이) 닿는 바위 더미가 있음 = 지름길 (터뜨리면 아래 굴 서쪽 길과 이어짐)
             var walk = new HashSet<Vector2Int> { map.Start };
             var queue = new Queue<Vector2Int>(walk);
             while (queue.Count > 0)
@@ -298,6 +321,18 @@ namespace WordRPG.Tests
             var below = shortcut.Select(b => b + Vector2Int.down).First(c => map.IsWalkable(c));
             Assert.IsFalse(walk.Contains(below), "터뜨리기 전엔 막힘");
             Assert.IsTrue(FieldReach.Flood(map, gatesOpen: false, hazeCleared: _ => true).Contains(below), "터뜨리면 아래 길로");
+
+            // 한쪽에서만: 그 바위 더미는 아래에서만 터지고, 아래쪽은 그 바위 더미를 안 터뜨려도 먼 길(레일·아래 굴·서쪽 길)로 닿음
+            var oneWay = mine.OneWayBoulders.Single();
+            Assert.AreEqual(Direction.Down, oneWay.Side);
+            var heap = map.Group(oneWay.Cell);
+            Assert.AreEqual(FieldTile.Boulder, map.Get(oneWay.Cell), "적은 칸이 바위 더미 (맵을 옮기면 같이 고칠 것)");
+            CollectionAssert.IsSubsetOf(shortcut, heap, "적은 바위 더미 = 승강장 아래 지름길");
+            var above = shortcut.Select(b => b + Vector2Int.up).First(c => walk.Contains(c));
+            Assert.IsFalse(Boulders.CanBlastFrom(mine, oneWay.Cell, above), "위(승강장 쪽)에선 못 터뜨림");
+            Assert.IsTrue(Boulders.CanBlastFrom(mine, oneWay.Cell, below), "아래에선 터뜨림");
+            var longWay = FieldReach.Flood(map, gatesOpen: false, hazeCleared: c => !heap.Contains(c));
+            Assert.IsTrue(longWay.Contains(below), "아래쪽은 먼 길로 닿아야 지름길을 열 수 있음");
         }
 
         [Test]

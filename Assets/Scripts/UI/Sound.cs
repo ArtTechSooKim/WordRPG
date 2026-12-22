@@ -94,6 +94,11 @@ namespace WordRPG.UI
 
         private static float MusicVolume => (Settings?.MusicVolume ?? GameSettings.DefaultMusicVolume) * MusicBase;
         private static float SfxVolume => Settings?.SfxVolume ?? GameSettings.DefaultSfxVolume;
+
+        // 광차 '드르르르'는 다른 효과음보다 크게 (#338 사용자: '광차는 소리 더 키워줘' 두 번째 — 파일도 리미터로 키움, make_skill_sfx.py).
+        // 소리 칸은 1을 넘지 못하니 효과음 설정이 크면 1에서 멈춤
+        public const float RollingBoost = 1.5f;
+        private static float RollingVolume => Mathf.Min(1f, SfxVolume * RollingBoost);
         private static float AmbienceVolume => SfxVolume * AmbienceBase;
 
         // 설정 화면에서 음량을 바꾸면 바로 반영
@@ -193,7 +198,7 @@ namespace WordRPG.UI
             var clip = LoadSfx(effect);
             if (clip == null) return;
             rolling.clip = clip;
-            rolling.volume = SfxVolume;
+            rolling.volume = RollingVolume;
             rolling.Play();
         }
 

@@ -617,6 +617,8 @@ namespace WordRPG.EditorTools
             SetBossGate(minePath, mineKey, 180);
             SetBlastTool(minePath, wordmiteDoc);
             SetBlastTool(deepCavePath, wordmiteDoc); // 깊은 동굴의 갈라진 틈도 단어마이트로 한 번에 (곡괭이 상위호환)
+            // #336 사용자: 승강장 아래 지름길 바위 더미는 아래(서쪽 긴 길로 돌아온 쪽)에서만 — 위에서 터뜨리면 레일·큰 낭떠러지·동쪽 굴을 건너뜀
+            SetOneWayBoulders(minePath, new OneWayBoulder(MineShortcutBoulder, Direction.Down));
             ConfigureAreaIfNew(minePath, so =>
             {
                 Prop(so, "theme").enumValueIndex = (int)FieldTheme.Cave;
@@ -1011,6 +1013,9 @@ namespace WordRPG.EditorTools
                 "################################\n" +
                 "################################\n" +
                 "################################\n";
+
+        // 광산 승강장 아래 지름길 바위 더미의 한 칸 (#336 — MineMap 14째 줄 '&&&' 가운데, 맵 좌표 y = 아래부터)
+        public static readonly Vector2Int MineShortcutBoulder = new Vector2Int(5, 58);
 
         // 황금 너구리가 도망가 서는 자리 (맵 좌표 — 입구 앞 → 오른쪽 위 → 오른쪽 아래 → 연못 옆) · 잡으면 주는 골드 (#292 사용자: 100 · 150 · 200 · 1000)
         public static readonly Vector2Int[] GoldRaccoonSpots = { new Vector2Int(10, 11), new Vector2Int(24, 17), new Vector2Int(22, 6), new Vector2Int(12, 8) };
@@ -1823,6 +1828,23 @@ namespace WordRPG.EditorTools
             if (area == null || area.BlastTool != null) return;
             var so = new SerializedObject(area);
             Prop(so, "blastTool").objectReferenceValue = blastTool;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 한쪽에서만 터뜨릴 수 있는 바위 더미 (#336) — 비어 있을 때만 (인스펙터에서 바꾼 값은 유지)
+        private static void SetOneWayBoulders(string areaPath, params OneWayBoulder[] boulders)
+        {
+            var area = AssetDatabase.LoadAssetAtPath<FieldArea>(areaPath);
+            if (area == null || area.OneWayBoulders.Count > 0) return;
+            var so = new SerializedObject(area);
+            var list = Prop(so, "oneWayBoulders");
+            list.arraySize = boulders.Length;
+            for (int i = 0; i < boulders.Length; i++)
+            {
+                var entry = list.GetArrayElementAtIndex(i);
+                entry.FindPropertyRelative("cell").vector2IntValue = boulders[i].Cell;
+                entry.FindPropertyRelative("side").enumValueIndex = (int)boulders[i].Side;
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

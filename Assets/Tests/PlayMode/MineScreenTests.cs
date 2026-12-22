@@ -220,6 +220,15 @@ namespace WordRPG.Tests
             var doc = TestData.Item("skilldoc_wordmite").Set("kind", ItemKind.SkillDocument);
             area.Set("blastTool", doc);
             session.Inventory.Add(doc);
+
+            // #336 사용자 '위에서는 지름길 못 터뜨리게': 한쪽(아래)에서만 터지는 바위 더미면 위에선 귀띔만 — 단어마이트가 있어도 창이 안 뜸
+            area.Set("oneWayBoulders", new List<OneWayBoulder> { new OneWayBoulder(new Vector2Int(5, 3), Direction.Down) });
+            yield return new WaitForSecondsRealtime(0.7f);
+            yield return PressConfirm(field);
+            StringAssert.Contains("반대쪽에서라면", field.LastMineLine);
+            Assert.IsNull(Showing(field, "DialogConfirmButton"), "위에선 확인 창이 안 뜸");
+            area.Set("oneWayBoulders", new List<OneWayBoulder>());
+
             yield return new WaitForSecondsRealtime(0.7f);
             yield return PressConfirm(field);
             var light = Showing(field, "DialogConfirmButton");

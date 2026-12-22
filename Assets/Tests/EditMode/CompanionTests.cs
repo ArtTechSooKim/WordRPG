@@ -98,6 +98,29 @@ namespace WordRPG.Tests
             Assert.AreEqual(companion.Stats.MaxHp, companion.CurrentHp, "샘·패배 뒤 회복은 동료도 — 다시 따라다님");
         }
 
+        // #337 사용자: '전투가 끝났을 때 주인공과 아라 중 아라만 생존했다면 주인공이 다 회복된 상태가 아니라 체력 1로'
+        [Test]
+        public void AHeroWhoFellWhileTheCompanionWonGetsUpWithOneHp()
+        {
+            var session = Session();
+            var companion = session.AddCompanion(Ara());
+            companion.TakeDamage(5);
+            int companionHp = companion.CurrentHp;
+            session.Hero.TakeDamage(9999);
+            Assert.IsFalse(session.CanFight);
+            session.AfterBattle();
+            Assert.AreEqual(1, session.Hero.CurrentHp, "주인공은 HP 1로 일어남");
+            Assert.IsTrue(session.CanFight, "다음 전투에서 둘 다 다 회복되지 않음");
+            Assert.AreEqual(companionHp, companion.CurrentHp, "살아남은 동료 HP는 그대로");
+
+            session.Hero.RestoreFully();
+            session.Hero.TakeDamage(3);
+            int heroHp = session.Hero.CurrentHp;
+            Assert.Greater(heroHp, 1);
+            session.AfterBattle();
+            Assert.AreEqual(heroHp, session.Hero.CurrentHp, "쓰러지지 않았으면 그대로");
+        }
+
         // #294 사용자: 상처약을 누구에게 사용할지 고름 (필드 가방) — 주인공·함께 다니는 동료. 쓰러진 동료·HP가 가득한 쪽은 안 됨
         [Test]
         public void AFieldPotionCanBeGivenToTheCompanion()

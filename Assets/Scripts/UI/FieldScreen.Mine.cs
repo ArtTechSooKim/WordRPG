@@ -363,6 +363,12 @@ namespace WordRPG.UI
         {
             if (transitioning || Boulders.IsBlasted(area, session.World, cell)) return;
             if (moving) SnapPlayer();
+            if (!Boulders.CanBlastFrom(area, cell, walker.Position))
+            {
+                // #336 사용자: 지름길 바위는 먼 길로 돌아온 쪽에서만 — 여기선 '저쪽에서라면' 귀띔만 (단어마이트가 있든 없든)
+                SayMine("바위 더미가 빈틈없이 꽉 박혀 있다…\n반대쪽에서라면 터뜨릴 수 있을 것 같다", 3.5f);
+                return;
+            }
             if (!Wordmite.Has(area, session))
             {
                 SayMine("커다란 바위 더미가 길을 막고 있다…\n폭탄이라도 있으면 날려 버릴 텐데", 3.5f);

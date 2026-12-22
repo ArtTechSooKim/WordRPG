@@ -59,6 +59,28 @@ namespace WordRPG.Field
         }
     }
 
+    // 한쪽에서만 터뜨릴 수 있는 큰 바위 더미 (#336 사용자: 광산 승강장 아래 지름길은 아래에서만 —
+    // 위에서 터뜨리면 레일·큰 낭떠러지·동쪽 굴을 건너뜀). 규칙 = Boulders.CanBlastFrom
+    [Serializable]
+    public class OneWayBoulder
+    {
+        [Tooltip("바위 더미 안의 한 칸 (맵 좌표 — x = 왼쪽부터, y = 아래부터)")]
+        [SerializeField] private Vector2Int cell;
+        [Tooltip("주인공이 바위 더미의 이쪽에 서 있을 때만 터뜨릴 수 있음 (Down = 아래에서만)")]
+        [SerializeField] private Direction side;
+
+        public Vector2Int Cell => cell;
+        public Direction Side => side;
+
+        private OneWayBoulder() { } // Unity 직렬화용
+
+        public OneWayBoulder(Vector2Int cell, Direction side)
+        {
+            this.cell = cell;
+            this.side = side;
+        }
+    }
+
     // 보스를 물리치면 열리는 출입구 하나 (어느 지역의 어느 칸)
     public readonly struct AreaGate
     {
@@ -201,6 +223,8 @@ namespace WordRPG.Field
         [SerializeField] private ItemData crackTool;
         [Tooltip("1.5 광산 (#324): 큰 바위 더미 '&'를 폭파하고 갈라진 틈도 한 번에 벌리는 도구 (기술문서 단어마이트 — 가지고만 있어도)")]
         [SerializeField] private ItemData blastTool;
+        [Tooltip("한쪽에서만 터뜨릴 수 있는 바위 더미 (#336 — 지름길: 먼 길로 돌아온 쪽에서만). 비우면 모든 바위 더미를 어느 쪽에서나")]
+        [SerializeField] private List<OneWayBoulder> oneWayBoulders = new List<OneWayBoulder>();
 
         [NonSerialized] private FieldMap parsed;
         [NonSerialized] private string parsedFrom;
@@ -236,6 +260,7 @@ namespace WordRPG.Field
         public ItemData CrackTool => crackTool;
         public ItemData BlastTool => blastTool;
         public string BoulderId(Vector2Int position) => ChestId(position); // 큰 바위 더미 (#324)
+        public IReadOnlyList<OneWayBoulder> OneWayBoulders => oneWayBoulders ?? (IReadOnlyList<OneWayBoulder>)Array.Empty<OneWayBoulder>();
         public IReadOnlyList<Vector2Int> GoldRaccoonSpots => goldRaccoonSpots ?? (IReadOnlyList<Vector2Int>)Array.Empty<Vector2Int>();
         public IReadOnlyList<int> GoldRaccoonGold => goldRaccoonGold ?? (IReadOnlyList<int>)Array.Empty<int>();
 
