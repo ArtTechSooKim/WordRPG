@@ -264,6 +264,65 @@ namespace WordRPG.Tests
             yield return null;
         }
 
+        // ------------------------------------------------------------------ 보스 낌새 · 광부의 기록 (#339)
+
+        // 12×7. 시작 P (4,2) = 낌새 칸, 바로 위 R (4,3) = 광부의 기록. 지네 길 = 오른쪽 벽 (11,1) → 왼쪽 벽 (0,1) — 주인공 한 칸 아래를 지나감
+        private const string OmenMap =
+            "############\n" +
+            "#B.........#\n" +
+            "#..........#\n" +
+            "#...R......#\n" +
+            "#...P......#\n" +
+            "#..........#\n" +
+            "############";
+
+        // #339 사용자 '뜬금없이 지네가 나오나? → 추천대로 + 지네가 사사삭 지나가는 연출'
+        [UnityTest]
+        public IEnumerator TheCentipedeScurriesPastOnceAndTheMinerRecordReads()
+        {
+            var gnaw = TestData.Skill("gnaw", SkillKind.Damage, SkillTarget.SingleEnemy, 3);
+            var centipede = TestData.Species("centipede", new MonsterStats(140, 10, 10), new MonsterStats(0, 0, 0), gnaw).Set("displayName", "갉아먹지네");
+            var area = Area("mine_test", "광산", OmenMap, 7).Set("boss", new BossEncounter(centipede, 6))
+                .Set("records", new List<string> { "밤마다 벽 너머에서 사각사각 소리가 난다." })
+                .Set("recordName", "광부의 기록").Set("recordIntro", "벽에 옛 광부가 급히 새긴 글이 있다…")
+                .Set("bossOmenTrigger", new Vector2Int(4, 2))
+                .Set("bossOmenPath", new List<Vector2Int> { new Vector2Int(11, 1), new Vector2Int(0, 1) });
+            var session = Session(area);
+            var sounds = new List<Sfx>();
+            Sound.Recorder = (effect, _) => sounds.Add(effect);
+            var field = Field(area, session, 0.5f);
+            yield return WaitFor(() => field.IsOmenRunning, 2f);
+
+            Assert.IsTrue(field.IsOmenRunning, "보스를 이기기 전 그 칸에 서면 바로");
+            Assert.IsTrue(session.World.HasEvent(BossOmen.EventId(area)), "시작하자마자 기록 — 중간에 앱을 꺼도 다시 안 나옴");
+            Assert.IsTrue(field.IsInBattle, "지나가는 동안 다른 것이 눌리지 않음");
+            yield return WaitFor(() => !field.IsOmenRunning, 10f);
+            Sound.Recorder = null;
+            Assert.AreEqual(1, field.BossOmens);
+            Assert.Greater(field.OmenSegmentsSeen, 3, "벽에서 나와 바닥 위로 마디가 보임");
+            CollectionAssert.Contains(sounds, Sfx.CentipedeSkitter, "다리 '사사삭'");
+            StringAssert.Contains("지나갔지", field.LastMineLine);
+            Assert.IsNull(field.transform.Find("OmenEyes"), "지나간 뒤엔 눈도 치움");
+            Assert.AreEqual(0, field.GetComponentsInChildren<ChaseCentipede>().Length, "지네도 치움");
+
+            // 다시 와도 한 번만
+            yield return HoldStick(field, Direction.Right, () => field.PlayerCell.x >= 6);
+            yield return HoldStick(field, Direction.Left, () => field.PlayerCell.x <= 4);
+            Assert.AreEqual(new Vector2Int(4, 2), field.PlayerCell);
+            yield return null;
+            Assert.IsFalse(field.IsOmenRunning, "한 번만");
+            Assert.AreEqual(1, field.BossOmens);
+
+            // 광부의 기록: 이 지역의 앞말 + 글
+            yield return new WaitForSecondsRealtime(0.5f);
+            yield return FaceStick(field, Direction.Up);
+            yield return PressConfirm(field);
+            Assert.AreEqual("밤마다 벽 너머에서 사각사각 소리가 난다.", field.LastRecordRead);
+            StringAssert.Contains("벽에 옛 광부가 급히 새긴 글이 있다", AllText(field), "깊은 동굴(첫 기록)과 다른 앞말");
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
         // ------------------------------------------------------------------ 보스 추격
 
         private const float TestTunnelZoom = 15f;

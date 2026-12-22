@@ -92,6 +92,26 @@ namespace WordRPG.Game
         }
     }
 
+    // 보스 낌새 (#339 사용자: '지네가 사사삭 지나가는 연출'): 보스를 이기기 전 FieldArea.BossOmenTrigger 가까이(옆 칸까지) 처음 오면
+    // 보스가 벽 속에서 나와 BossOmenPath를 따라 앞을 지나가 벽으로 사라짐 — 세이브마다 한 번 (WorldState 이벤트 boss_omen:{areaId})
+    public static class BossOmen
+    {
+        public const string EventPrefix = "boss_omen:";
+
+        public static string EventId(FieldArea area) => EventPrefix + area.AreaId;
+
+        public static bool Has(FieldArea area) => area != null && area.BossOmenPath.Count >= 2 && area.Boss != null;
+
+        public static bool IsDue(FieldArea area, WorldState world, Vector2Int player)
+        {
+            if (!Has(area) || world == null || world.IsBossDefeated(area.BossId) || world.HasEvent(EventId(area))) return false;
+            var offset = player - area.BossOmenTrigger;
+            return Mathf.Abs(offset.x) <= 1 && Mathf.Abs(offset.y) <= 1;
+        }
+
+        public static void Mark(FieldArea area, WorldState world) => world.MarkEvent(EventId(area));
+    }
+
     // 단어마이트 (#324 사용자 — 곡괭이질의 상위호환): 기술문서를 가지고만 있어도(배우지 않아도) 필드에서 씀.
     // 바위 더미는 단어마이트로만, 갈라진 틈은 곡괭이(연속 세 번) 대신 단어마이트 한 번으로도
     public static class Wordmite

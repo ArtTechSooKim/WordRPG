@@ -27,7 +27,7 @@ MonoBehaviour:
 
     #####::::Pj:::::##################___________##t::::::##
 
-    ####::::::j::::L:##########t#####_____________#:::::C:##
+    ####::::::j::::L:###R######t#####_____________#:::::C:##
 
     ####::::::::::::::b:::b:::b::###_______________:::::::t#
 
@@ -117,7 +117,7 @@ MonoBehaviour:
 
     ####:::::::::::#####:::#####:::,,,,,,,,,,,::::::::::::##
 
-    ###:::::::::::::####:::t###:::::,,,,,,,,,:::::::::::::##
+    ###:::::::::::::####:::t#R#:::::,,,,,,,,,:::::::::::::##
 
     ###::::::B::::::#&&G::::::::::::::,,,,,:::::::::::::::##
 
@@ -222,9 +222,22 @@ MonoBehaviour:
   dictionaryName: "\uAD11\uC0B0\uC758 \uC0AC\uC804"
   goldRaccoonSpots: []
   goldRaccoonGold: 
-  records: []
+  records:
+  - "\uBC24\uB9C8\uB2E4 \uBCBD \uB108\uBA38\uC5D0\uC11C \uC0AC\uAC01\uC0AC\uAC01 \uC18C\uB9AC\uAC00 \uB09C\uB2E4.\n\uB0B1\uB9D0\uC11D\uC744 \uCE94 \uC790\uB9AC\uB9CC \uACE8\uB77C\uC11C."
+  - "\uADF8\uB188\uC774 \uAC31\uB3C4\uB97C \uD1B5\uC9F8\uB85C \uAC09\uC544 \uBA39\uC5C8\uB2E4. \uC2B9\uAC15\uAE30\uB97C \uBA48\uCD98\uB2E4.\n\uC544\uBB34\uB3C4 \uB0B4\uB824\uC624\uC9C0 \uB9C8\uB77C."
+  recordName: "\uAD11\uBD80\uC758 \uAE30\uB85D"
+  recordIntro: "\uBCBD\uC5D0 \uC61B \uAD11\uBD80\uAC00 \uAE09\uD788 \uC0C8\uAE34 \uAE00\uC774 \uC788\uB2E4\u2026"
   crackTool: {fileID: 0}
   blastTool: {fileID: 11400000, guid: a262aa602be0226458929ff6b36d0fe2, type: 2}
   oneWayBoulders:
   - cell: {x: 5, y: 58}
     side: 1
+  bossOmenTrigger: {x: 51, y: 26}
+  bossOmenPath:
+  - {x: 55, y: 24}
+  - {x: 50, y: 24}
+  - {x: 45, y: 23}
+  - {x: 39, y: 24}
+  - {x: 33, y: 23}
+  - {x: 28, y: 22}
+  - {x: 25, y: 22}

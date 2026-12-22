@@ -219,12 +219,22 @@ namespace WordRPG.Field
         [Header("깊은 동굴 — 첫 기록 R · 갈라진 틈 % (#310)")]
         [Tooltip("벽에 새긴 첫 기록 'R'의 글 — 맵의 R을 위→아래, 왼→오른 순서로 한 줄씩. 사용자가 고쳐 쓴 글이 기준 (Docs/GameStory/깊은동굴_시놉시스.md)")]
         [SerializeField] private List<string> records = new List<string>();
+        [Tooltip("기록 'R'의 이름표 (비우면 표의 기본 '첫 기록'). 광산 = '광부의 기록' (#339)")]
+        [SerializeField] private string recordName;
+        [Tooltip("기록을 읽을 때 앞에 붙는 혼잣말 (비우면 '벽에 옛 글자가 새겨져 있다…'). 광산 = 옛 광부가 새긴 글 (#339)")]
+        [SerializeField] private string recordIntro;
         [Tooltip("갈라진 틈 '%'을 벌리는 도구 = 기술문서 '곡괭이질'. 가방에 있거나 배웠으면 [확인]으로 곡괭이질 (PickCracks)")]
         [SerializeField] private ItemData crackTool;
         [Tooltip("1.5 광산 (#324): 큰 바위 더미 '&'를 폭파하고 갈라진 틈도 한 번에 벌리는 도구 (기술문서 단어마이트 — 가지고만 있어도)")]
         [SerializeField] private ItemData blastTool;
         [Tooltip("한쪽에서만 터뜨릴 수 있는 바위 더미 (#336 — 지름길: 먼 길로 돌아온 쪽에서만). 비우면 모든 바위 더미를 어느 쪽에서나")]
         [SerializeField] private List<OneWayBoulder> oneWayBoulders = new List<OneWayBoulder>();
+
+        [Header("보스 낌새 — 사사삭 지나감 (#339)")]
+        [Tooltip("보스를 이기기 전, 이 칸 가까이(옆 칸까지) 처음 오면 보스가 벽 속에서 나와 앞을 사사삭 지나감 — 세이브마다 한 번 (BossOmen). 광산 = 경사 레일에서 내리는 칸")]
+        [SerializeField] private Vector2Int bossOmenTrigger;
+        [Tooltip("보스가 지나가는 길 (맵 좌표, 차례대로) — 첫 칸·끝 칸은 벽 속 (벽에서 나와 벽으로 사라짐). 두 칸보다 적으면 낌새 없음")]
+        [SerializeField] private List<Vector2Int> bossOmenPath = new List<Vector2Int>();
 
         [NonSerialized] private FieldMap parsed;
         [NonSerialized] private string parsedFrom;
@@ -261,6 +271,10 @@ namespace WordRPG.Field
         public ItemData BlastTool => blastTool;
         public string BoulderId(Vector2Int position) => ChestId(position); // 큰 바위 더미 (#324)
         public IReadOnlyList<OneWayBoulder> OneWayBoulders => oneWayBoulders ?? (IReadOnlyList<OneWayBoulder>)Array.Empty<OneWayBoulder>();
+        public string RecordName => recordName;
+        public string RecordIntro => recordIntro;
+        public Vector2Int BossOmenTrigger => bossOmenTrigger;
+        public IReadOnlyList<Vector2Int> BossOmenPath => bossOmenPath ?? (IReadOnlyList<Vector2Int>)Array.Empty<Vector2Int>();
         public IReadOnlyList<Vector2Int> GoldRaccoonSpots => goldRaccoonSpots ?? (IReadOnlyList<Vector2Int>)Array.Empty<Vector2Int>();
         public IReadOnlyList<int> GoldRaccoonGold => goldRaccoonGold ?? (IReadOnlyList<int>)Array.Empty<int>();
 
@@ -321,6 +335,7 @@ namespace WordRPG.Field
                 case FieldTile.Crack: if (!IsMiddleOfRun(position, tile)) return null; break; // 이어진 갈라진 틈도 이름표 하나 (#310)
                 case FieldTile.Boulder: if (Map.Group(position).Min(c => (-c.y, c.x)) != (-position.y, position.x)) return null; break; // 바위 더미 한 덩어리에 이름표 하나 — 맵 글자 순서로 첫 칸 (#324)
                 case FieldTile.Key: if (bossKey != null) return bossKey.DisplayName; break;
+                case FieldTile.Record: if (!string.IsNullOrEmpty(recordName)) return recordName; break; // 광산 = '광부의 기록' (#339)
                 case FieldTile.Dock: if (Map.DockGroup(position)[0] != position) return null; break; // 2×2 부두는 맨 위 왼쪽 칸에만 (#121)
                 case FieldTile.Door:
                     var exit = GetExit(position);

@@ -107,6 +107,32 @@ namespace WordRPG.Tests
             Assert.IsFalse(Boulders.CanBlastFrom(area, heap, below));
         }
 
+        // #339 사용자 '지네가 사사삭 지나가는 연출': 보스를 이기기 전, 정한 칸(옆 칸까지)에 처음 오면 세이브마다 한 번
+        [Test]
+        public void TheBossOmenPlaysOnceNearItsCellBeforeTheBoss()
+        {
+            var bite = TestData.Skill("bite", SkillKind.Damage, SkillTarget.SingleEnemy, 1);
+            var centipede = TestData.Species("centipede", new MonsterStats(40, 1, 5), new MonsterStats(0, 0, 0), bite);
+            var area = ScriptableObject.CreateInstance<FieldArea>().Set("areaId", "mine_test").Set("map", Map).Set("theme", FieldTheme.Cave);
+            var world = new WorldState();
+            var trigger = At(4, 2);
+            Assert.IsFalse(BossOmen.IsDue(area, world, trigger), "지나갈 길이 없으면 없음");
+            area.Set("bossOmenTrigger", trigger).Set("bossOmenPath", new List<Vector2Int> { At(9, 2), At(0, 2) });
+            Assert.IsFalse(BossOmen.IsDue(area, world, trigger), "보스가 없는 지역이면 없음");
+            area.Set("boss", new BossEncounter(centipede, 3));
+            Assert.IsTrue(BossOmen.IsDue(area, world, trigger));
+            Assert.IsTrue(BossOmen.IsDue(area, world, trigger + new Vector2Int(1, 1)), "옆 칸(대각선)까지");
+            Assert.IsFalse(BossOmen.IsDue(area, world, trigger + new Vector2Int(2, 0)), "멀면 아직");
+
+            BossOmen.Mark(area, world);
+            Assert.IsTrue(world.HasEvent("boss_omen:mine_test"), "세이브 = WorldState 이벤트");
+            Assert.IsFalse(BossOmen.IsDue(area, world, trigger), "한 번만");
+
+            var beaten = new WorldState();
+            beaten.MarkBossDefeated(area.BossId);
+            Assert.IsFalse(BossOmen.IsDue(area, beaten, trigger), "보스를 이긴 뒤엔 없음 (다시 싸우기만)");
+        }
+
         [Test]
         public void ATorchLightsWhenTheHeroComesNear()
         {
@@ -358,6 +384,58 @@ namespace WordRPG.Tests
             var walkOnly = FieldReach.Flood(map, gatesOpen: false, hazeCleared: _ => false);
             Assert.IsTrue(Touches(walkOnly, chests[index]), "단어마이트는 바위를 터뜨리기 전에 얻음");
             Assert.IsTrue(map.FindAll(FieldTile.Torch).Count >= 6, "벽 횃불");
+        }
+
+        // #339 사용자 '뜬금없이 지네가 나오나? → 추천대로 + 사사삭': 늙은 광부 귀띔 · 광부의 기록 둘 · 아래 굴에 처음 오면 지네가 앞을 지나 보스 방 쪽 벽으로
+        [Test]
+        public void MinerRecordsAndACentipedeOmenHintAtTheBoss()
+        {
+            var mine = Load("mine");
+            var map = mine.Map;
+            var records = map.FindAll(FieldTile.Record);
+            Assert.AreEqual(2, records.Count, "광부의 기록 둘");
+            Assert.AreEqual(records.Count, mine.Records.Count, "R마다 글 한 줄");
+            var reach = FieldReach.Flood(map, gatesOpen: false);
+            foreach (var record in records)
+            {
+                Assert.IsTrue(map.IsWalkable(record + Vector2Int.down) && reach.Contains(record + Vector2Int.down), $"{record} 아래에서 읽음 (깊은 동굴과 같게)");
+                Assert.AreEqual("광부의 기록", mine.LandmarkName(record));
+                Assert.IsNotEmpty(mine.RecordLine(record));
+            }
+            Assert.IsNotEmpty(mine.RecordIntro, "깊은 동굴(첫 기록)과 다른 앞말");
+            StringAssert.Contains("사각사각", mine.RecordLine(records.OrderByDescending(r => r.y).First()), "위 = 처음 들린 소리");
+            Assert.AreEqual("첫 기록", Load("deep_cave").LandmarkName(Load("deep_cave").Map.FindAll(FieldTile.Record)[0]), "깊은 동굴은 그대로");
+
+            Assert.IsTrue(BossOmen.Has(mine));
+            var trigger = mine.BossOmenTrigger;
+            Assert.IsTrue(map.IsWalkable(trigger) && reach.Contains(trigger), "낌새 칸은 보스 전에 닿는 바닥");
+            Assert.IsTrue(BossOmen.IsDue(mine, new WorldState(), trigger));
+            var path = mine.BossOmenPath;
+            Assert.IsFalse(map.IsWalkable(path[0]), "벽 속에서 나와");
+            Assert.IsFalse(map.IsWalkable(path[path.Count - 1]), "벽 속으로 사라짐");
+            var boss = map.BossPosition.Value;
+            Assert.Less((path[path.Count - 1] - boss).magnitude, (trigger - boss).magnitude, "보스 방 쪽으로 감");
+
+            // 바닥 위로 보이는 곳이 주인공 바로 앞을 지나되 밟고 지나가진 않음 (칸 가운데를 이은 꺾은선을 촘촘히 잼)
+            var hero = new Vector2(trigger.x + 0.5f, trigger.y + 0.5f);
+            float nearest = float.MaxValue;
+            int onFloor = 0;
+            for (int i = 1; i < path.Count; i++)
+            {
+                var a = new Vector2(path[i - 1].x + 0.5f, path[i - 1].y + 0.5f);
+                var b = new Vector2(path[i].x + 0.5f, path[i].y + 0.5f);
+                for (float t = 0f; t <= 1f; t += 0.05f)
+                {
+                    var p = Vector2.Lerp(a, b, t);
+                    var cell = new Vector2Int(Mathf.FloorToInt(p.x), Mathf.FloorToInt(p.y));
+                    if (!map.IsWalkable(cell)) continue;
+                    onFloor++;
+                    nearest = Mathf.Min(nearest, Vector2.Distance(p, hero));
+                }
+            }
+            Assert.Greater(onFloor, 0, "바닥 위로 지나감");
+            Assert.LessOrEqual(nearest, 3f, "주인공 바로 앞");
+            Assert.GreaterOrEqual(nearest, 1.5f, "주인공을 밟고 지나가진 않음");
         }
     }
 }

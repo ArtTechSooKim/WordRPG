@@ -34,6 +34,7 @@ namespace WordRPG.UI
             MaybeStartGiftScene(); // 가까이 오면 선물 (#236 서고 사서)
             MaybeStartRaccoonEntry(); // 비밀의 숲에 들어오면 황금 너구리가 춤추다 도망 (#292)
             MaybeRevealBossHaze(); // 숲 보스를 이긴 뒤 오른쪽 끝 숨은 안개에 가까이 오면 걷힘 (#292)
+            MaybeStartBossOmen(); // 광산: 보스를 이기기 전 처음 그 칸에 오면 지네가 사사삭 지나감 (#339)
             UpdateShopPitch();
         }
 

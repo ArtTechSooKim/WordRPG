@@ -619,6 +619,8 @@ namespace WordRPG.EditorTools
             SetBlastTool(deepCavePath, wordmiteDoc); // 깊은 동굴의 갈라진 틈도 단어마이트로 한 번에 (곡괭이 상위호환)
             // #336 사용자: 승강장 아래 지름길 바위 더미는 아래(서쪽 긴 길로 돌아온 쪽)에서만 — 위에서 터뜨리면 레일·큰 낭떠러지·동쪽 굴을 건너뜀
             SetOneWayBoulders(minePath, new OneWayBoulder(MineShortcutBoulder, Direction.Down));
+            // #339 사용자 '추천대로 + 지네가 사사삭 지나가는 연출': 광부의 기록 2 (맵 R) · 경사 레일에서 내리면 지네가 앞을 지나 서쪽(보스 방 쪽) 벽으로
+            SetMineOmens(minePath);
             ConfigureAreaIfNew(minePath, so =>
             {
                 Prop(so, "theme").enumValueIndex = (int)FieldTheme.Cave;
@@ -665,7 +667,8 @@ namespace WordRPG.EditorTools
             SetNpcs(deepCavePath, Npc("npc_old_miner", "늙은 광부", 0,
                 new NpcStage("이 계단… 사람이 깎은 거야.\n아주아주 옛날에.", NpcMotionKind.Pace, null, 0, 0.6f),
                 // 파묻두더지를 이긴 뒤 (#324 — 시놉시스 2장 Claude 초안): 갱도 끝 도르래가 풀림
-                new NpcStage("갱도 끝 도르래… 아래 광산으로 내려가는 승강기야.\n우리 할아버지 때 닫았지.", NpcMotionKind.Pace,
+                // #339 사용자 '추천대로': 갉아먹지네 낌새 한 줄 (Claude 초안 — 예전 '…내려가는 승강기야. 우리 할아버지 때 닫았지.')
+                new NpcStage("갱도 끝 승강기는 우리 할아버지 때 닫았지.\n아래서 뭔가가 돌을 갉아 먹는다고…", NpcMotionKind.Pace,
                     AssetDatabase.LoadAssetAtPath<FieldArea>(deepCavePath), 0, 0.6f)));
             // 샘 이동 창의 지역 순서 (#216)
             SetStoryOrder(meadowPath, 1);
@@ -1014,6 +1017,21 @@ namespace WordRPG.EditorTools
                 "################################\n" +
                 "################################\n";
 
+        // 광산 광부의 기록 (#339 — Claude 초안, 맵의 R 위→아래: ① 첫 갱도 버팀목 사이 · ② 보스 방 문으로 가는 길 횃불 옆)
+        public static readonly string[] MineRecords =
+        {
+            "밤마다 벽 너머에서 사각사각 소리가 난다.\n낱말석을 캔 자리만 골라서.",
+            "그놈이 갱도를 통째로 갉아 먹었다. 승강기를 멈춘다.\n아무도 내려오지 마라."
+        };
+
+        // 광산 보스 낌새 (#339): 경사 레일 아래 역에서 내리는 칸 → 지네가 동쪽 벽에서 나와 발밑 두 칸 앞을 지나 서쪽(보스 방 쪽) 벽으로 (맵 좌표, y = 아래부터)
+        public static readonly Vector2Int MineOmenTrigger = new Vector2Int(51, 26);
+        public static readonly Vector2Int[] MineOmenPath =
+        {
+            new Vector2Int(55, 24), new Vector2Int(50, 24), new Vector2Int(45, 23), new Vector2Int(39, 24),
+            new Vector2Int(33, 23), new Vector2Int(28, 22), new Vector2Int(25, 22)
+        };
+
         // 광산 승강장 아래 지름길 바위 더미의 한 칸 (#336 — MineMap 14째 줄 '&&&' 가운데, 맵 좌표 y = 아래부터)
         public static readonly Vector2Int MineShortcutBoulder = new Vector2Int(5, 58);
 
@@ -1277,7 +1295,7 @@ namespace WordRPG.EditorTools
                 "#######t#e##t########################_____#######t:#####\n" +
                 "#######::jj:::#####################_________####::::::##\n" +
                 "#####::::Pj:::::##################___________##t::::::##\n" +
-                "####::::::j::::L:##########t#####_____________#:::::C:##\n" +
+                "####::::::j::::L:###R######t#####_____________#:::::C:##\n" +
                 "####::::::::::::::b:::b:::b::###_______________:::::::t#\n" +
                 "###:F::::::::::::::::::::::::srrrrrrrrrrrrrrrrrs:::::::#\n" +
                 "####::::::::::::::::::::o::::##_________________:::::::#\n" +
@@ -1322,7 +1340,7 @@ namespace WordRPG.EditorTools
                 "#########:##########:::######:::::,,,,,:::::::::::::::##\n" +
                 "######:::::::#######:::#####::::,,,,,,,,,:::::::::::::##\n" +
                 "####:::::::::::#####:::#####:::,,,,,,,,,,,::::::::::::##\n" +
-                "###:::::::::::::####:::t###:::::,,,,,,,,,:::::::::::::##\n" +
+                "###:::::::::::::####:::t#R#:::::,,,,,,,,,:::::::::::::##\n" +
                 "###::::::B::::::#&&G::::::::::::::,,,,,:::::::::::::::##\n" +
                 "###:::::::::::::#&&G:::::::::::::::::::::~~~~~~~::::::##\n" +
                 "##:::::::::::::::&&G::::::::::::::::::::~~~~~~~~~:::::##\n" +
@@ -1828,6 +1846,24 @@ namespace WordRPG.EditorTools
             if (area == null || area.BlastTool != null) return;
             var so = new SerializedObject(area);
             Prop(so, "blastTool").objectReferenceValue = blastTool;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // 광산 갉아먹지네 낌새 (#339) — 광부의 기록 글·이름표·앞말 + 사사삭 지나가는 길. 기록이 비어 있을 때만 (인스펙터에서 바꾼 값은 유지)
+        private static void SetMineOmens(string areaPath)
+        {
+            var area = AssetDatabase.LoadAssetAtPath<FieldArea>(areaPath);
+            if (area == null || area.Records.Count > 0) return;
+            var so = new SerializedObject(area);
+            var records = Prop(so, "records");
+            records.arraySize = MineRecords.Length;
+            for (int i = 0; i < MineRecords.Length; i++) records.GetArrayElementAtIndex(i).stringValue = MineRecords[i];
+            Prop(so, "recordName").stringValue = "광부의 기록";
+            Prop(so, "recordIntro").stringValue = "벽에 옛 광부가 급히 새긴 글이 있다…";
+            Prop(so, "bossOmenTrigger").vector2IntValue = MineOmenTrigger;
+            var path = Prop(so, "bossOmenPath");
+            path.arraySize = MineOmenPath.Length;
+            for (int i = 0; i < MineOmenPath.Length; i++) path.GetArrayElementAtIndex(i).vector2IntValue = MineOmenPath[i];
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 

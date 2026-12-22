@@ -35,8 +35,9 @@ namespace WordRPG.UI
                 bubble.Say("벽에 옛 글자가 빼곡히 새겨져 있다…\n너무 닳아서 읽을 수 없다", 3.5f);
                 return;
             }
-            // 빛의 틈 쪽 기록은 모래에 깎임 (글에 '· · ·' — 시놉시스 4장)
-            string intro = line.Contains("· · ·") ? "옛 글자가 모래에 깎여 군데군데 지워져 있다…" : "벽에 옛 글자가 새겨져 있다…";
+            // 빛의 틈 쪽 기록은 모래에 깎임 (글에 '· · ·' — 시놉시스 4장). 광산 '광부의 기록'은 지역의 앞말 (#339)
+            string intro = !string.IsNullOrEmpty(area.RecordIntro) ? area.RecordIntro
+                : line.Contains("· · ·") ? "옛 글자가 모래에 깎여 군데군데 지워져 있다…" : "벽에 옛 글자가 새겨져 있다…";
             bubble.Say($"{intro}\n'{line}'", 5.5f);
             bubbleKeepUntil = Time.unscaledTime + 1.5f;
         }

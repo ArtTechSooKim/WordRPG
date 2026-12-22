@@ -183,6 +183,10 @@
      이 셋이 나는 동안 음악을 절반으로 `Sound.DucksMusic` · 추격 곡 = `Music.BossChase`(Licensed/bosschase.wav — AI 곡 `prepare_music.py`, 없으면 공용 Boss — 예전엔 동굴 보스곡)
      끝 역 = 따돌림 = 승리(보상은 전투와 같은 셈 `BattleRewardCalculator`, 보석·성유물 `relic_word_ore` 낱말 원석·사전·돌아가기 = `WinBoss` — 전투 승리와 같은 함수) / 잡히면 벌점 없이 보스 방에서 바로 다시 (사용자). 다시 싸우기도 추격(경험치·골드만).
      화면 아래(알림 밑·스틱 위) 거리 막대 '…와의 거리'. 숫자를 바꾸면 EditMode MineRulesTests·DeepChaseTests · PlayMode MineScreenTests 확인.
+     **지네 낌새** (#339 사용자 '뜬금없이 지네가 나오나? → 추천대로 + 지네가 사사삭 지나가는 연출'): 맵 'R' = 광부의 기록 둘 (깊은 동굴 첫 기록과 같은 칸 — FieldArea `records` 맵 순서 + `recordName` '광부의 기록'·`recordIntro` 앞말) ·
+     늙은 광부 두더지 뒤 말 '…아래서 뭔가가 돌을 갉아 먹는다고…' · 보스 낌새 = FieldArea `bossOmenTrigger`·`bossOmenPath`(맵 좌표 꺾은선 — 처음·끝은 벽 속) → 규칙 `BossOmen`(보스 전, 그 칸(옆 칸까지)에 처음 서면 세이브마다 한 번 = WorldState 이벤트 `boss_omen:{areaId}`),
+     화면 `FieldScreen.Mine` PlayBossOmen(마디 지네 `ChaseCentipede` — 벽 속은 흙더미 없이 숨김 `ShowsMound`, 빛 밖은 빨간 눈만, 다리 '사각사각' → '…방금 뭐가 지나갔지?!'). 광산 = 경사 레일 아래 역에서 내리는 칸 (51,26) → 아래 굴을 지나 보스 방 쪽 벽으로.
+     맵 = mine_map.py 9b, 글·길 = SampleDataBuilder `MineRecords`·`MineOmenTrigger`·`MineOmenPath` (`SetMineOmens` — 기록이 비어 있을 때만). 글은 Claude 초안 (사용자가 고칠 수 있음)
      몬스터 = 깊은 동굴 몬스터 색 바꾼 센 판 Lv26~29 (`python Tools/make_mine_monsters.py`): 돌림노래박쥐 round_bat · 곡괭이뼈다귀 pick_skeleton · 덮어쓰기거미 overwrite_spider · 웅덩이 녹물도롱뇽 rust_newt.
      맵 원본 = `python Tools/mine_map.py` → Builds/maps/MineMap.txt → SampleDataBuilder `MineMap`, 그림 = `python Tools/make_mine_art.py`(승강기·레일역·레일·낭떠러지·바위 더미·횃불·승강기 연출 그림), 소리 Sfx SkillBlast·BlastFizzle·CartRumble·LiftCreak·TorchIgnite·CentipedeRoar·FuseHiss·WordmiteBang·CartRoll·CaveIn·RailSwitch·FallWhoosh·CartStop·LadderStep·CentipedeSkitter·CentipedeGrowl (make_skill_sfx.py — 사용자가 들어 보고 고를 것, `SYNTH` = ffmpeg 합성 잡음 층 #327)
    - 통로는 두 칸 너비 (사용자 요청 #67): 새 맵은 `python Tools/widen_maps.py --only {상수} [--apply]`로 한 칸 통로를 넓힘 (상수·에셋 같이)

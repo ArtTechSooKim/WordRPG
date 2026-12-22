@@ -77,6 +77,116 @@ namespace WordRPG.UI
             if (any && announce) Sound.Play(Sfx.TorchIgnite);
         }
 
+        // ------------------------------------------------------------------ 보스 낌새 — 사사삭 지나감 (#339)
+
+        private const float OmenCellsPerSecond = 12f; // 사사삭 — 광차(8)보다 빠르게
+        public int BossOmens { get; private set; }     // 테스트용 — 본 낌새 수
+        public bool IsOmenRunning { get; private set; }
+        public int OmenSegmentsSeen { get; private set; } // 테스트용 — 땅 위로 보인 마디 수의 최대
+
+        // 서 있을 때 (UpdateNpcs): 보스를 이기기 전 그 칸 가까이 처음 오면 (#339 사용자: '지네가 사사삭 지나가는 연출')
+        private void MaybeStartBossOmen()
+        {
+            if (cutsceneRunning || springJumping || IsOmenRunning) return;
+            if (!BossOmen.IsDue(area, session.World, walker.Position)) return;
+            StartCoroutine(PlayBossOmen());
+        }
+
+        // 보스가 벽 속에서 나와 앞을 사사삭 지나가 벽으로 사라짐 → 주인공 '…방금 뭐가 지나갔지?!'. 카메라는 주인공 그대로 —
+        // 빛 밖(어둠)에선 몸이 가려지고 빨간 눈만 (몬스터와 같은 규칙). 세이브마다 한 번 (BossOmen)
+        private IEnumerator PlayBossOmen()
+        {
+            IsOmenRunning = true;
+            transitioning = true;
+            if (moving) SnapPlayer();
+            guide.Hide();
+            BossOmen.Mark(area, session.World);
+            SaveNow();
+
+            var map = area.Map;
+            var points = new List<Vector3>();
+            foreach (var cell in area.BossOmenPath) points.Add(CellCenter(cell));
+            float pathLength = 0f;
+            for (int i = 1; i < points.Count; i++) pathLength += (points[i] - points[i - 1]).magnitude;
+            var lastDir = (points[points.Count - 1] - points[points.Count - 2]).normalized;
+            float total = pathLength + (ChaseCentipede.Segments + 3) * ChaseCentipede.Spacing; // 꼬리까지 벽 속으로
+
+            var centipede = ChaseCentipede.Create(transform, points[0], points[0] - points[1], 12);
+            centipede.ShowsMound = false;
+            centipede.Line(points[0], points[0] - points[1], underground: true);
+            centipede.Underground = true;
+            var eyes = new GameObject("OmenEyes", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+            eyes.transform.SetParent(transform, false);
+            eyes.sprite = FieldRoamerViews.RedEyes();
+            eyes.sortingOrder = 15; // 어둠(14) 바로 위 — 빛 밖에선 눈만
+            eyes.transform.localScale = Vector3.one * 1.3f;
+            eyes.gameObject.SetActive(false);
+
+            float speed = OmenCellsPerSecond / Mathf.Max(0.05f, animationScale);
+            bool emerged = false, gone = false;
+            float skitter = 0f;
+            var before = points[0];
+            OmenSegmentsSeen = 0;
+            for (float d = 0f; d < total; )
+            {
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f); // 프레임이 끊겨도 순간이동하듯 건너뛰지 않게 (한 프레임 최대 0.6칸)
+                d = Mathf.Min(total, d + speed * dt);
+                var head = d <= pathLength ? PointAlong(points, d) : points[points.Count - 1] + lastDir * (d - pathLength);
+                var dir = (head - before).sqrMagnitude > 1e-6f ? (head - before).normalized : lastDir;
+                before = head;
+                var cell = new Vector2Int(Mathf.FloorToInt(head.x), Mathf.FloorToInt(head.y));
+                bool inRock = !map.IsWalkable(cell);
+                if (!inRock && !emerged)
+                {
+                    emerged = true;
+                    bubble.ShowIcon(SpeechBubble.Icon.Exclaim); // 벽에서 튀어나옴!
+                    StartCoroutine(FieldFx.Play(transform, head, Fx.SmokeRing, 1.1f, animationScale, 12, tint: new Color(0.55f, 0.45f, 0.35f)));
+                }
+                if (emerged && inRock && !gone)
+                {
+                    gone = true; // 끝 벽으로 파고듦 — 그 뒤로는 계속 벽 속 (벽 너머 통로에서 다시 보이지 않게)
+                    StartCoroutine(FieldFx.Play(transform, head, Fx.SmokeRing, 1.1f, animationScale, 12, tint: new Color(0.55f, 0.45f, 0.35f)));
+                }
+                centipede.Underground = inRock || gone;
+                centipede.MoveTo(head);
+                OmenSegmentsSeen = Mathf.Max(OmenSegmentsSeen, centipede.VisibleSegments);
+
+                bool dark = darkness != null && darkness.IsShowing && darkness.Brightness(head) < CaveLight.EyesBelow;
+                eyes.gameObject.SetActive(!centipede.Underground && dark);
+                if (eyes.gameObject.activeSelf) eyes.transform.position = head + dir * 0.35f + new Vector3(0f, 0.1f, 0f);
+
+                // 다리 '사사삭': 가까울수록 촘촘히, 멀어지면 드문드문 → 끊김
+                float away = (head - player.position).magnitude;
+                skitter -= dt;
+                if (emerged && !gone && skitter <= 0f && away < 12f)
+                {
+                    Sound.Play(Sfx.CentipedeSkitter);
+                    skitter = away < 6f ? 0.2f : 0.4f;
+                }
+                yield return null;
+            }
+            Destroy(eyes.gameObject);
+            Destroy(centipede.gameObject);
+            BossOmens++;
+            yield return WaitUnscaled(0.3f);
+            SayMine("…방금 뭐가 지나갔지?!\n엄청 길었는데… 저쪽으로 갔어", 3.5f);
+            yield return WaitUnscaled(0.4f);
+            transitioning = false;
+            IsOmenRunning = false;
+        }
+
+        // 꺾은선 위, 처음부터 잰 거리 d의 자리 (마디 길이가 제각각인 길)
+        private static Vector3 PointAlong(List<Vector3> points, float d)
+        {
+            for (int i = 1; i < points.Count; i++)
+            {
+                float length = (points[i] - points[i - 1]).magnitude;
+                if (d <= length && length > 1e-5f) return Vector3.Lerp(points[i - 1], points[i], d / length);
+                d -= length;
+            }
+            return points[points.Count - 1];
+        }
+
         // ------------------------------------------------------------------ 도르래 승강기
 
         private void UseLift(Vector2Int cell)

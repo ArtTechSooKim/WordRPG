@@ -27,6 +27,7 @@ namespace WordRPG.UI
         private Vector3 facing = Vector3.right;
 
         public bool Underground { get; set; }
+        public bool ShowsMound { get; set; } = true;   // 땅속일 때 흙 불룩 — 벽 속을 지날 땐 끔 (#339 보스 낌새: 벽에서 나와 벽으로)
         public bool Sleeping { get; private set; }     // 보스 방에서 자는 중 — 입을 다묾 (#328)
         public Vector3 Head => trail.Count > 0 ? trail[0] : transform.position;
         public Transform HeadTransform => head != null ? head.transform : transform; // 말풍선 꼬리가 붙는 곳
@@ -207,8 +208,8 @@ namespace WordRPG.UI
             head.gameObject.SetActive(!Underground);
             chomp += Time.unscaledDeltaTime;
             head.sprite = Part(!Sleeping && chomp % 0.3f < 0.15f ? PartHeadOpen : PartHeadShut);
-            mound.gameObject.SetActive(Underground);
-            if (Underground)
+            mound.gameObject.SetActive(Underground && ShowsMound);
+            if (Underground && ShowsMound)
             {
                 mound.transform.position = Head;
                 mound.sprite = Part(PartMound + (Mathf.FloorToInt(travelled / 0.4f) & 1));
