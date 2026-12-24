@@ -392,6 +392,7 @@ namespace WordRPG.Tests
             Assert.IsFalse(field.Centipede.Sleeping);
             Assert.AreEqual(sleepScale, field.Centipede.HeadTransform.lossyScale.x, 1e-4f, "같은 크기로 깨어남");
             Assert.Less(Vector3.Distance(sleepHead, field.CentipedeWokeAt), 0.05f, "같은 자리에서 깨어남");
+            yield return WaitFor(() => Sound.CurrentMusic == Music.BossChase, 5f); // 얼굴 클로즈업 동안은 음악이 뚝 끊김 (#341)
             Assert.AreEqual(Music.BossChase, Sound.CurrentMusic, "#330 추격 전용 곡 (동굴 보스곡이 아님)");
             Object.Destroy(field.gameObject);
             yield return null;
@@ -444,6 +445,10 @@ namespace WordRPG.Tests
                 CollectionAssert.Contains(field.ChaseLines, line, "사용자 대사");
             Assert.AreEqual(1, field.LadderClimbs, "이긴 뒤 사다리로 올라옴 (#328 사용자)");
             Assert.AreEqual("확인", field.ConfirmText, "[선로 바꾸기]는 끝나면 [확인]으로");
+            Assert.AreEqual(1, field.FaceShots, "깨어날 때 얼굴 클로즈업 한 번 (#341 사용자 '진짜 공포스럽게')");
+            Assert.GreaterOrEqual(field.WallClimbs, 3, "벽을 타고 옴 (#341 사용자 '벽도 막 타고')");
+            Assert.IsNull(field.Dread, "끝나면 붉은 가장자리·심장박동도 치움");
+            Assert.AreEqual(11f, field.CameraTilesAcross, 0.01f, "카메라도 제자리로");
             Assert.IsNull(Sound.Looping, "도화선 소리가 멈춤");
             Assert.IsNull(Sound.Rolling, "광차 굴러가는 소리가 멈춤 (#328)");
             Assert.IsTrue(field.PlayerVisible, "광차에서 내리면 주인공 그림이 다시 보임");
@@ -505,6 +510,38 @@ namespace WordRPG.Tests
             yield return null;
         }
 
+        // #341 사용자 '진짜 공포스럽게 다가오면 좋겠어': 문제를 푸는 동안 지네가 스르르 다가오고 몸을 일으킴 — 보이기만, 거리 규칙은 그대로
+        [UnityTest]
+        public IEnumerator TheCentipedeCreepsCloserWhileTheQuestionIsOpen()
+        {
+            var area = ChaseArea();
+            var field = Field(area, Session(area), 0.1f);
+            yield return null;
+            var sounds = new List<Sfx>();
+            Sound.Recorder = (effect, _) => sounds.Add(effect);
+
+            yield return FaceStick(field, Direction.Up);
+            yield return PressConfirm(field);
+            yield return WaitFor(() => field.CurrentChase != null && field.Preempt.IsOpen, 5f);
+            Assert.IsTrue(field.Preempt.IsOpen, "레일 추격의 첫 문제");
+            yield return null;
+            yield return null;
+            float rule = field.CurrentChase.Gap, seen = field.SeenGap;
+            yield return new WaitForSecondsRealtime(2.5f);
+            Assert.AreEqual(rule, field.CurrentChase.Gap, 1e-4f, "규칙의 거리는 멈춰 있음");
+            Assert.Less(field.SeenGap, seen - 0.3f, "화면에선 다가옴");
+            Assert.GreaterOrEqual(field.SeenGap, ChaseProwl.NearestSeen);
+            Assert.Greater(field.Centipede.Loom, 0.2f, "몸을 일으킴");
+            Assert.IsTrue(field.Centipede.EyesLit, "빨간 눈");
+            Assert.IsNotNull(field.Dread);
+            Assert.Greater(field.Dread.Beats, 0, "심장박동");
+            Sound.Recorder = null;
+            CollectionAssert.Contains(sounds, Sfx.Heartbeat);
+            CollectionAssert.Contains(sounds, Sfx.CentipedeRoar, "깨어나며 포효");
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
         [UnityTest]
         public IEnumerator MissingTheForkFallsAndStartsThatPhaseAgain()
         {
@@ -556,6 +593,8 @@ namespace WordRPG.Tests
             Assert.IsFalse(session.World.IsBossDefeated(area.BossId));
             Assert.AreEqual(new Vector2Int(4, 3), field.PlayerCell, "벌점 없이 보스 방에서 바로 다시 (사용자)");
             Assert.AreEqual(100, session.Hero.CurrentHp, "HP 그대로");
+            Assert.AreEqual(2, field.FaceShots, "깨어남 + 잡힘 (얼굴이 덮치고 턱이 콱 #341)");
+            Assert.AreEqual(0, field.GetComponentsInChildren<CentipedeFace>(true).Length, "얼굴도 치움");
             StringAssert.Contains("다시 도전", field.ToastMessage);
 
             yield return new WaitForSecondsRealtime(0.7f);
@@ -563,6 +602,7 @@ namespace WordRPG.Tests
             yield return PressConfirm(field);
             yield return WaitFor(() => field.CurrentChase != null, 3f);
             Assert.IsTrue(field.IsChasing, "바로 다시 도전");
+            Assert.AreEqual(2, field.FaceShots, "다시 할 땐 클로즈업 없이 포효만 — 여러 번 보면 지침");
             Object.Destroy(field.gameObject);
             yield return null;
         }

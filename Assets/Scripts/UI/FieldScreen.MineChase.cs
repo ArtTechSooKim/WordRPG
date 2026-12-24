@@ -60,10 +60,13 @@ namespace WordRPG.UI
             bossBody = BossBody.None;
             var coilAt = sleptHere ? CoilCenter(boss, bossCell.Value) : new Vector3(bossCell.Value.x + 0.5f, bossCell.Value.y + 0.5f, 0f);
             StopChaseViews();
-            centipede = ChaseCentipede.Create(transform, coilAt, Vector3.up, 12, coil: true); // 둘둘 말고 자던 모습 그대로
+            centipede = ChaseCentipede.Create(transform, coilAt, Vector3.up, 9, coil: true); // 둘둘 말고 자던 모습 그대로 — 눈만 뜸
+            centipede.Curled = true;
+            centipede.Light = MineLight;
             var bossPos = centipede.Head;
             CentipedeWokeAt = bossPos;
             gloom = ChaseGloom.Create(transform, cam, ChaseGloomMine);
+            BeginProwl();
 
             if (boss.BossLine.Length > 0)
             {
@@ -76,8 +79,11 @@ namespace WordRPG.UI
                 yield return WaitLine(2.5f);
             }
             bubble.Hide();
-            Sound.Play(Sfx.CentipedeRoar);
-            Sound.PlayMusic(Music.BossChase); // 추격 전용 곡 (#330 사용자 — 예전엔 동굴 보스곡)
+            yield return WakeUp(); // 캄캄해짐 → 빨간 눈 → 얼굴이 덮치며 포효 (#341)
+            centipede.Curled = false; // 다리를 펴고 일어남
+            centipede.SetOrder(MineCentipedeOrder);
+            centipede.Loom = 1f;
+            Sound.PlayMusic(Music.BossChase); // 추격 전용 곡 (#330 사용자 — 예전엔 동굴 보스곡 · #341 멜로디 없는 공포 곡으로)
             StartCoroutine(ShakeCamera(0.8f, 0.18f));
             ShowToast("도망쳐! 아래 광차까지!", 2.2f);
             transitioning = false;
@@ -85,7 +91,7 @@ namespace WordRPG.UI
             // 필드 달아나기: 지네가 주인공이 지나간 자취를 따라옴
             float scale = Mathf.Max(0.01f, animationScale);
             var trail = new List<Vector3> { player.position };
-            float elapsed = 0f;
+            float elapsed = 0f, skitter = 0f;
             bool caught = false;
             while (true)
             {
@@ -98,7 +104,8 @@ namespace WordRPG.UI
                 if ((player.position - trail[trail.Count - 1]).sqrMagnitude > 0.04f) trail.Add(player.position);
                 if (elapsed > BossWakeSeconds * scale)
                 {
-                    float step = BossRunCellsPerSecond * Time.unscaledDeltaTime / scale;
+                    // 멈칫하다 확 (#341) — 평균 빠르기는 그대로
+                    float step = BossRunCellsPerSecond * (0.55f + 1.07f * ChaseProwl.Surge(elapsed / scale - BossWakeSeconds)) * Time.unscaledDeltaTime / scale;
                     while (step > 0f)
                     {
                         var to = trail[0];
@@ -124,6 +131,10 @@ namespace WordRPG.UI
                     }
                 }
                 centipede.MoveTo(bossPos);
+                seenGap = (bossPos - player.position).magnitude;
+                Feel(Time.unscaledDeltaTime / scale);
+                Tremble();
+                if (elapsed > BossWakeSeconds * scale) skitter = Skitter(skitter, Time.unscaledDeltaTime / scale, seenGap);
                 if (!moving && IsBeside(walker.Position, station.Value)) break; // 레일역 옆 = 저절로 광차에
                 yield return null;
             }
@@ -167,11 +178,18 @@ namespace WordRPG.UI
             var facing = walker.Facing;
             var lastCell = station;
             Vector3 bossPos = bossStart;
+            float zoom = 0f;
+            seenAlong = float.NegativeInfinity;
             while (!chase.Over)
             {
                 if (preemptView.IsOpen)
                 {
                     Sound.StopRolling(); // 문제를 푸는 동안은 멈춤 — 굴러가는 소리도
+                    // …하지만 지네는 스르르 다가옴 (#341 — 보이기만, 거리 규칙은 그대로)
+                    float near = Stalk(), creptTo = chase.Cart - Behind(near);
+                    MoveCentipede(RailProwlPoint(points, creptTo, near, back), creptTo);
+                    bossPos = centipede.Head;
+                    Tremble();
                     yield return null;
                     continue;
                 }
@@ -187,8 +205,13 @@ namespace WordRPG.UI
                 var (position, direction) = AlongPath(points, chase.Cart);
                 facing = direction ?? facing;
                 PlaceCart(cart, position, facing, PathPoint(points, chase.Cart - FieldFollower.Gap));
-                bossPos = chase.Boss >= 0f ? AlongPath(points, chase.Boss).position : points[0] + back * -chase.Boss;
-                centipede.MoveTo(bossPos);
+                zoom = Mathf.MoveTowards(zoom, 1f, dt * 1.2f);
+                tilesAcrossOverride = Mathf.Lerp(tilesAcross, MineChaseAcross, Mathf.SmoothStep(0f, 1f, zoom));
+                float seen = Prowl(chase.Gap, dt, chase.Stunned), along = chase.Cart - Behind(seen);
+                MoveCentipede(RailProwlPoint(points, along, seen, back), along, ChaseRun.CartSpeed * 2.5f * dt);
+                bossPos = centipede.Head;
+                ClimbEffects(IsRock(bossPos), dt, ChaseFxOrder, 4);
+                Tremble();
                 UpdateChaseBar(chase.Gap, ChaseRun.MaxGap);
                 var cellNow = new Vector2Int(Mathf.FloorToInt(position.x), Mathf.FloorToInt(position.y));
                 if (cellNow != lastCell)
@@ -197,7 +220,7 @@ namespace WordRPG.UI
                     if (session.World.Reveal(area.AreaId, area.Map.Width, area.Map.Height, cellNow) > 0) minimap.Redraw();
                     RefreshDarkness();
                 }
-                skitter = Skitter(skitter, dt, chase.Gap);
+                skitter = Skitter(skitter, dt, onWall ? Mathf.Min(seen, SkitterGap) : seen);
                 spark -= dt;
                 if (spark <= 0f)
                 {
@@ -220,9 +243,10 @@ namespace WordRPG.UI
             Sound.Play(Sfx.WordmiteBang);
             Sound.Play(Sfx.CentipedeRoar);
             StartCoroutine(SoundLater(Sfx.CaveIn, 0.25f)); // 펑 → 천장이 무너짐 '쿠구구구' (#328)
-            StartCoroutine(FieldFx.Play(transform, bossPos, Fx.Explosion, 3f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
-            for (int i = 0; i < 4; i++)
-                StartCoroutine(FieldFx.Play(transform, bossPos + new Vector3(Random.Range(-1f, 1f), Random.Range(-0.5f, 1.5f), 0f), Fx.Rock, 1.4f, animationScale, 14));
+            StartCoroutine(FieldFx.Play(transform, bossPos, Fx.Explosion, 3.6f, animationScale, ChaseFxOrder, tint: new Color(1f, 0.85f, 0.65f)));
+            for (int i = 0; i < 6; i++)
+                StartCoroutine(FieldFx.Play(transform, bossPos + new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(-0.8f, 1.8f), 0f), Fx.Rock, 1.6f, animationScale, ChaseFxOrder));
+            if (dread != null) dread.Calm();
             StartCoroutine(ShakeCamera(0.7f, 0.2f));
             yield return WaitUnscaled(0.5f);
             if (centipede != null) Destroy(centipede.gameObject);
@@ -289,7 +313,7 @@ namespace WordRPG.UI
                 MissSound = Sfx.CentipedeGrowl,
                 Slash = false
             };
-            Vector2? Focus() => MarkPoint(bossAt());
+            Vector2? Focus() => MarkPoint(centipede != null ? centipede.HeadTransform.position : bossAt()); // 과녁은 머리에
             Sound.PlayLoop(Sfx.FuseHiss); // 도화선 '치이이익' (#327)
             preemptView.Show(question, Preemptive.AnswerSeconds, index =>
             {
@@ -303,9 +327,9 @@ namespace WordRPG.UI
                 {
                     // 무너지는 천장: 지네 앞에 폭발 + 돌덩이 · 펑 → '쿠구구구' (#328 사용자)
                     StartCoroutine(SoundLater(Sfx.CaveIn, 0.25f));
-                    StartCoroutine(FieldFx.Play(transform, at + new Vector3(0f, 0.6f, 0f), Fx.Explosion, 2.2f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
-                    for (int i = 0; i < 3; i++)
-                        StartCoroutine(FieldFx.Play(transform, at + new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(0f, 1.2f), 0f), Fx.Rock, 1.3f, animationScale, 14));
+                    StartCoroutine(FieldFx.Play(transform, at + new Vector3(0f, 0.6f, 0f), Fx.Explosion, 2.8f, animationScale, ChaseFxOrder, tint: new Color(1f, 0.85f, 0.65f)));
+                    for (int i = 0; i < 4; i++)
+                        StartCoroutine(FieldFx.Play(transform, at + new Vector3(Random.Range(-1.2f, 1.2f), Random.Range(-0.4f, 1.4f), 0f), Fx.Rock, 1.5f, animationScale, ChaseFxOrder));
                     StartCoroutine(ShakeCamera(0.4f, 0.14f));
                 }
                 else StartCoroutine(ShakeCamera(0.3f, 0.08f));
@@ -320,9 +344,10 @@ namespace WordRPG.UI
             Sound.Play(Sfx.CentipedeGrowl);
             StartCoroutine(ShakeCamera(0.5f, 0.2f));
             ShowToast($"{area.Boss.Species.DisplayName}에게 잡혔다!", 2f);
-            yield return WaitUnscaled(0.9f);
+            yield return Bitten(player.position); // 얼굴이 덮치고 턱이 콱 (#341)
             var cutscene = GateCutscene.Create(transform);
-            yield return cutscene.Fade(0f, 1f, 0.4f * animationScale);
+            yield return cutscene.Fade(0f, 1f, 0.2f * animationScale);
+            EndBite();
             StopChaseViews();
             DropCart(cart);
             SetStationCart(station, true);
@@ -347,7 +372,10 @@ namespace WordRPG.UI
             ShowToast("보스 방으로 돌아왔다 — 다시 도전해 보자" + (hint.Length > 0 ? $"\n{hint}" : ""), 4f);
         }
 
-        private const float ChaseGloomMine = 0.55f; // 광산에서 쫓기는 동안 배경 그늘 (#327 사용자 '보스전에서는 배경이 더 어두워졌으면')
+        private const float ChaseGloomMine = 0.75f; // 광산에서 쫓기는 동안 배경 그늘 (#327 사용자 '보스전에서는 배경이 더 어두워졌으면' · #341 더 어둡게)
+
+        // 그 자리가 바위벽인지 (지네가 벽을 타는 중)
+        private bool IsRock(Vector3 at) => area.Map.Get(new Vector2Int(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y))) == FieldTile.Wall;
 
         // 쫓아오는 지네·그늘·도화선·굴러가는 소리를 치움
         private void StopChaseViews()
@@ -356,6 +384,8 @@ namespace WordRPG.UI
             centipede = null;
             if (gloom != null) Destroy(gloom.gameObject);
             gloom = null;
+            EndProwl();
+            tilesAcrossOverride = null;
             Sound.StopLoop();
             Sound.StopRolling();
         }
@@ -367,10 +397,10 @@ namespace WordRPG.UI
             left -= dt;
             if (left > 0f) return left;
             Sound.Play(Sfx.CentipedeSkitter);
-            return 0.5f;
+            return Mathf.Lerp(0.5f, 0.24f, ChaseProwl.Dread(gap)); // 가까울수록 촘촘히 (#341)
         }
 
-        private const float SkitterGap = 3f; // 거리 막대가 빨개지는 거리와 같게
+        private const float SkitterGap = 5f; // 화면에 보이는 거리 (#341 — 예전 3칸)
 
         private IEnumerator SoundLater(Sfx effect, float seconds)
         {

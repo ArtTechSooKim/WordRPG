@@ -728,7 +728,7 @@ namespace WordRPG.EditorTools
             SetBossFieldSize(junglePath, 6, 6);
             SetBossFieldSize(cavePath, 5, 6);
             SetBossFieldSize(deepCavePath, 5, 5);
-            SetBossFieldSize(minePath, 5, 5);
+            SetBossFieldSize(minePath, 7, 5); // #341 똬리 튼 지네가 커짐 (예전 5×5)
             // 성유물 설명에 이야기 단서 (#207, 스토리 문서 7장). 설명을 사람이 고쳤으면 건드리지 않음
             SetRelicDescriptionIf("relic_quill", "펜촉이가 남긴 깃펜. 잉크를 뿌려 적을 한꺼번에 공격한다.",
                 "펜촉이가 남긴 깃펜. 손에 쥐면 잊고 있던 문장의 첫 글자가 떠오른다.");

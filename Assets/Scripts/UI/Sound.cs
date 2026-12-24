@@ -11,7 +11,8 @@ namespace WordRPG.UI
         // 지역마다 다른 전투곡·보스곡 (#166 — 어느 지역이 어느 곡인지는 테마 표 ThemeLooks). 파일은 Licensed 폴더에만 있음(깃 제외) →
         // 없으면 Battle·Boss로 대신 남 (Sound.FallbackOf). 이름은 Battle…·Boss…로 시작할 것. 곡 다듬기 = Tools/prepare_music.py
         BattleMeadow, BattleLibrary, BattleForest, BattleJungle, BattleCave, BossLibrary, BossForest, BossJungle, BossCave, BattleCave2,
-        BossChase // 광산 보스 추격 전용 (#330 사용자: 보스곡을 따로) — 테마가 아니라 추격(FieldScreen.MineChase)이 틈. 없으면 Boss
+        BossChase // 광산 보스 추격 전용 (#330 사용자: 보스곡을 따로) — 테마가 아니라 추격(FieldScreen.MineChase)이 틈.
+                  // #341부터 CC0 곡이라 깃에 있음 (Audio/Music — Tools/make_chase_music.py). Licensed에 예전 bosschase.wav가 남아 있으면 그게 먼저 나니 지울 것
     }
 
     public enum Sfx
@@ -52,7 +53,11 @@ namespace WordRPG.UI
         CartStop,         // 광차가 막이에 부딪혀 멈춤 '덜컹 쿵'
         LadderStep,       // 사다리 한 칸 '톡'
         CentipedeSkitter, // 지네 다리 '사사삭' — 바짝 따라붙었을 때
-        CentipedeGrowl    // #330: 짧은 으르렁 — 틀렸을 때·잡혔을 때·땅속으로 (큰 포효 '쿠오..!!!' CentipedeRoar는 깨어남·페이즈가 바뀔 때만)
+        CentipedeGrowl,   // #330: 짧은 으르렁 — 틀렸을 때·잡혔을 때·땅속으로 (큰 포효 '쿠오..!!!' CentipedeRoar는 깨어남·페이즈가 바뀔 때만)
+        // #341 사용자 '진짜 공포스럽게' (make_skill_sfx.py)
+        Heartbeat,        // 심장박동 '쿵-쿵' — 지네가 가까울수록 빠르고 크게 (ChaseDread)
+        CentipedeHiss,    // 벽을 타고 오르며 '쉬이익—칵칵'
+        CentipedeBite     // 잡힘 — 얼굴이 덮치며 턱이 '콱!'
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.
@@ -158,6 +163,15 @@ namespace WordRPG.UI
             if (clip == null) return;
             effects.PlayOneShot(clip, SfxVolume);
             if (DucksMusic(effect)) duckUntil = Mathf.Max(duckUntil, Time.unscaledTime + clip.length * 0.8f);
+        }
+
+        // 설정 음량의 level배(0~1)로 작게 재생 — 가까울수록 커지는 심장박동 (#341). (Play의 둘째 값은 크기가 아니라 음높이)
+        public static void PlaySoft(Sfx effect, float level)
+        {
+            Recorder?.Invoke(effect, 1f);
+            if (!Application.isPlaying || !Ensure()) return;
+            var clip = LoadSfx(effect);
+            if (clip != null) effects.PlayOneShot(clip, SfxVolume * Mathf.Clamp01(level));
         }
 
         // 음악을 잠깐 절반으로 줄이는 소리 (#330 사용자: '쿠구구구'가 안 들림 — 보스곡에 묻힘. 폰 스피커 대역에서 음악보다 3dB 작았음)

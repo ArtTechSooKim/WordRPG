@@ -208,7 +208,7 @@ MonoBehaviour:
     afterLine: "\uBB34\uB108\uC9C4 \uB3CC \uC544\uB798\uC5D0\uC11C \uC9C0\uB124\uAC00
       \uC7A0\uC7A0\uD574\uC84C\uB2E4.\n\uAC09\uC544 \uBA39\uD78C \uB0B1\uB9D0\uC11D\uC774
       \uBC18\uC9DD\uC774\uBA70 \uD769\uC5B4\uC9C4\uB2E4."
-    fieldSize: {x: 5, y: 5}
+    fieldSize: {x: 7, y: 5}
   returnAfterBoss: {fileID: 0}
   bossKey: {fileID: 11400000, guid: 0d490f4b69178b243bc7101efc2311af, type: 2}
   bossGateWords: 180

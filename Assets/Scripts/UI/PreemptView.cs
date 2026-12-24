@@ -59,6 +59,7 @@ namespace WordRPG.UI
 
         public bool IsOpen => root != null && root.activeSelf;
         public QuizQuestion Question => question;
+        public float Progress => IsOpen ? Mathf.Clamp01(elapsed / Mathf.Max(0.01f, limit)) : 0f; // 쓴 시간 비율 (답한 뒤엔 그 자리 — 추격 지네가 다가오는 만큼 #341)
         public string WordText => IsOpen ? word.text : "";
         public string StampText => IsOpen && stamp.gameObject.activeSelf ? stampTitle.text : ""; // 테스트용
         public RectTransform Root => rootRect;
@@ -274,7 +275,7 @@ namespace WordRPG.UI
                 damage.text = strikeDamage > 0 ? $"-{strikeDamage}" : "";
                 damage.gameObject.SetActive(strikeDamage > 0);
             }
-            else vignette.color = MissTint;
+            else if (!correct) vignette.color = MissTint; // 맞힌 건 붉게 하지 않음 (#341 — 단어마이트 '펑!'·곡괭이 '깡'도 틀린 것처럼 붉었음)
             resultTimer = ResultSeconds;
             resultElapsed = 0f;
             Result(0f);

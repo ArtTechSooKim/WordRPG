@@ -1,65 +1,89 @@
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
+using WordRPG.Game;
 
 namespace WordRPG.UI
 {
     // 쫓아오는 갉아먹지네 (#327 사용자: "그냥 이미지가 따라오는 게 아니라 지렁이가 땅을 파듯이 길 모양 따라서 길게, 다리가 움직이게"):
-    // 머리가 지나간 자취를 마디 12개 + 꼬리가 그대로 따라감 · 다리는 간 거리만큼 넘김(마디마다 엇갈려 물결) · 땅속에 들어간 자리의 마디는 안 보임 →
-    // 머리가 땅에 파고들면 몸이 한 마디씩 사라지고, 튀어나오면 한 마디씩 나옴. 그림 = Field/centipede_parts.png (Tools/make_centipede_art.py)
+    // 머리가 지나간 자취를 마디 14개 + 꼬리가 그대로 따라감 · 다리는 간 거리만큼 넘김(마디마다 엇갈려 물결) · 땅속에 들어간 자리의 마디는 안 보임 →
+    // 머리가 땅에 파고들면 몸이 한 마디씩 사라지고, 튀어나오면 한 마디씩 나옴.
+    // #341 사용자 '너무 만만해보이네 … 진짜 공포스럽게': 타일과 같은 점 크기로 크게 새로 그림(몸 두께 1.8칸, 다리 끝까지 5칸) ·
+    // 빨간 눈은 어둠 위에 늘 보임 · 빛에서 멀면 검은 윤곽만(Light) · 문제를 푸는 동안 몸을 일으킴(Loom) · 물러날 땐 온 길로(RetreatTo).
+    // 그림 = Field/centipede_body.png · 땅(둔덕·구멍) = centipede_parts.png (Tools/make_centipede_art.py). 어떻게 움직이는지 = Game/ChaseProwl
     public class ChaseCentipede : MonoBehaviour
     {
-        public const int Segments = 12;
-        public const float Scale = 1.6f;              // 24px 칸(1.5칸) × 이 배율 — 몸 두께 약 1.2칸
-        public const float Spacing = 0.85f;           // 마디 사이 (칸)
-        public const int PartHeadOpen = 0, PartHeadShut = 1, PartLegs = 2, PartTail = 5, PartMound = 6, PartHole = 8, PartBulge = 9, PartShadow = 11;
-        private const float LegStep = 0.32f;          // 다리 그림 한 장 = 이만큼 감 (칸)
+        public const int Segments = 14;
+        public const float Scale = 1f;                // 그림의 점 = 타일의 점 (16px = 1칸)
+        public const float Spacing = 15f / 16f;       // 마디 사이 (칸) — 등딱지가 1칸 남짓이라 조금 겹침
+        public const int PartMound = 0, PartHole = 2, PartBulge = 3, PartShadow = 5; // 땅 그림 (24px)
+        private const int HeadOpen = 0, HeadShut = 2, HeadAsleep = 4, Legs = 5, LegsCurled = 9, Tail = 10, Eyes = 12, EyeGlow = 13, Scratch = 14; // 몸 그림 (96px)
+        private const int LegFrameCount = 4;
+        private const float LegStep = 0.3f;           // 다리 그림 한 장 = 이만큼 감 (칸)
         private const float SampleGap = 0.08f;        // 자취를 적는 간격
-        private const int Size = 24;
+        public const float HeadBack = 1.3f;           // 머리 그림은 물어뜯는 자리(Head)보다 이만큼 뒤 — 길게 뻗은 턱이 광차를 덮지 않게 (칸)
+        private const float SpareTrail = 6f;          // 물러날 때 꼬리가 짧아지지 않게 더 남겨 두는 자취 (칸)
+        private const float TurnStep = 15f;           // 그림을 돌리는 단위 (도)
+        private static readonly Color InTheDark = new Color(0.17f, 0.12f, 0.22f); // 빛이 안 닿는 마디 — 윤곽만
 
-        private static Sprite[] parts;
+        private static Sprite[] parts, bodyParts;
 
-        private SpriteRenderer head, tail, mound;
+        private SpriteRenderer head, tail, mound, eyes, glow;
         private readonly List<SpriteRenderer> body = new List<SpriteRenderer>();
         private readonly List<Vector3> trail = new List<Vector3>();  // [0] = 지금 머리, 뒤로 갈수록 오래된 자리
         private readonly List<bool> buried = new List<bool>();       // 그 자리를 지날 때 땅속이었는지
-        private float travelled, chomp;
-        private int legFrame = -1;
+        private float travelled, chomp, clock;
+        private int legFrame = -1, laidOut = -1;
         private Vector3 facing = Vector3.right;
 
         public bool Underground { get; set; }
         public bool ShowsMound { get; set; } = true;   // 땅속일 때 흙 불룩 — 벽 속을 지날 땐 끔 (#339 보스 낌새: 벽에서 나와 벽으로)
-        public bool Sleeping { get; private set; }     // 보스 방에서 자는 중 — 입을 다묾 (#328)
-        public Vector3 Head => trail.Count > 0 ? trail[0] : transform.position;
+        public bool Sleeping { get; private set; }     // 보스 방에서 자는 중 — 눈을 감고 다리를 접음 (#328·#341)
+        public bool Curled { get; set; }               // 다리를 접은 채 (자거나, 막 눈만 뜬 채 — 주인공을 가리지 않게 #341)
+        public System.Func<Vector3, float> Light { get; set; } // 그 자리의 밝기 0~1 (없으면 늘 밝음) — 어두우면 윤곽과 눈만 (#341)
+        public float Loom { get; set; }                // 0~1: 몸을 일으켜 다가듦 (머리와 앞 마디가 커짐 — 문제를 푸는 동안, #341)
+        public float Rage { get; set; }                // 0~1: 가까울수록 턱을 빨리 딱딱거림 (#341)
+        public Vector3 Head => trail.Count > 0 ? trail[0] : transform.position; // 턱 끝 = 물어뜯는 자리
+        public Vector3 Facing => facing;
         public Transform HeadTransform => head != null ? head.transform : transform; // 말풍선 꼬리가 붙는 곳
         public int LegFrames { get; private set; }     // 다리 그림을 넘긴 수 (테스트용)
         public int VisibleSegments { get; private set; } // 땅 위로 보이는 마디 수 (테스트용)
+        public bool EyesLit => eyes != null && eyes.gameObject.activeSelf; // 테스트용
 
-        public static Sprite[] Parts()
+        private static Sprite[] Slice(string name, int size)
         {
-            if (parts != null) return parts;
-            var texture = Resources.Load<Texture2D>("Art/NinjaAdventure/Field/centipede_parts");
+            var texture = Resources.Load<Texture2D>("Art/NinjaAdventure/Field/" + name);
             if (texture == null) return null;
-            int count = texture.width / Size;
-            parts = new Sprite[count];
-            for (int i = 0; i < count; i++)
-                parts[i] = Sprite.Create(texture, new Rect(i * Size, 0, Size, Size), new Vector2(0.5f, 0.5f), 16);
-            return parts;
+            var sprites = new Sprite[texture.width / size];
+            for (int i = 0; i < sprites.Length; i++)
+                sprites[i] = Sprite.Create(texture, new Rect(i * size, 0, size, size), new Vector2(0.5f, 0.5f), 16, 0, SpriteMeshType.FullRect);
+            return sprites;
         }
 
+        // 땅 그림 (흙 둔덕·구멍·불룩한 땅·돌 그림자)
         public static Sprite Part(int index)
         {
-            var all = Parts();
-            return all != null && index < all.Length ? all[index] : null;
+            if (parts == null) parts = Slice("centipede_parts", 24);
+            return parts != null && index < parts.Length ? parts[index] : null;
         }
 
-        // 머리 = head, 몸은 back 쪽으로 곧게 뻗은 채 (coil = head를 가운데로 둘둘 만 채 — 자던 모습. sleeping = 입을 다문 채)
+        private static Sprite BodyPart(int index)
+        {
+            if (bodyParts == null) bodyParts = Slice("centipede_body", 96);
+            return bodyParts != null && index < bodyParts.Length ? bodyParts[index] : null;
+        }
+
+        public static Sprite ScratchMark => BodyPart(Scratch); // 벽에 남는 발톱 자국
+
+        // 머리 = head, 몸은 back 쪽으로 곧게 뻗은 채 (coil = head를 가운데로 둘둘 만 채 — 자던 모습. sleeping = 눈을 감은 채)
         // #328 사용자 '처음(말 걸기 전) 지네와 쫓아올 때 지네 크기가 다름' → 보스 방에서 자는 모습도 이 마디 지네 (FieldScreen.DrawBigBoss)
         public static ChaseCentipede Create(Transform parent, Vector3 head, Vector3 back, int sortingOrder, bool coil = false, bool sleeping = false)
         {
             var go = new GameObject("ChaseCentipede");
             go.transform.SetParent(parent, false);
             var centipede = go.AddComponent<ChaseCentipede>();
-            centipede.Sleeping = sleeping;
+            centipede.Sleeping = centipede.Curled = sleeping;
             centipede.Build(sortingOrder);
             if (coil) centipede.Coil(head);
             else centipede.Line(head, back);
@@ -77,21 +101,30 @@ namespace WordRPG.UI
             return renderer;
         }
 
+        // 그리는 순서 (자는 동안은 주인공 아래, 쫓아올 땐 동굴 어둠 위). 눈은 늘 동굴 어둠(14) 위 —
+        // 빛 밖에선 빨간 눈만 다가옴 (몬스터와 같은 규칙, 사용자 #112)
+        public void SetOrder(int order)
+        {
+            foreach (var piece in body) piece.sortingOrder = order;
+            head.sortingOrder = tail.sortingOrder = order;
+            mound.sortingOrder = order - 1;
+            eyes.sortingOrder = glow.sortingOrder = Mathf.Max(15, order + 1);
+        }
+
         private void Build(int order)
         {
             head = Piece("Head", order);
-            head.sprite = Part(PartHeadOpen);
-            for (int i = 0; i < Segments; i++)
-            {
-                var segment = Piece("Segment" + i, order);
-                segment.sprite = Part(PartLegs + i % 3);
-                body.Add(segment);
-            }
+            for (int i = 0; i < Segments; i++) body.Add(Piece("Segment" + i, order));
             tail = Piece("Tail", order);
-            tail.sprite = Part(PartTail);
             mound = Piece("Mound", order - 1);
+            mound.transform.localScale = Vector3.one * 1.9f; // 24px 그림 — 몸만큼 크게
             mound.sprite = Part(PartMound);
             mound.gameObject.SetActive(false);
+            glow = Piece("EyeGlow", order);
+            glow.sprite = BodyPart(EyeGlow);
+            eyes = Piece("Eyes", order);
+            eyes.sprite = BodyPart(Eyes);
+            SetOrder(order);
         }
 
         // 몸을 곧게: 머리에서 back 방향으로 (땅속이면 안 보임 — 벽을 뚫고 나올 때)
@@ -100,7 +133,7 @@ namespace WordRPG.UI
             trail.Clear();
             buried.Clear();
             var dir = back.sqrMagnitude > 1e-6f ? back.normalized : Vector3.left;
-            float length = (Segments + 2) * Spacing;
+            float length = (Segments + 3) * Spacing + SpareTrail;
             for (float d = 0f; d <= length; d += SampleGap)
             {
                 trail.Add(headAt + dir * d);
@@ -110,17 +143,17 @@ namespace WordRPG.UI
             Underground = false;
         }
 
-        // 둘둘 만 채 (보스 방에서 자던 모습): 머리가 바깥 끝
+        // 둘둘 만 채 (보스 방에서 자던 모습): 머리가 바깥 끝, 꼬리는 가운데
         private void Coil(Vector3 center)
         {
             trail.Clear();
             buried.Clear();
-            float length = (Segments + 2) * Spacing, d = 0f;
+            float length = (Segments + 3) * Spacing, d = 0f;
             Vector3 last = Vector3.zero;
-            for (float a = 0f; d < length; a += 0.05f)
+            for (float a = 0f; d < length; a += 0.03f)
             {
-                float r = Mathf.Max(0.35f, 1.7f - a * 0.12f);
-                var p = center + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.8f, 0f);
+                float r = Mathf.Max(0.35f, 2.5f - a * 0.27f);
+                var p = center + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.82f, 0f);
                 if (trail.Count > 0) d += (p - last).magnitude;
                 trail.Add(p);
                 buried.Add(false);
@@ -155,9 +188,23 @@ namespace WordRPG.UI
             Layout();
         }
 
+        // 뒷걸음 (#341): 온 자취를 되짚어 target에 가장 가까운 곳까지 물러남 — 머리는 앞을 본 채 (천장이 무너져 움찔할 때·달려들었다 처질 때)
+        public void RetreatTo(Vector3 target)
+        {
+            while (trail.Count > 3 && (trail[1] - target).sqrMagnitude <= (trail[0] - target).sqrMagnitude)
+            {
+                travelled -= (trail[0] - trail[1]).magnitude;
+                trail.RemoveAt(0);
+                buried.RemoveAt(0);
+            }
+            var forward = trail[0] - trail[Mathf.Min(trail.Count - 1, 4)];
+            if (forward.sqrMagnitude > 1e-6f) facing = forward.normalized;
+            Layout();
+        }
+
         private void Trim()
         {
-            float need = (Segments + 3) * Spacing, d = 0f;
+            float need = (Segments + 3) * Spacing + SpareTrail, d = 0f;
             for (int i = 1; i < trail.Count; i++)
             {
                 d += (trail[i] - trail[i - 1]).magnitude;
@@ -192,22 +239,56 @@ namespace WordRPG.UI
             return (last - dir * (d - walked), trail.Count > 0 && buried[buried.Count - 1], dir);
         }
 
-        // 도트 그림이 너무 흐트러지지 않게 45°씩만 돌림
+        // 마디 방향 = 앞뒤 반 칸을 이은 방향 (자취가 꺾인 곳에서 홱 돌지 않게)
+        private Vector3 DirectionAt(float d)
+        {
+            var delta = Along(Mathf.Max(0f, d - 0.45f)).at - Along(d + 0.45f).at;
+            return delta.sqrMagnitude > 1e-6f ? delta.normalized : Along(d).dir;
+        }
+
         private static Quaternion Turn(Vector3 dir)
         {
             float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            return Quaternion.Euler(0f, 0f, Mathf.Round(angle / 45f) * 45f);
+            return Quaternion.Euler(0f, 0f, Mathf.Round(angle / TurnStep) * TurnStep);
+        }
+
+        private Color Shade(Vector3 at) => Light == null ? Color.white : Color.Lerp(InTheDark, Color.white, Mathf.Clamp01(Light(at)));
+
+        // 가만히 있어도 (대사·문제 동안) 더듬이와 턱은 움직임. 자는 동안은 그대로
+        private void LateUpdate()
+        {
+            if (!Sleeping && laidOut != Time.frameCount) Layout();
         }
 
         private void Layout()
         {
             if (head == null) return;
-            // 머리
-            head.transform.position = Head;
-            head.transform.rotation = Turn(facing);
-            head.gameObject.SetActive(!Underground);
-            chomp += Time.unscaledDeltaTime;
-            head.sprite = Part(!Sleeping && chomp % 0.3f < 0.15f ? PartHeadOpen : PartHeadShut);
+            laidOut = Time.frameCount;
+            float dt = Time.unscaledDeltaTime;
+            clock += dt;
+            chomp += dt * Mathf.Lerp(1f, 2.6f, Mathf.Clamp01(Rage));
+            // 머리: 턱을 벌렸다 다물고, 더듬이가 까딱
+            var (headAt, headUnder, _) = Along(HeadBack);
+            var headTurn = Turn(DirectionAt(HeadBack));
+            float loom = Mathf.Clamp01(Loom);
+            bool jawOpen = loom > 0.5f ? chomp % 0.5f < 0.4f : chomp % 0.45f < 0.24f; // 몸을 일으키면 활짝 벌린 채
+            head.transform.position = headAt;
+            head.transform.rotation = headTurn;
+            head.transform.localScale = Vector3.one * Scale * (1f + 0.35f * loom);
+            head.sprite = BodyPart(Sleeping ? HeadAsleep : (jawOpen ? HeadOpen : HeadShut) + (clock % 0.4f < 0.2f ? 0 : 1));
+            head.color = Shade(headAt);
+            head.gameObject.SetActive(!headUnder);
+            bool lit = !Sleeping && !headUnder;
+            eyes.gameObject.SetActive(lit);
+            glow.gameObject.SetActive(lit);
+            if (lit)
+            {
+                eyes.transform.SetPositionAndRotation(headAt + new Vector3(0f, 0f, -0.002f), headTurn);
+                glow.transform.SetPositionAndRotation(headAt + new Vector3(0f, 0f, -0.001f), headTurn);
+                eyes.transform.localScale = head.transform.localScale;
+                glow.transform.localScale = head.transform.localScale * (1f + 0.12f * Mathf.Sin(clock * 9f));
+                glow.color = new Color(1f, 1f, 1f, 0.1f + 0.16f * Mathf.Max(loom, Mathf.Clamp01(Rage))); // Linear라 옅게 — 진하면 머리가 빨간 덩어리로 보임
+            }
             mound.gameObject.SetActive(Underground && ShowsMound);
             if (Underground && ShowsMound)
             {
@@ -224,22 +305,222 @@ namespace WordRPG.UI
             int visible = 0;
             for (int i = 0; i < body.Count; i++)
             {
-                var (at, under, dir) = Along((i + 1) * Spacing);
+                float d = HeadBack + (i + 1) * Spacing;
+                var (at, under, _) = Along(d);
                 var segment = body[i];
-                segment.transform.position = at + new Vector3(0f, 0f, (i + 1) * 0.001f);
-                segment.transform.rotation = Turn(dir);
-                segment.sprite = Part(PartLegs + Mathf.Abs(frame + i) % 3);
+                segment.transform.position = at + new Vector3(0f, 0f, (i + 1) * 0.01f);
+                segment.transform.rotation = Turn(DirectionAt(d));
+                segment.transform.localScale = Vector3.one * Scale * (1f + 0.35f * loom * Mathf.Clamp01(1f - (i + 1) / 5f));
+                segment.sprite = BodyPart(Curled ? LegsCurled : Legs + ((frame + i) % LegFrameCount + LegFrameCount) % LegFrameCount);
+                segment.color = Shade(at);
                 segment.gameObject.SetActive(!under);
                 if (!under) visible++;
             }
-            var (tailAt, tailUnder, tailDir) = Along((body.Count + 1) * Spacing - Spacing * 0.2f);
-            tail.transform.position = tailAt + new Vector3(0f, 0f, (body.Count + 1) * 0.001f);
-            tail.transform.rotation = Turn(tailDir);
-            tail.gameObject.SetActive(!tailUnder);
+            float tailD = HeadBack + (body.Count + 1) * Spacing - Spacing * 0.2f;
+            var (tailAt, tailUnder, _) = Along(tailD);
+            tail.transform.position = tailAt + new Vector3(0f, 0f, (body.Count + 1) * 0.01f);
+            tail.transform.rotation = Turn(DirectionAt(tailD));
+            tail.sprite = BodyPart(Tail + (clock % 0.5f < 0.25f ? 0 : 1));
+            tail.color = Shade(tailAt);
+            tail.gameObject.SetActive(!tailUnder && !Curled); // 잘 땐 꼬리가 똬리 속에
             VisibleSegments = visible;
         }
 
         public void SetVisible(bool visible) => gameObject.SetActive(visible);
+    }
+
+    // 지네가 다가오는 느낌 (#341 사용자 '진짜 공포스럽게'): 가까울수록 화면 가장자리가 검붉게 조여 오고 심장박동이 빨라짐.
+    // 화면을 누르는 건 막지 않음. 가까움 = ChaseProwl.Dread(화면에 보이는 거리)
+    public class ChaseDread : MonoBehaviour
+    {
+        private const int TextureSize = 64;
+        private static Sprite sprite;
+        private Image edge;
+        private float level, target, pulse, beatLeft;
+
+        public float Level => level;
+        public int Beats { get; private set; } // 테스트용
+
+        public static ChaseDread Create(RectTransform parent)
+        {
+            var image = UiKit.IconImage("ChaseDread", parent, EdgeSprite(), 0f, 0f, 1f, 1f);
+            image.preserveAspect = false;
+            image.raycastTarget = false;
+            image.color = Color.clear;
+            var dread = image.gameObject.AddComponent<ChaseDread>();
+            dread.edge = image;
+            return dread;
+        }
+
+        // 화면에 보이는 거리 (칸). 멀면 스르르 풀림
+        public void Set(float seenGap) => target = ChaseProwl.Dread(seenGap);
+
+        public void Calm() => target = 0f;
+
+        public void ToFront() => transform.SetAsLastSibling(); // 문제 창 위에서도 가장자리가 조여 옴
+
+        private void Update()
+        {
+            float dt = Time.unscaledDeltaTime;
+            level = Mathf.MoveTowards(level, target, dt * 2.5f);
+            pulse = Mathf.MoveTowards(pulse, 0f, dt * 2.8f);
+            if (level > 0.04f)
+            {
+                beatLeft -= dt;
+                if (beatLeft <= 0f)
+                {
+                    beatLeft = ChaseProwl.BeatSeconds(level);
+                    pulse = 1f;
+                    Beats++;
+                    Sound.PlaySoft(Sfx.Heartbeat, Mathf.Lerp(0.45f, 1f, level));
+                }
+            }
+            else beatLeft = 0f;
+            edge.color = new Color(0.3f, 0f, 0.012f, level * (0.2f + 0.24f * pulse)); // Linear라 옅게 — 글자와 버튼을 가리지 않게
+        }
+
+        private static Sprite EdgeSprite()
+        {
+            if (sprite != null) return sprite;
+            var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear, name = "chase_dread" };
+            var pixels = new Color32[TextureSize * TextureSize];
+            for (int y = 0; y < TextureSize; y++)
+            for (int x = 0; x < TextureSize; x++)
+            {
+                float dx = (x + 0.5f) / TextureSize * 2f - 1f, dy = (y + 0.5f) / TextureSize * 2f - 1f;
+                float r = Mathf.Pow(Mathf.Pow(Mathf.Abs(dx), 3f) + Mathf.Pow(Mathf.Abs(dy), 3f), 1f / 3f); // 둥근 네모 — 가운데는 그대로
+                pixels[y * TextureSize + x] = new Color32(255, 255, 255, (byte)(Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.74f, 1.12f, r)) * 255));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            sprite = Sprite.Create(texture, new Rect(0, 0, TextureSize, TextureSize), new Vector2(0.5f, 0.5f), TextureSize);
+            return sprite;
+        }
+    }
+
+    // 지네 얼굴 클로즈업 (#341): 깨어날 때 = 캄캄해짐 → 빨간 눈만 뜸 → 얼굴이 덮치며 포효 / 잡힐 때 = 얼굴이 확 덮치고 턱이 콱 → 검게.
+    // 그림 = Field/centipede_face(_eyes).png (PixelLab — Tools/make_centipede_art.py). 화면 전체를 덮음 (HUD 위, 어두워지는 막 40 바로 아래)
+    public class CentipedeFace : MonoBehaviour
+    {
+        private static readonly Color Black = new Color32(6, 2, 5, 255); // 그림의 바탕색과 같음 — 네모 테두리가 안 보이게
+        private const float EyesSize = 980f, FaceSize = 1560f, BiteSize = 2300f; // 그림 한 변 (화면 가로 1080)
+        private Image dark, face, eyes;
+
+        public static CentipedeFace Create(Transform parent)
+        {
+            var go = new GameObject("CentipedeFace", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            go.transform.SetParent(parent, false);
+            var canvas = go.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 39;
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080, 1920);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0f;
+            var view = go.AddComponent<CentipedeFace>();
+            var root = UiKit.Stretch("Root", go.transform);
+            view.dark = UiKit.Panel("Dark", root, Color.clear);
+            view.face = view.Picture("Face", root, "centipede_face");
+            view.eyes = view.Picture("Eyes", root, "centipede_face_eyes");
+            return view;
+        }
+
+        // 화면 위쪽 끝에 매달림 — 그림 위로 이어지는 몸통이 잘려 보이지 않게
+        private Image Picture(string name, RectTransform root, string file)
+        {
+            var image = UiKit.IconImage(name, root, UiKit.ArtSprite("NinjaAdventure/Field/" + file), 0.5f, 1f, 0.5f, 1f);
+            image.rectTransform.pivot = new Vector2(0.5f, 1f);
+            image.raycastTarget = false;
+            image.color = Color.clear;
+            return image;
+        }
+
+        private void Pose(float size, Vector2 jitter)
+        {
+            foreach (var image in new[] { face, eyes })
+            {
+                image.rectTransform.sizeDelta = Vector2.one * size;
+                image.rectTransform.anchoredPosition = new Vector2(0f, 24f) + jitter;
+            }
+        }
+
+        private static Vector2 Jitter(float t, float strength) => new Vector2(Mathf.Sin(t * 91f), Mathf.Abs(Mathf.Cos(t * 73f))) * strength;
+
+        // 깨어남: 캄캄 → 눈 → 덮치며 포효 → 걷힘
+        public IEnumerator Rise(float scale)
+        {
+            Pose(EyesSize, Vector2.zero);
+            for (float t = 0f; t < 0.35f * scale; t += Time.unscaledDeltaTime)
+            {
+                dark.color = new Color(Black.r, Black.g, Black.b, t / (0.35f * scale));
+                yield return null;
+            }
+            dark.color = Black;
+            Sound.Play(Sfx.Heartbeat);
+            bool second = false;
+            float open = 1.25f * scale;
+            for (float t = 0f; t < open; t += Time.unscaledDeltaTime)
+            {
+                float k = t / open;
+                if (!second && k > 0.55f)
+                {
+                    second = true;
+                    Sound.Play(Sfx.Heartbeat);
+                    Sound.Play(Sfx.CentipedeSkitter);
+                }
+                eyes.color = new Color(1f, 1f, 1f, Mathf.Clamp01((k - 0.25f) / 0.4f)); // 어둠 속에서 눈이 뜸
+                Pose(Mathf.Lerp(EyesSize * 0.86f, EyesSize, k), Vector2.zero);         // 아주 천천히 다가옴
+                yield return null;
+            }
+            Sound.Play(Sfx.CentipedeRoar);
+            Haptics.Vibrate();
+            face.color = Color.white;
+            float lunge = 0.13f * scale;
+            for (float t = 0f; t < lunge; t += Time.unscaledDeltaTime)
+            {
+                Pose(Mathf.Lerp(EyesSize, FaceSize, t / lunge), Vector2.zero);
+                yield return null;
+            }
+            float hold = 1.05f * scale;
+            for (float t = 0f; t < hold; t += Time.unscaledDeltaTime)
+            {
+                float k = t / hold;
+                Pose(FaceSize * (1f + 0.07f * k), Jitter(t / scale, 26f * (1f - k)));
+                yield return null;
+            }
+            face.color = eyes.color = Color.clear;
+            for (float t = 0f; t < 0.22f * scale; t += Time.unscaledDeltaTime)
+            {
+                dark.color = new Color(Black.r, Black.g, Black.b, 1f - t / (0.22f * scale));
+                yield return null;
+            }
+            Destroy(gameObject);
+        }
+
+        // 잡힘: 확 덮침 → 턱이 콱 → 검은 화면 (부른 쪽이 어두워지는 막을 덮은 뒤 치움)
+        public IEnumerator Bite(float scale)
+        {
+            dark.color = new Color(Black.r, Black.g, Black.b, 0.92f);
+            face.color = eyes.color = Color.white;
+            float lunge = 0.16f * scale;
+            for (float t = 0f; t < lunge; t += Time.unscaledDeltaTime)
+            {
+                float k = t / lunge;
+                Pose(Mathf.Lerp(EyesSize, BiteSize, k * k), Vector2.zero);
+                yield return null;
+            }
+            Sound.Play(Sfx.CentipedeBite);
+            Haptics.Vibrate();
+            float hold = 0.3f * scale;
+            for (float t = 0f; t < hold; t += Time.unscaledDeltaTime)
+            {
+                Pose(BiteSize, Jitter(t / scale, 34f * (1f - t / hold)));
+                yield return null;
+            }
+            face.color = eyes.color = Color.clear;
+            dark.color = Black;
+        }
     }
 
     // 추격 동안 바깥쪽 배경이 어두워짐 (#327 사용자 '보스전에서는 배경이 더 어두워졌으면'): 카메라를 따라다니는 가장자리 그늘 한 장.

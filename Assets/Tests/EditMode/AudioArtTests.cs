@@ -45,6 +45,18 @@ namespace WordRPG.Tests
             Assert.AreEqual(Music.Boss, Sound.FallbackOf(Music.BossChase));
         }
 
+        // #341 사용자 '지네 보스전 노래 너무 유치한 소리야' → CC0 곡으로 바꿔 저장소에 있음 (Tools/make_chase_music.py).
+        // Licensed 폴더가 먼저라, 예전 AI 곡(bosschase.wav)이 거기 남아 있으면 새 곡이 안 나옴
+        [Test]
+        public void ChaseMusicIsTheNewOneInTheRepo()
+        {
+            var clip = Resources.Load<AudioClip>("Audio/Music/bosschase");
+            Assert.IsNotNull(clip, "Resources/Audio/Music/bosschase 없음");
+            Assert.AreEqual(61.7f, clip.length, 0.5f, "36마디 · 140BPM");
+            Assert.AreEqual(AudioClipLoadType.Streaming, clip.loadType);
+            Assert.IsNull(Resources.Load<AudioClip>("Audio/Licensed/bosschase"), "예전 8비트 곡이 남아 있음 — 지울 것");
+        }
+
         // 환경음 (#193): 파일이 저장소에 있고(CC0), 음악처럼 스트리밍·스테레오로 가져옴
         [Test]
         public void EveryAmbienceHasAStreamedStereoClip()

@@ -31,7 +31,7 @@ namespace WordRPG.UI
         private readonly Func<Vector2Int, Vector3> cellCenter;
         private readonly Dictionary<Roamer, View> views = new Dictionary<Roamer, View>();
         private Sprite exclaim;
-        private static Sprite eyes; // 빨간 눈 — 보스 낌새(#339)도 같이 씀 (RedEyes)
+        private static Sprite eyes; // 빨간 눈
         private Sprite bubble;
         private const float BlinkEvery = 3.6f, BlinkSeconds = 0.13f;
 
@@ -247,10 +247,8 @@ namespace WordRPG.UI
             return bubble;
         }
 
-        private Sprite EyesSprite() => RedEyes();
-
-        // 빨간 눈 두 개 (6×2픽셀 + 옅은 번짐, 16px = 1칸) — 어둠 속 몬스터 · 벽에서 나와 지나가는 보스 (#339)
-        public static Sprite RedEyes()
+        // 빨간 눈 두 개 (6×2픽셀 + 옅은 번짐, 16px = 1칸) — 어둠 속 몬스터
+        private static Sprite EyesSprite()
         {
             if (eyes != null) return eyes;
             var texture = new Texture2D(8, 4, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "roamer_eyes" };

@@ -181,6 +181,22 @@ SOUNDS = {
     "centipedeskitter": ([(HIT, "Hit9", -2, ms, "asetrate=44100*1.25,aresample=44100,highpass=f=500,lowpass=f=3500,atrim=0:0.06,asetpts=PTS-STARTPTS")
                           for ms in (0, 55, 110, 165)]
                          + [(ELEMENT, "Grass", -10, 0, "asetrate=44100*1.2,aresample=44100,atrim=0:0.25,asetpts=PTS-STARTPTS,afade=t=out:st=0.15:d=0.1")], 0, -13.0),
+    # #341 사용자 '진짜 공포스럽게 다가오면 좋겠어' ------------------------------------------------
+    # 심장박동 '쿵-쿵' (가까울수록 빨라짐): 낮은 쿵 둘 + 폰 스피커가 낼 수 있는 170~260Hz 배음 (낮은 음만으로는 폰에서 안 들림 — #330)
+    "heartbeat": ([(SYNTH, "sine=f=62:duration=0.16", 0, 0, "afade=t=in:d=0.006,afade=t=out:st=0.03:d=0.13"),
+                   (SYNTH, "sine=f=185:duration=0.11", -3, 0, "afade=t=in:d=0.004,afade=t=out:st=0.012:d=0.095"),
+                   (SYNTH, "sine=f=262:duration=0.06", -9, 0, "afade=t=in:d=0.003,afade=t=out:st=0.006:d=0.05"),
+                   (SYNTH, "sine=f=56:duration=0.18", -2, 200, "afade=t=in:d=0.006,afade=t=out:st=0.03:d=0.15"),
+                   (SYNTH, "sine=f=160:duration=0.12", -5, 200, "afade=t=in:d=0.004,afade=t=out:st=0.012:d=0.105")], 0, -9.0),
+    # 벽을 타고 오르며 내는 '쉬이이익—칵칵' = CC0 괴물 소리를 낮게 늘임 + 턱을 딱딱거리는 벌레 소리 + 동굴 울림
+    "centipedehiss": ([(ROAR, "creature2/monster_19", 0, 0, "asetrate=44100*0.68,aresample=44100,highpass=f=200,lowpass=f=3800," + CAVE_ECHO),
+                       (ROAR, "creature2/bug_10", -5, 120, "asetrate=44100*0.55,aresample=44100,highpass=f=250,lowpass=f=3200"),
+                       (ROAR, "creature2/bug_10", -8, 620, "asetrate=44100*0.5,aresample=44100,highpass=f=250,lowpass=f=3200," + CAVE_ECHO)], 0, 3.0,
+                      {"tone": "highshelf=f=2500:g=-6,lowpass=f=5500,alimiter=limit=0.42:attack=2:release=60:level=0", "lift": False}),  # 리미터로 평균을 키움
+    # 턱이 닫힘 '콱!' (잡혔을 때 얼굴이 덮치며) = CC0 물어뜯는 소리를 낮게 + 둔탁한 쿵 + 딱
+    "centipedebite": ([(ROAR, "creature2/attack_01", 0, 0, "asetrate=44100*0.6,aresample=44100,highpass=f=120"),
+                       (HIT, "Impact5", -2, 20, "lowpass=f=1600"),
+                       (CC0, "bfh1_wood_hit_01", -4, 25, "asetrate=44100*0.7,aresample=44100,lowpass=f=2500")], 0, -4.0),
 }
 
 

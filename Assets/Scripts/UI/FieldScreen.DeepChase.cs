@@ -132,8 +132,15 @@ namespace WordRPG.UI
             for (int i = 0; i < 4; i++)
                 StartCoroutine(FieldFx.Play(transform, hole + new Vector3(Random.Range(0f, 1.2f), Random.Range(-1f, 1f), 0f), Fx.Rock, 1.4f, animationScale, 14));
             centipede = ChaseCentipede.Create(transform, hole, Vector3.left, 12);
+            centipede.Light = TunnelLight;
             centipede.Line(hole, Vector3.left, true); // 몸은 아직 벽 속
-            yield return WaitUnscaled(0.2f);
+            centipede.Loom = 1f;                      // 턱을 벌린 채 튀어나옴 (#341)
+            seenAlong = float.NegativeInfinity;
+            seenGap = ChaseProwl.SeenGap(DeepChase.Phase2Gap);
+            asking = onWall = false;
+            stalk = surgeWeight = 0f;
+            if (dread != null) dread.Set(ChaseProwl.NearestSeen);
+            yield return WaitUnscaled(0.45f);
 
             // 5) 2·3페이즈 — 이길 때까지 (잡히면 그 페이즈 처음부터)
             int phase = 2, phaseTwoCorrect = 0;
@@ -201,6 +208,10 @@ namespace WordRPG.UI
                 if (preemptView.IsOpen)
                 {
                     Sound.StopRolling(); // 문제를 푸는 동안은 멈춤 — 굴러가는 소리도
+                    // …하지만 지네는 스르르 다가오며 몸을 일으킴 (#341 — 보이기만, 거리 규칙은 그대로)
+                    float near = Stalk(), creptTo = run.X - Behind(near);
+                    MoveCentipede(TunnelPoint(creptTo, ChaseProwl.Row(creptTo, run.RowAt(creptTo), near)), creptTo);
+                    Tremble();
                     yield return null;
                     continue;
                 }
@@ -254,8 +265,9 @@ namespace WordRPG.UI
                     if (!wasBurrowed)
                     {
                         diveFrom = centipede.Head;
-                        diveHole = MakeTunnelSprite("DiveHole", ChaseCentipede.PartHole, diveFrom, 1.6f, 6);
-                        bulge = MakeTunnelSprite("Bulge", ChaseCentipede.PartBulge, burst, 1.4f, 6);
+                        diveHole = MakeTunnelSprite("DiveHole", ChaseCentipede.PartHole, diveFrom, 2.4f, 6);
+                        bulge = MakeTunnelSprite("Bulge", ChaseCentipede.PartBulge, burst, 1.8f, 6);
+                        if (dread != null) dread.Set(3.4f); // 어디서 나올지 모르는 동안 심장박동
                         Sound.Play(Sfx.MoleDig);
                         Sound.Play(Sfx.CentipedeGrowl);
                         StartCoroutine(FieldFx.Play(transform, diveFrom, Fx.Dust, 1.8f, animationScale, 14, tint: new Color(0.8f, 0.72f, 0.65f)));
@@ -287,16 +299,21 @@ namespace WordRPG.UI
                         centipede.Underground = false;
                         centipede.MoveTo(burst);
                         if (bulge != null) Destroy(bulge);
-                        bulge = MakeTunnelSprite("BurstHole", ChaseCentipede.PartHole, burst, 1.8f, 6);
+                        bulge = MakeTunnelSprite("BurstHole", ChaseCentipede.PartHole, burst, 2.6f, 6);
+                        centipede.Loom = 1f; // 튀어나오며 덮침 (#341)
+                        seenAlong = float.NegativeInfinity;
                         Sound.Play(Sfx.SkillRock);
                         Sound.Play(Sfx.CentipedeGrowl);
                         StartCoroutine(ShakeCamera(0.5f, 0.2f));
                         for (int i = 0; i < 4; i++)
                             StartCoroutine(FieldFx.Play(transform, burst + new Vector3(Random.Range(-0.8f, 0.8f), Random.Range(-0.5f, 0.8f), 0f), Fx.Rock, 1.3f, animationScale, 14));
                     }
-                    var target = TunnelPoint(run.BossX, run.RowAt(run.BossX));
-                    // 튀어나온 뒤엔 내 레일 뒤쪽으로 몸을 틀어 따라옴 (한 번에 뛰지 않게)
-                    centipede.MoveTo(Vector3.MoveTowards(centipede.Head, target, Mathf.Max(DeepChase.CartSpeed * 2.5f, 1f) * dt));
+                    // 벽 타기 · 달려들기 (#341 ChaseProwl). 튀어나온 뒤엔 내 레일 뒤쪽으로 몸을 틀어 따라옴 (한 번에 뛰지 않게)
+                    float seen = Prowl(run.Gap, dt, run.StunLeft > 0f), along = run.X - Behind(seen);
+                    var target = TunnelPoint(along, ChaseProwl.Row(along, run.RowAt(along), seen));
+                    MoveCentipede(target, along, DeepChase.CartSpeed * 2.5f * dt);
+                    ClimbEffects(ChaseProwl.Climb(along) * ChaseProwl.Spread(seen) > 0.6f, dt, 14, 6);
+                    Tremble();
                 }
                 wasBurrowed = run.Burrowed;
 
@@ -321,7 +338,7 @@ namespace WordRPG.UI
                 wasBombing = run.Bombing;
 
                 UpdateChaseBar(run.Gap, DeepChase.MaxGap);
-                if (!run.Burrowed) skitter = Skitter(skitter, dt, run.Gap);
+                if (!run.Burrowed) skitter = Skitter(skitter, dt, onWall ? Mathf.Min(seenGap, SkitterGap) : seenGap);
                 spark -= dt;
                 if (spark <= 0f)
                 {
@@ -393,7 +410,7 @@ namespace WordRPG.UI
                         Slash = false
                     };
             Vector3 FocusAt() => step == DeepStep.Rockfall && shadows.Count > 0 && shadows[1] != null ? shadows[1].transform.position
-                : centipede != null ? centipede.Head : cart.transform.position;
+                : centipede != null ? centipede.HeadTransform.position : cart.transform.position; // 과녁은 머리에
             Vector2? Focus() => MarkPoint(FocusAt());
             if (step == DeepStep.Question) Sound.PlayLoop(Sfx.FuseHiss); // 단어마이트 도화선 (폭탄 단계는 계속 타는 중)
             preemptView.Show(question, Preemptive.AnswerSeconds, index =>
@@ -512,9 +529,11 @@ namespace WordRPG.UI
             Sound.Play(Sfx.CentipedeGrowl);
             StartCoroutine(ShakeCamera(0.5f, 0.2f));
             ShowToast(what, 2f);
-            yield return WaitUnscaled(0.9f);
+            if (run.Catch == DeepCatch.Fell) yield return WaitUnscaled(0.9f);
+            else yield return Bitten(at); // 얼굴이 덮치고 턱이 콱 (#341)
             var fade = GateCutscene.Create(transform);
             yield return fade.Fade(0f, 1f, 0.35f * animationScale);
+            EndBite();
             cart.transform.localScale = Vector3.one;
             yield return fade.Fade(1f, 0f, 0.35f * animationScale);
             Destroy(fade.gameObject);
@@ -528,6 +547,13 @@ namespace WordRPG.UI
             PlaceTunnelCart(cart, TunnelPoint(run.X, run.RowAt(run.X)), TailPoint(run));
             var head = TunnelPoint(run.BossX, run.RowAt(run.BossX));
             if (centipede == null) centipede = ChaseCentipede.Create(transform, head, Vector3.left, 12);
+            centipede.Light = TunnelLight;
+            centipede.Loom = 0f;
+            ClearClawMarks();
+            asking = onWall = false;
+            stalk = 0f;
+            seenGap = ChaseProwl.SeenGap(run.Gap);
+            seenAlong = float.NegativeInfinity;
             centipede.Line(head, Vector3.left);
             centipede.MoveTo(head);
             UpdateChaseBar(run.Gap, DeepChase.MaxGap);
@@ -587,6 +613,7 @@ namespace WordRPG.UI
             BuryTunnel(bossAt);
             if (centipede != null) Destroy(centipede.gameObject);
             centipede = null;
+            if (dread != null) dread.Calm();
             ShowBombRow(false);
             ShowToast($"쿠르릉… 무너진 돌에 {UiKit.WithJosa(name, "이", "가")} 묻혔다!", 2f);
             // 광차는 끝까지 굴러가 멈춤 '덜컹 쿵'
@@ -943,6 +970,7 @@ namespace WordRPG.UI
             tilesAcrossOverride = null;
             ShowSwitchPrompt(null);
             ShowBombRow(false);
+            ClearClawMarks();
             CurrentDeep = null;
         }
 
