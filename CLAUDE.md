@@ -52,7 +52,7 @@
      version을 올리면 예전 앱은 그 세이브를 '너무 새로움'으로 보고 건드리지 않음 (GameManager.SaveBlocked, 깨진 세이브와 구분)
    - 게임 진행 상태는 `GameManager.Instance.Session`에서 얻고, 바뀌면 `GameManager.Save()` 호출
    - 동료 (#77, 1.1): 데이터 = `CompanionData` SO(companionId — 출시 뒤 바꾸지 말 것, 얼굴 = Art/NinjaAdventure/Companions/{id}.png). 세이브 칸 companions·partyCompanionId.
-     전투는 `GameSession.PartyMembers`(주인공 → 동료 차례), 경험치는 둘 다(`BattleRewardCalculator.ApplyTo`), 이긴 뒤에도 쓰러진 동료는 쓰러진 채 HP 0(#294 사용자 — 예전 #77은 HP 1) · 주인공만 쓰러진 채 동료가 이기면(도망도) 주인공은 HP 1 (#337 사용자 `GameSession.AfterBattle` — 예전엔 다음 전투에서 둘 다 다 회복)
+     전투는 `GameSession.PartyMembers`(주인공 → 동료 차례), 경험치는 둘 다(`BattleRewardCalculator.ApplyTo`), 이긴 뒤에도 쓰러진 동료는 쓰러진 채 HP 0(#294 사용자 — 예전 #77은 HP 1) · 주인공만 쓰러진 채 동료가 이기면(도망도) 주인공은 HP 1 (#337 사용자 `GameSession.AfterBattle` — 예전엔 다음 전투에서 둘 다 다 회복) · 쓰러진 동료는 앱을 껐다 켜도 쓰러진 채(#343 사용자 — 세이브의 HP 0 = 쓰러짐, 주인공까지 0이면 패배 직후라 둘 다 회복)
      → 필드에서 따라다니지 않음(`FieldScreen.FollowingCompanion`, 동굴 횃불도 없음, HUD 얼굴 어둡게), 샘·패배 회복(`RestoreHero`)으로 다시 따라다님.
      상처약은 누구에게 사용할지 고름 (#294): 전투 = 둘 다 사용할 수 있으면 아군 카드를 눌러(`BattleEngine.UseItem` target), 가방 = `ConfirmDialog.ShowChoice`(`GameSession.UseHealingItem(item, target)`·`CanTakePotion`) — 쓰러진 아군은 안 됨(샘에서). 얻기 = `FieldScreen.MeetCompanion`(조우 연출) — 동료를 새로 만들면 Refresh Game Database (CompanionDataTests)
    - 세션을 쓰기 시작하는 화면(필드·전투)은 `MarkPlaying()`을 불러야 저장된다 (타이틀에서 시작 전엔 저장 안 함)

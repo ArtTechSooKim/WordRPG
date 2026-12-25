@@ -361,7 +361,8 @@ namespace WordRPG.Game
             WordCourses.Active = course;
         }
 
-        // 동료 (#77): 찾을 수 없는 동료는 빼고 경고. 쓰러진 채 저장됐으면 회복한 것으로 (주인공과 같은 규칙)
+        // 동료 (#77): 찾을 수 없는 동료는 빼고 경고. 쓰러진 채(HP 0) 저장됐으면 쓰러진 채로 (#343 사용자 — 앱을 껐다 켜면 HP가 가득 차서 돌아왔음).
+        // 주인공까지 쓰러진 채 저장됐으면(패배 직후 앱 종료) 둘 다 회복한 것으로 — RestoreHero와 같게
         private static void RestoreCompanions(GameSession session, SaveData data, GameDatabase database, List<string> warnings)
         {
             foreach (var saved in data.Companions)
@@ -374,7 +375,7 @@ namespace WordRPG.Game
                 }
                 if (session.HasCompanion(companionData)) continue;
                 var companion = new Companion(companionData, saved.Level, saved.Exp);
-                if (saved.CurrentHp > 0) companion.SetHp(saved.CurrentHp);
+                if (saved.CurrentHp > 0 || data.Hero.CurrentHp > 0) companion.SetHp(saved.CurrentHp);
                 session.companions.Add(companion);
                 if (saved.CompanionId == data.PartyCompanionId) session.PartyCompanion = companion;
             }

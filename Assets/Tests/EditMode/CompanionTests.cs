@@ -154,6 +154,32 @@ namespace WordRPG.Tests
             Assert.AreEqual(0, BattleRewardCalculator.ApplyTo(reward, null), "동료가 없으면 아무 일 없음");
         }
 
+        // #343 사용자: 쓰러진 아라가 앱을 껐다 켜면 HP가 가득 차서 돌아옴 → 쓰러진 채로, 샘에서 회복
+        [Test]
+        public void AFaintedCompanionStaysFaintedAfterReloading()
+        {
+            var ara = Ara();
+            var database = ScriptableObject.CreateInstance<GameDatabase>();
+            database.ReplaceContents(new MonsterSpecies[0], new ItemData[0], null, null, new[] { ara });
+            var heroData = TestData.Hero(new MonsterStats(80, 20, 10));
+            GameSession Reload(GameSession from) =>
+                GameSession.FromSaveData(JsonUtility.FromJson<Save.SaveData>(JsonUtility.ToJson(from.ToSaveData(DateTime.UtcNow))), database, heroData);
+
+            var session = GameSession.NewGame(heroData, 5);
+            session.AddCompanion(ara).TakeDamage(999);
+            session.AfterBattle();
+            var loaded = Reload(Reload(session)); // 두 번 껐다 켜도
+            Assert.IsTrue(loaded.PartyCompanion.IsFainted, "쓰러진 채로");
+            loaded.RestoreHero();
+            Assert.AreEqual(loaded.PartyCompanion.Stats.MaxHp, Reload(loaded).PartyCompanion.CurrentHp, "샘에서 회복한 뒤엔 가득");
+
+            // 둘 다 쓰러진 채 저장(패배 직후 앱 종료) → 주인공처럼 동료도 회복
+            session.Hero.TakeDamage(999);
+            var afterDefeat = Reload(session);
+            Assert.AreEqual(afterDefeat.Hero.Stats.MaxHp, afterDefeat.Hero.CurrentHp);
+            Assert.AreEqual(afterDefeat.PartyCompanion.Stats.MaxHp, afterDefeat.PartyCompanion.CurrentHp);
+        }
+
         [Test]
         public void CompanionsSurviveSaveAndLoad()
         {
