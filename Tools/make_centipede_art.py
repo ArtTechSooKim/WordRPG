@@ -9,10 +9,8 @@
   12 눈(어둠 위에 겹침) 13 눈빛(번짐) 14 벽에 남는 발톱 자국
 결과 2 = Field/centipede_parts.png — 24×24칸 한 줄 (땅):
   0~1 흙 둔덕(땅속을 지나감) 2 구멍 3~4 불룩한 땅(갈라짐) 5 돌 그림자
-결과 3 = Field/centipede_face.png · centipede_face_eyes.png — 160px 얼굴 클로즈업(깨어날 때·잡힐 때)과 그 눈만. 원본 = Tools/CentipedeArt/face.png
-  (PixelLab — 직접 그린 구도 스케치 위에 도트, 1회. 눈만 빨갛게 고침)
-결과 4 = 도감 그림 Monsters/boss_gnaw_centipede.png 색 맞추기 — python Tools/make_centipede_art.py --portrait (한 번만 — 모양은 그대로, 밝은 보라·노란 눈 → 검보라·빨간 눈)
-화면 = UI/ChaseCentipede · CentipedeFace
+결과 3 = 도감 그림 Monsters/boss_gnaw_centipede.png 색 맞추기 — python Tools/make_centipede_art.py --portrait (한 번만 — 모양은 그대로, 밝은 보라·노란 눈 → 검보라·빨간 눈)
+화면 = UI/ChaseCentipede. 얼굴 클로즈업(깨어날 때·잡힐 때)은 Tools/make_centipede_face.py (#342)
 """
 import math
 import os
@@ -24,7 +22,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIELD = os.path.join(ROOT, "Assets", "Resources", "Art", "NinjaAdventure", "Field")
 BODY_OUT = os.path.join(FIELD, "centipede_body.png")
 PARTS_OUT = os.path.join(FIELD, "centipede_parts.png")
-FACE_SRC = os.path.join(ROOT, "Tools", "CentipedeArt", "face.png")
 PORTRAIT = os.path.join(ROOT, "Assets", "Resources", "Art", "NinjaAdventure", "Monsters", "boss_gnaw_centipede.png")
 BIG = 96      # 몸 그림 한 칸 (다리가 길어서)
 MID = BIG // 2
@@ -398,48 +395,7 @@ def shadow():
     return img
 
 
-# ------------------------------------------------------------------ 얼굴 클로즈업 · 도감 그림
-
-def reddened(c):
-    """주황·노랑 눈빛 → 빨강 (밝기는 살림)"""
-    k = (0.5 * c[0] + 0.4 * c[1] + 0.1 * c[2]) / 255
-    if k > 0.72:
-        return (255, 206, 170, 255)
-    return (min(255, int(120 + 190 * k)), int(70 * k * k * 1.6), int(46 * k), 255)
-
-
-def face():
-    """PixelLab 얼굴 + 눈 빨갛게. 바탕(가장자리에서 이어진 어두운 점)은 투명하게 — 화면에 네모 테두리가 비치지 않게.
-    눈 = 두 눈구멍 안의 밝은 점만"""
-    src = Image.open(FACE_SRC).convert("RGBA")
-    w, h = src.size
-    todo = [(x, y) for x in range(w) for y in range(h) if x in (0, w - 1) or y in (0, h - 1)]
-    seen = set()
-    while todo:
-        x, y = todo.pop()
-        if (x, y) in seen or not (0 <= x < w and 0 <= y < h):
-            continue
-        seen.add((x, y))
-        r, g, b, _ = src.getpixel((x, y))
-        if max(r, g, b) > 26:
-            continue
-        src.putpixel((x, y), (0, 0, 0, 0))
-        todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-    out, only = src.copy(), Image.new("RGBA", src.size, (0, 0, 0, 0))
-    for cx in (63, 99):
-        for y in range(52, 80):
-            for x in range(cx - 13, cx + 14):
-                r, g, b, _ = src.getpixel((x, y))
-                if math.hypot(x - cx, (y - 66) * 1.05) > 12.5 or r < 120 or r < b * 1.5:
-                    continue
-                c = reddened((r, g, b))
-                out.putpixel((x, y), c)
-                only.putpixel((x, y), c)
-    folder = os.path.dirname(BODY_OUT)
-    out.save(os.path.join(folder, "centipede_face.png"))
-    only.save(os.path.join(folder, "centipede_face_eyes.png"))
-    print("face", src.size, "바탕색", src.getpixel((0, 0)))
-
+# ------------------------------------------------------------------ 도감 그림
 
 def portrait():
     """도감·카드 그림: 모양(투명한 자리)은 그대로 — 보스 몸 칸(BossBody)이 이 모양으로 정해짐"""
@@ -476,7 +432,6 @@ def main():
     save([head(True, 0), head(True, 1), head(False, 0), head(False, 1), head(False, 0, asleep=True),
           segment(0), segment(1), segment(2), segment(3), curled(), tail(0), tail(1), eyes(), glow(), scratch()], BODY_OUT)
     save([mound(0), mound(1), hole(), bulge(0), bulge(1), shadow()], PARTS_OUT)
-    face()
 
 
 if __name__ == "__main__":

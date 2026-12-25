@@ -399,11 +399,11 @@ namespace WordRPG.UI
     }
 
     // 지네 얼굴 클로즈업 (#341): 깨어날 때 = 캄캄해짐 → 빨간 눈만 뜸 → 얼굴이 덮치며 포효 / 잡힐 때 = 얼굴이 확 덮치고 턱이 콱 → 검게.
-    // 그림 = Field/centipede_face(_eyes).png (PixelLab — Tools/make_centipede_art.py). 화면 전체를 덮음 (HUD 위, 어두워지는 막 40 바로 아래)
+    // 그림 = Field/centipede_face(_eyes).png (72점, 투구 머리를 살짝 아래에서 올려다봄 — 배 없이 얼굴과 턱만 #342, Tools/make_centipede_face.py). 화면 전체를 덮음 (HUD 위, 어두워지는 막 40 바로 아래)
     public class CentipedeFace : MonoBehaviour
     {
         private static readonly Color Black = new Color32(6, 2, 5, 255); // 그림의 바탕색과 같음 — 네모 테두리가 안 보이게
-        private const float EyesSize = 980f, FaceSize = 1560f, BiteSize = 2300f; // 그림 한 변 (화면 가로 1080)
+        private const float EyesSize = 740f, FaceSize = 1000f, BiteSize = 1600f; // 그림 한 변 (화면 가로 1080). 깨어날 땐 뿔 끝까지 다 보이고, 잡힐 땐 턱이 화면을 삼킴
         private Image dark, face, eyes;
 
         public static CentipedeFace Create(Transform parent)
@@ -426,11 +426,11 @@ namespace WordRPG.UI
             return view;
         }
 
-        // 화면 위쪽 끝에 매달림 — 그림 위로 이어지는 몸통이 잘려 보이지 않게
+        // 가운데에서 다가옴 — 커질수록 벌린 턱(그림 아래쪽 0.42)이 화면 가운데로
         private Image Picture(string name, RectTransform root, string file)
         {
-            var image = UiKit.IconImage(name, root, UiKit.ArtSprite("NinjaAdventure/Field/" + file), 0.5f, 1f, 0.5f, 1f);
-            image.rectTransform.pivot = new Vector2(0.5f, 1f);
+            var image = UiKit.IconImage(name, root, UiKit.ArtSprite("NinjaAdventure/Field/" + file), 0.5f, 0.5f, 0.5f, 0.5f);
+            image.rectTransform.pivot = new Vector2(0.5f, 0.42f);
             image.raycastTarget = false;
             image.color = Color.clear;
             return image;
@@ -441,11 +441,11 @@ namespace WordRPG.UI
             foreach (var image in new[] { face, eyes })
             {
                 image.rectTransform.sizeDelta = Vector2.one * size;
-                image.rectTransform.anchoredPosition = new Vector2(0f, 24f) + jitter;
+                image.rectTransform.anchoredPosition = jitter;
             }
         }
 
-        private static Vector2 Jitter(float t, float strength) => new Vector2(Mathf.Sin(t * 91f), Mathf.Abs(Mathf.Cos(t * 73f))) * strength;
+        private static Vector2 Jitter(float t, float strength) => new Vector2(Mathf.Sin(t * 91f), Mathf.Cos(t * 73f)) * strength;
 
         // 깨어남: 캄캄 → 눈 → 덮치며 포효 → 걷힘
         public IEnumerator Rise(float scale)
@@ -501,7 +501,7 @@ namespace WordRPG.UI
         // 잡힘: 확 덮침 → 턱이 콱 → 검은 화면 (부른 쪽이 어두워지는 막을 덮은 뒤 치움)
         public IEnumerator Bite(float scale)
         {
-            dark.color = new Color(Black.r, Black.g, Black.b, 0.92f);
+            dark.color = Black; // 벌린 입 속도 새까맣게
             face.color = eyes.color = Color.white;
             float lunge = 0.16f * scale;
             for (float t = 0f; t < lunge; t += Time.unscaledDeltaTime)
