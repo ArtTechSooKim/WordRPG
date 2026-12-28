@@ -14,9 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: WordRPG::WordRPG.Items.ItemData
   itemId: mine_key
   displayName: "\uAD11\uC0B0 \uC5F4\uC1E0"
-  description: "\uD070 \uBC14\uC704 \uB354\uBBF8 \uB4A4\uC5D0 \uB5A8\uC5B4\uC838
-    \uC788\uB358 \uB179\uC2A8 \uC5F4\uC1E0. \uAC09\uC544\uBA39\uC9C0\uB124\uAC00
-    \uC7A0\uB4E0 \uBC29\uC758 \uBB38\uC744 \uC5F0\uB2E4."
+  description: "\uD070 \uBC14\uC704 \uB354\uBBF8 \uB4A4\uC5D0 \uB5A8\uC5B4\uC838 \uC788\uB358 \uB179\uC2A8 \uC5F4\uC1E0. \uC61B \uAD11\uBD80\uB4E4\uC774 \uAD73\uAC8C \uC7A0\uAC00 \uB454 \uBC29\uC758 \uBB38\uC744 \uC5F0\uB2E4."
   kind: 4
   icon: {fileID: 0}
   placeholderColor: {r: 0.8, g: 0.5, b: 0.3, a: 1}

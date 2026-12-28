@@ -440,7 +440,7 @@ namespace WordRPG.UI
             string explore = $"탐험 {(total > 0 ? seen * 100 / total : 100)}%   ·   ";
             int chests = session.RemainingChests(area);
             string boss = area.Boss != null
-                ? (session.World.IsBossDefeated(area.BossId) ? "   ·   보스 쓰러뜨림 ★" : $"   ·   보스 {area.Boss.Species.DisplayName}")
+                ? (session.World.IsBossDefeated(area.BossId) ? "   ·   보스 쓰러뜨림 ★" : $"   ·   보스 {BossReveal.NameOf(area, session.World)}")
                 : "";
             info.text = explore + (chests > 0 ? $"남은 보물상자 {chests}개" : "보물상자를 모두 열었어요") + boss;
             Root.transform.SetAsLastSibling();

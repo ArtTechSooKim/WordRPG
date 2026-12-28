@@ -127,7 +127,7 @@ namespace WordRPG.UI
             switch (read.Outcome)
             {
                 case DictionaryReadOutcome.Locked:
-                    string boss = area.Boss != null ? UiKit.WithJosa(area.Boss.Species.DisplayName, "을", "를") : "보스를";
+                    string boss = area.Boss != null && !BossReveal.IsUnseen(area, session.World) ? UiKit.WithJosa(area.Boss.Species.DisplayName, "을", "를") : "보스를"; // 못 본 보스는 이름을 안 부름 (#346)
                     bubble.Say($"빈 받침대다.\n{boss} 물리치면 무언가 놓일 것 같다.", 4f);
                     break;
                 case DictionaryReadOutcome.AlreadyReadToday:

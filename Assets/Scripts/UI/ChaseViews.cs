@@ -18,7 +18,7 @@ namespace WordRPG.UI
         public const float Scale = 1f;                // 그림의 점 = 타일의 점 (16px = 1칸)
         public const float Spacing = 15f / 16f;       // 마디 사이 (칸) — 등딱지가 1칸 남짓이라 조금 겹침
         public const int PartMound = 0, PartHole = 2, PartBulge = 3, PartShadow = 5; // 땅 그림 (24px)
-        private const int HeadOpen = 0, HeadShut = 2, HeadAsleep = 4, Legs = 5, LegsCurled = 9, Tail = 10, Eyes = 12, EyeGlow = 13, Scratch = 14; // 몸 그림 (96px)
+        private const int HeadOpen = 0, HeadShut = 2, Legs = 5, Tail = 10, Eyes = 12, EyeGlow = 13, Scratch = 14; // 몸 그림 (96px). 4·9 = 자는 머리·접은 다리 (#346부터 안 씀 — 자는 모습을 안 보여 줌)
         private const int LegFrameCount = 4;
         private const float LegStep = 0.3f;           // 다리 그림 한 장 = 이만큼 감 (칸)
         private const float SampleGap = 0.08f;        // 자취를 적는 간격
@@ -39,8 +39,7 @@ namespace WordRPG.UI
 
         public bool Underground { get; set; }
         public bool ShowsMound { get; set; } = true;   // 땅속일 때 흙 불룩 — 벽 속을 지날 땐 끔 (#339 보스 낌새: 벽에서 나와 벽으로)
-        public bool Sleeping { get; private set; }     // 보스 방에서 자는 중 — 눈을 감고 다리를 접음 (#328·#341)
-        public bool Curled { get; set; }               // 다리를 접은 채 (자거나, 막 눈만 뜬 채 — 주인공을 가리지 않게 #341)
+        public float EyesOpen { get; set; } = 1f;      // 0~1: 캄캄한 데서 눈이 스르르 뜨고 깜빡임 (#346 등장)
         public System.Func<Vector3, float> Light { get; set; } // 그 자리의 밝기 0~1 (없으면 늘 밝음) — 어두우면 윤곽과 눈만 (#341)
         public float Loom { get; set; }                // 0~1: 몸을 일으켜 다가듦 (머리와 앞 마디가 커짐 — 문제를 푸는 동안, #341)
         public float Rage { get; set; }                // 0~1: 가까울수록 턱을 빨리 딱딱거림 (#341)
@@ -76,17 +75,14 @@ namespace WordRPG.UI
 
         public static Sprite ScratchMark => BodyPart(Scratch); // 벽에 남는 발톱 자국
 
-        // 머리 = head, 몸은 back 쪽으로 곧게 뻗은 채 (coil = head를 가운데로 둘둘 만 채 — 자던 모습. sleeping = 눈을 감은 채)
-        // #328 사용자 '처음(말 걸기 전) 지네와 쫓아올 때 지네 크기가 다름' → 보스 방에서 자는 모습도 이 마디 지네 (FieldScreen.DrawBigBoss)
-        public static ChaseCentipede Create(Transform parent, Vector3 head, Vector3 back, int sortingOrder, bool coil = false, bool sleeping = false)
+        // 머리 = head, 몸은 back 쪽으로 곧게 뻗은 채. 보스 방에서 자는 모습(#328 둘둘 만 채)은 #346부터 없음 — 나오기 전까지 안 보임
+        public static ChaseCentipede Create(Transform parent, Vector3 head, Vector3 back, int sortingOrder)
         {
             var go = new GameObject("ChaseCentipede");
             go.transform.SetParent(parent, false);
             var centipede = go.AddComponent<ChaseCentipede>();
-            centipede.Sleeping = centipede.Curled = sleeping;
             centipede.Build(sortingOrder);
-            if (coil) centipede.Coil(head);
-            else centipede.Line(head, back);
+            centipede.Line(head, back);
             centipede.Layout();
             return centipede;
         }
@@ -101,7 +97,7 @@ namespace WordRPG.UI
             return renderer;
         }
 
-        // 그리는 순서 (자는 동안은 주인공 아래, 쫓아올 땐 동굴 어둠 위). 눈은 늘 동굴 어둠(14) 위 —
+        // 그리는 순서 (캄캄한 등장 장면에선 막(14) 아래, 쫓아올 땐 동굴 어둠 위). 눈은 늘 동굴 어둠(14) 위 —
         // 빛 밖에선 빨간 눈만 다가옴 (몬스터와 같은 규칙, 사용자 #112)
         public void SetOrder(int order)
         {
@@ -141,25 +137,6 @@ namespace WordRPG.UI
             }
             facing = -dir;
             Underground = false;
-        }
-
-        // 둘둘 만 채 (보스 방에서 자던 모습): 머리가 바깥 끝, 꼬리는 가운데
-        private void Coil(Vector3 center)
-        {
-            trail.Clear();
-            buried.Clear();
-            float length = (Segments + 3) * Spacing, d = 0f;
-            Vector3 last = Vector3.zero;
-            for (float a = 0f; d < length; a += 0.03f)
-            {
-                float r = Mathf.Max(0.35f, 2.5f - a * 0.27f);
-                var p = center + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r * 0.82f, 0f);
-                if (trail.Count > 0) d += (p - last).magnitude;
-                trail.Add(p);
-                buried.Add(false);
-                last = p;
-            }
-            facing = trail.Count > 1 ? (trail[0] - trail[1]).normalized : Vector3.right;
         }
 
         // 머리를 옮김 — 자취가 늘어나고 몸이 따라옴
@@ -254,10 +231,10 @@ namespace WordRPG.UI
 
         private Color Shade(Vector3 at) => Light == null ? Color.white : Color.Lerp(InTheDark, Color.white, Mathf.Clamp01(Light(at)));
 
-        // 가만히 있어도 (대사·문제 동안) 더듬이와 턱은 움직임. 자는 동안은 그대로
+        // 가만히 있어도 (대사·문제 동안) 더듬이와 턱은 움직임
         private void LateUpdate()
         {
-            if (!Sleeping && laidOut != Time.frameCount) Layout();
+            if (laidOut != Time.frameCount) Layout();
         }
 
         private void Layout()
@@ -275,10 +252,11 @@ namespace WordRPG.UI
             head.transform.position = headAt;
             head.transform.rotation = headTurn;
             head.transform.localScale = Vector3.one * Scale * (1f + 0.35f * loom);
-            head.sprite = BodyPart(Sleeping ? HeadAsleep : (jawOpen ? HeadOpen : HeadShut) + (clock % 0.4f < 0.2f ? 0 : 1));
+            head.sprite = BodyPart((jawOpen ? HeadOpen : HeadShut) + (clock % 0.4f < 0.2f ? 0 : 1));
             head.color = Shade(headAt);
             head.gameObject.SetActive(!headUnder);
-            bool lit = !Sleeping && !headUnder;
+            float open = Mathf.Clamp01(EyesOpen);
+            bool lit = !headUnder && open > 0.01f;
             eyes.gameObject.SetActive(lit);
             glow.gameObject.SetActive(lit);
             if (lit)
@@ -287,7 +265,8 @@ namespace WordRPG.UI
                 glow.transform.SetPositionAndRotation(headAt + new Vector3(0f, 0f, -0.001f), headTurn);
                 eyes.transform.localScale = head.transform.localScale;
                 glow.transform.localScale = head.transform.localScale * (1f + 0.12f * Mathf.Sin(clock * 9f));
-                glow.color = new Color(1f, 1f, 1f, 0.1f + 0.16f * Mathf.Max(loom, Mathf.Clamp01(Rage))); // Linear라 옅게 — 진하면 머리가 빨간 덩어리로 보임
+                eyes.color = new Color(1f, 1f, 1f, open);
+                glow.color = new Color(1f, 1f, 1f, open) * new Color(1f, 1f, 1f, 0.1f + 0.16f * Mathf.Max(loom, Mathf.Clamp01(Rage))); // Linear라 옅게 — 진하면 머리가 빨간 덩어리로 보임
             }
             mound.gameObject.SetActive(Underground && ShowsMound);
             if (Underground && ShowsMound)
@@ -311,7 +290,7 @@ namespace WordRPG.UI
                 segment.transform.position = at + new Vector3(0f, 0f, (i + 1) * 0.01f);
                 segment.transform.rotation = Turn(DirectionAt(d));
                 segment.transform.localScale = Vector3.one * Scale * (1f + 0.35f * loom * Mathf.Clamp01(1f - (i + 1) / 5f));
-                segment.sprite = BodyPart(Curled ? LegsCurled : Legs + ((frame + i) % LegFrameCount + LegFrameCount) % LegFrameCount);
+                segment.sprite = BodyPart(Legs + ((frame + i) % LegFrameCount + LegFrameCount) % LegFrameCount);
                 segment.color = Shade(at);
                 segment.gameObject.SetActive(!under);
                 if (!under) visible++;
@@ -322,7 +301,7 @@ namespace WordRPG.UI
             tail.transform.rotation = Turn(DirectionAt(tailD));
             tail.sprite = BodyPart(Tail + (clock % 0.5f < 0.25f ? 0 : 1));
             tail.color = Shade(tailAt);
-            tail.gameObject.SetActive(!tailUnder && !Curled); // 잘 땐 꼬리가 똬리 속에
+            tail.gameObject.SetActive(!tailUnder);
             VisibleSegments = visible;
         }
 
@@ -447,19 +426,14 @@ namespace WordRPG.UI
 
         private static Vector2 Jitter(float t, float strength) => new Vector2(Mathf.Sin(t * 91f), Mathf.Cos(t * 73f)) * strength;
 
-        // 깨어남: 캄캄 → 눈 → 덮치며 포효 → 걷힘
+        // 나타남: 이미 캄캄한 화면(Blackout)에서 눈이 뜸 → 덮치며 포효 → 걷힘 (#346부터 어두워지는 건 부르는 쪽 — 횃불이 꺼질 때)
         public IEnumerator Rise(float scale)
         {
             Pose(EyesSize, Vector2.zero);
-            for (float t = 0f; t < 0.35f * scale; t += Time.unscaledDeltaTime)
-            {
-                dark.color = new Color(Black.r, Black.g, Black.b, t / (0.35f * scale));
-                yield return null;
-            }
             dark.color = Black;
             Sound.Play(Sfx.Heartbeat);
             bool second = false;
-            float open = 1.25f * scale;
+            float open = 0.9f * scale; // 눈은 필드에서 이미 봤으니 짧게 (예전 1.25초)
             for (float t = 0f; t < open; t += Time.unscaledDeltaTime)
             {
                 float k = t / open;
@@ -520,6 +494,114 @@ namespace WordRPG.UI
             }
             face.color = eyes.color = Color.clear;
             dark.color = Black;
+        }
+    }
+
+    // 캄캄 (#346 보스 등장 — 횃불이 훅 꺼짐): 카메라를 따라다니는 까만 막 한 장. 동굴 어둠(14)과 같은 층이라 지네의 빨간 눈(15·16)만 그 위로 보임.
+    // 말풍선·버튼(HUD)은 그대로
+    public class Blackout : MonoBehaviour
+    {
+        private Camera cam;
+        private SpriteRenderer view;
+
+        public float Alpha { get; private set; }
+
+        public static Blackout Create(Transform parent, Camera camera)
+        {
+            var go = new GameObject("Blackout", typeof(SpriteRenderer));
+            go.transform.SetParent(parent, false);
+            var blackout = go.AddComponent<Blackout>();
+            blackout.cam = camera;
+            blackout.view = go.GetComponent<SpriteRenderer>();
+            blackout.view.sprite = DustFall.Dot();
+            blackout.view.sortingOrder = 14;
+            blackout.Set(0f);
+            return blackout;
+        }
+
+        public void Set(float alpha)
+        {
+            Alpha = Mathf.Clamp01(alpha);
+            view.color = new Color32(6, 6, 12, (byte)Mathf.RoundToInt(Alpha * 255f)); // 동굴 어둠과 같은 색
+            Follow();
+        }
+
+        private void LateUpdate() => Follow();
+
+        private void Follow()
+        {
+            if (cam == null) return;
+            float height = cam.orthographicSize * 2f;
+            transform.position = new Vector3(cam.transform.position.x, cam.transform.position.y, -0.01f);
+            transform.localScale = new Vector3(height * cam.aspect + 2f, height + 2f, 1f) * 16f; // 점 하나 = 1/16칸
+        }
+    }
+
+    // 천장에서 떨어지는 돌가루 (#346 — 보스가 머리 위 벽 속에 있음): 작은 알갱이 몇 개가 떨어져 바닥에서 사라짐. 어둠(14) 아래라 빛 안에서만 보임
+    public class DustFall : MonoBehaviour
+    {
+        private static Sprite dot;
+        private static readonly Color[] Colors =
+            { new Color32(146, 146, 150, 255), new Color32(104, 104, 110, 255), new Color32(143, 117, 101, 255) }; // 돌·바닥 색 (은은하게)
+
+        private class Grain
+        {
+            public SpriteRenderer View;
+            public float Ground, Height, Delay, Fall;
+        }
+
+        private readonly List<Grain> grains = new List<Grain>();
+        private float clock, speed;
+
+        // 한 점(1/16칸)짜리 하얀 네모
+        public static Sprite Dot()
+        {
+            if (dot != null) return dot;
+            var texture = new Texture2D(1, 1, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, name = "dot" };
+            texture.SetPixel(0, 0, Color.white);
+            texture.Apply();
+            dot = Sprite.Create(texture, new Rect(0, 0, 1, 1), new Vector2(0.5f, 0.5f), 16);
+            return dot;
+        }
+
+        public static DustFall Create(Transform parent, Vector3 ground, int count, float scale)
+        {
+            var go = new GameObject("DustFall");
+            go.transform.SetParent(parent, false);
+            go.transform.position = ground;
+            var fall = go.AddComponent<DustFall>();
+            fall.speed = 1f / Mathf.Max(0.01f, scale);
+            for (int i = 0; i < count; i++)
+            {
+                var piece = new GameObject("Grain", typeof(SpriteRenderer));
+                piece.transform.SetParent(go.transform, false);
+                piece.transform.localScale = Vector3.one * (Random.value < 0.35f ? 2f : 1f);
+                var view = piece.GetComponent<SpriteRenderer>();
+                view.sprite = Dot();
+                view.color = Colors[Random.Range(0, Colors.Length)];
+                view.sortingOrder = 13;
+                var grain = new Grain { View = view, Ground = Random.Range(-0.35f, 0.35f), Height = Random.Range(3f, 4.2f), Delay = Random.Range(0f, 0.35f), Fall = Random.Range(0.45f, 0.6f) };
+                piece.transform.localPosition = new Vector3(Random.Range(-0.7f, 0.7f), grain.Ground + grain.Height, 0f);
+                fall.grains.Add(grain);
+            }
+            return fall;
+        }
+
+        private void Update()
+        {
+            clock += Time.unscaledDeltaTime * speed;
+            bool any = false;
+            foreach (var grain in grains)
+            {
+                float t = Mathf.Max(0f, clock - grain.Delay), k = Mathf.Clamp01(t / grain.Fall);
+                var at = grain.View.transform.localPosition;
+                grain.View.transform.localPosition = new Vector3(at.x, grain.Ground + grain.Height * (1f - k * k), 0f); // 점점 빠르게
+                float left = 1f - Mathf.Clamp01((t - grain.Fall) / 0.4f);
+                var color = grain.View.color;
+                grain.View.color = new Color(color.r, color.g, color.b, left);
+                any |= left > 0f;
+            }
+            if (!any) Destroy(gameObject);
         }
     }
 

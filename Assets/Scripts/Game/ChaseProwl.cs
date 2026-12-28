@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace WordRPG.Game
@@ -46,6 +47,35 @@ namespace WordRPG.Game
 
         // 심장박동 사이 (초): 가까울수록 빠르게
         public static float BeatSeconds(float dread) => Mathf.Lerp(1.05f, 0.46f, Mathf.Clamp01(dread));
+
+        // ------------------------------------------------------------------ 등장 (#346)
+
+        // 쫓기 시작할 때 턱 끝에서 주인공까지 (칸) — 자다가 깨어나던 때(#341)와 같은 거리라 달아나기 난이도가 그대로
+        public const float EntranceGap = 3.9f;
+        private const float EntranceTurns = 1.25f, EntranceWide = 3.8f, EntranceTall = 1.4f;
+
+        // 벽을 뚫고 쏟아져 나오는 길: 벽 → 주인공 앞을 한 바퀴 넘게 휘돌며 온몸이 벽에서 다 나옴 → EntranceGap 앞에서 주인공을 향해 멈춤.
+        // 주인공이 벽에 가까우면 그만큼만 (늘 벽과 주인공 사이). 꺾은선이라 촘촘히 돌려줌
+        public static List<Vector2> EntrancePath(Vector2 wall, Vector2 hero)
+        {
+            var up = wall - hero;
+            float distance = up.magnitude;
+            up = distance > 1e-3f ? up / distance : Vector2.up;
+            var side = new Vector2(up.y, -up.x); // 주인공이 벽을 볼 때 오른쪽
+            var end = hero + up * Mathf.Min(EntranceGap, distance);
+            const float tighten = 0.25f;         // 뒤쪽 반 바퀴 동안 안쪽으로 감김 (끝 조금은 그대로 — 주인공을 똑바로 보게)
+            var center = end - side * (EntranceWide * tighten);
+            var path = new List<Vector2> { wall };
+            const int steps = 60;
+            for (int i = 0; i <= steps; i++)
+            {
+                float turn = EntranceTurns * i / steps;
+                float size = Mathf.Lerp(1f, tighten, Mathf.InverseLerp(EntranceTurns - 0.7f, EntranceTurns - 0.15f, turn));
+                float angle = Mathf.PI * (0.5f - 2f * turn); // 벽 쪽에서 시작해 시계 방향 → 주인공을 향해 내려오며 끝남
+                path.Add(center + (side * (Mathf.Cos(angle) * EntranceWide) + up * (Mathf.Sin(angle) * EntranceTall)) * size);
+            }
+            return path;
+        }
 
         // ------------------------------------------------------------------ 벽
 

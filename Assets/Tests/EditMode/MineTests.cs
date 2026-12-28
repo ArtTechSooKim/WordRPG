@@ -317,6 +317,59 @@ namespace WordRPG.Tests
             Assert.IsTrue(Touches(shut, end), "끝 역은 문 밖 (아래 굴)");
         }
 
+        // #346 사용자: '지네가 처음부터 보이니까 별로 안 무서운 것 같아 — 처음에는 가리고 등장씬이 나온 뒤에 도망'
+        [Test]
+        public void TheBossStaysHiddenAndUnnamedUntilItAppears()
+        {
+            var mine = Load("mine");
+            var world = new WorldState();
+            Assert.IsTrue(BossReveal.Hides(mine));
+            Assert.IsTrue(BossReveal.IsUnseen(mine, world));
+            Assert.AreEqual("???", BossReveal.NameOf(mine, world), "이름표·지도·목표 글");
+            BossReveal.Mark(mine, world);
+            Assert.IsFalse(BossReveal.IsUnseen(mine, world), "한 번 나타나면");
+            Assert.AreEqual("갉아먹지네", BossReveal.NameOf(mine, world));
+            Assert.AreEqual("boss_seen:mine", BossReveal.EventId(mine), "세이브에 적히는 이름 — 출시 뒤 바꾸지 말 것");
+
+            var beaten = new WorldState();
+            beaten.MarkBossDefeated(mine.BossId);
+            Assert.AreEqual("갉아먹지네", BossReveal.NameOf(mine, beaten), "이 규칙이 생기기 전에 이긴 세이브도 이름이 나옴");
+            foreach (var id in new[] { "library", "forest", "jungle", "cave", "deep_cave" })
+            {
+                Assert.IsFalse(BossReveal.Hides(Load(id)), $"{id}: 다른 보스는 그대로 서 있음");
+                Assert.AreEqual(Load(id).Boss.Species.DisplayName, BossReveal.NameOf(Load(id), new WorldState()));
+            }
+            // 만나기 전에 읽는 글에 이름이 새지 않게
+            StringAssert.DoesNotContain("지네", mine.BossKey.Description);
+            foreach (var record in mine.Records) StringAssert.DoesNotContain("지네", record);
+        }
+
+        [Test]
+        public void TheBossRoomIsBehindTheGateWithOneTorchOnItsWall()
+        {
+            var mine = Load("mine");
+            var map = mine.Map;
+            var boss = map.BossPosition.Value;
+            var room = BossRoom.Cells(map);
+            Assert.IsTrue(room.Contains(boss + Vector2Int.down) && room.Contains(boss + Vector2Int.left * 5), "보스 방 안");
+            var outside = FieldReach.Flood(map, gatesOpen: false, hazeCleared: _ => true, chaseOpen: false);
+            Assert.IsFalse(room.Any(outside.Contains), "문 밖 통로는 가까워도 방이 아님");
+            Assert.IsTrue(room.Any(c => FindChase(map).Any(s => (s - c).sqrMagnitude == 1)), "추격 레일역은 방에서 닿음");
+
+            var torch = BossRoom.Torch(map, room);
+            Assert.IsTrue(torch.HasValue, "안쪽 벽 횃불");
+            Assert.AreEqual(torch.Value, BossRoom.EntranceWall(map, room), "지네는 그 횃불 벽을 뚫고 나옴");
+            Assert.Greater(torch.Value.y, boss.y, "방 안쪽(위) 벽 — 달아날 레일역은 반대쪽 아래");
+            Assert.AreEqual(boss.x, torch.Value.x, "더미 바로 위 — 캄캄할 때 눈이 정면에서 뜸");
+            Assert.IsFalse(new WorldState().IsExplored(mine.AreaId, torch.Value));
+
+            var clawed = BossRoom.ClawedWalls(map, room);
+            Assert.GreaterOrEqual(clawed.Count, 3, "벽의 발톱 자국");
+            Assert.IsTrue(clawed.All(c => map.Get(c) == FieldTile.Wall && room.Contains(c + Vector2Int.down)), "방에서 보이는 벽에만");
+        }
+
+        private static List<Vector2Int> FindChase(FieldMap map) => map.FindAll(FieldTile.Station).Where(map.IsChaseStation).ToList();
+
         // #335 사용자: '열쇠로 여는 것 말고도 단어마이트로 터뜨려야 보스 방 — 자물쇠는 1줄만' · '승강장 아래 바위 더미를 터뜨리면 지나가게'
         // #336 사용자: '위에서는 지름길 못 터뜨리게' — 아래(먼 길로 돌아온 쪽)에서만
         [Test]

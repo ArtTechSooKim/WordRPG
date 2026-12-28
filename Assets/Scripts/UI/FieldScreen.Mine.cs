@@ -93,7 +93,7 @@ namespace WordRPG.UI
         }
 
         // 보스가 벽 속에서 나와 앞을 사사삭 지나가 벽으로 사라짐 → 주인공 '…방금 뭐가 지나갔지?!'. 카메라는 주인공 그대로 —
-        // 빛 밖(어둠)에선 몸이 가려지고 빨간 눈만 (몬스터와 같은 규칙 — 눈은 ChaseCentipede가 어둠 위에 그림 #341). 세이브마다 한 번 (BossOmen)
+        // 빛 안에서도 검은 윤곽과 빨간 눈만 (#346 — 온몸은 보스 방에서 처음), 빛 밖에선 눈만. 세이브마다 한 번 (BossOmen)
         private IEnumerator PlayBossOmen()
         {
             IsOmenRunning = true;
@@ -113,6 +113,7 @@ namespace WordRPG.UI
 
             var centipede = ChaseCentipede.Create(transform, points[0], points[0] - points[1], 12);
             centipede.ShowsMound = false;
+            centipede.Light = _ => 0f; // 윤곽만
             centipede.Line(points[0], points[0] - points[1], underground: true);
             centipede.Underground = true;
             float speed = OmenCellsPerSecond / Mathf.Max(0.05f, animationScale);
@@ -299,8 +300,8 @@ namespace WordRPG.UI
             var map = area.Map;
             if (map.IsChaseStation(station) && !ChaseOpen)
             {
-                // 보스 방의 추격 레일역 — 보스를 깨우면 이 광차로 도망침 (MineChase)
-                SayMine($"{UiKit.WithJosa(area.Boss != null ? area.Boss.Species.DisplayName : "무언가", "이", "가")} 깨어나면…\n이 광차로 도망쳐야겠어", 3.5f);
+                // 보스 방의 추격 레일역 — 보스가 나타나면 이 광차로 도망침 (MineChase). 보기 전엔 무엇인지 모름 (#346)
+                SayMine((BossReveal.IsUnseen(area, session.World) ? "무슨 일이 생기면…" : $"{UiKit.WithJosa(BossName(area), "이", "가")} 또 나타나면…") + "\n이 광차로 도망쳐야겠어", 3.5f);
                 return;
             }
             if (!MineRails.CanRide(map, station, ChaseOpen))

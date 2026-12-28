@@ -18,13 +18,13 @@ namespace WordRPG.UI
 
         private ChaseDread dread;
         private float prowlClock, seenGap, askedFrom, stalk, surgeWeight, seenAlong, hissLeft, crumbLeft;
-        private bool asking, onWall, faceShown;
+        private bool asking, onWall;
         private readonly List<GameObject> clawMarks = new List<GameObject>();
 
         public ChaseDread Dread => dread;                       // 테스트용
         public float SeenGap => seenGap;                        // 테스트용 — 화면에 보이는 거리
         public int WallClimbs { get; private set; }             // 테스트용 — 벽에 올라탄 수
-        public int FaceShots { get; private set; }              // 테스트용 — 얼굴 클로즈업 수 (깨어남·잡힘)
+        public int FaceShots { get; private set; }              // 테스트용 — 얼굴 클로즈업 수 (처음 나타남·잡힘)
 
         // 광차 앞머리에서 턱 끝까지 화면에 보일 칸 — 동료의 광차 자리를 더함
         private float Behind(float seen) => seen + (riding != null && riding.HasTail ? ChaseProwl.MateRoom : 0f);
@@ -166,20 +166,6 @@ namespace WordRPG.UI
                 if (clawMarks[0] != null) Destroy(clawMarks[0]);
                 clawMarks.RemoveAt(0);
             }
-        }
-
-        // 깨어남: 음악이 뚝 → 캄캄 → 눈 → 얼굴이 덮치며 포효. 한 번 본 뒤(잡혀서 다시 할 때)엔 포효만
-        private IEnumerator WakeUp()
-        {
-            Sound.PlayMusic(Music.None);
-            if (faceShown)
-            {
-                Sound.Play(Sfx.CentipedeRoar);
-                yield break;
-            }
-            faceShown = true;
-            FaceShots++;
-            yield return CentipedeFace.Create(transform).Rise(animationScale);
         }
 
         // 잡힘: 지네가 덮친 뒤 얼굴이 확 → 턱 '콱' → 검은 화면. 돌려준 얼굴은 어두워지는 막을 덮은 뒤 부른 쪽이 치움

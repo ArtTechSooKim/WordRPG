@@ -22,6 +22,31 @@ namespace WordRPG.Tests
             Assert.LessOrEqual(ChaseProwl.SeenGap(ChaseRun.MaxGap) + ChaseProwl.MateRoom, 7.1f, "가장 멀어도, 동료 광차가 있어도 눈과 턱은 화면 안 (레일 추격은 가로 14칸 — 반 7칸)");
         }
 
+        // #346 사용자 '처음에는 가리고 등장씬 뒤에 도망': 벽을 뚫고 온몸이 다 나와 주인공 앞에서 멈춤 — 달아나기 시작할 거리는 예전(#341 자다가 깨어나던 때)과 같음
+        [Test]
+        public void TheEntrancePoursTheWholeBodyOutAndStopsAtTheSameDistanceAsBefore()
+        {
+            var hero = new Vector2(9.5f, 18.5f);
+            var wall = new Vector2(9.5f, 24.1f); // 광산 보스 방 안쪽 횃불 벽
+            var path = ChaseProwl.EntrancePath(wall, hero);
+            Assert.AreEqual(wall, path[0], "벽 속에서");
+            var end = path[path.Count - 1];
+            Assert.AreEqual(3.9f, (end - hero).magnitude, 0.02f, "쫓기 시작할 거리 (난이도)");
+            Assert.Less(Vector2.Dot((end - path[path.Count - 2]).normalized, Vector2.up), -0.8f, "주인공을 노려보며 멈춤");
+            float length = 0f, nearest = float.MaxValue;
+            for (int i = 1; i < path.Count; i++)
+            {
+                length += (path[i] - path[i - 1]).magnitude;
+                nearest = Mathf.Min(nearest, (path[i] - hero).magnitude);
+            }
+            Assert.GreaterOrEqual(length, 1.3f + 14.8f * 15f / 16f, "머리 + 마디 14개 + 꼬리가 벽에서 다 나올 만큼 — 온몸이 처음 보임");
+            Assert.GreaterOrEqual(nearest, 2.4f, "나오는 동안 주인공을 밟지 않음");
+
+            // 벽이 코앞이면 벽과 주인공 사이까지만
+            var near = ChaseProwl.EntrancePath(new Vector2(4.5f, 5.1f), new Vector2(4.5f, 3.5f));
+            Assert.AreEqual(1.6f, (near[near.Count - 1] - new Vector2(4.5f, 3.5f)).magnitude, 0.02f);
+        }
+
         [Test]
         public void SurgeIsAQuickLungeThatKeepsTheAverageSpeed()
         {

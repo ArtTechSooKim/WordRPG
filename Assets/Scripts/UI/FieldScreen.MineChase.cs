@@ -10,14 +10,14 @@ using WordRPG.Words;
 
 namespace WordRPG.UI
 {
-    // 필드 > 광산 보스 추격 (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음): 잠든 갉아먹지네 옆 [확인] → 대사 → 깨어나 쫓아옴 →
+    // 필드 > 광산 보스 추격 (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음): 갉아 먹다 만 낱말석 더미 옆 [확인] → 지네가 벽을 뚫고 나타남(#346 FieldScreen.BossEntrance) → 쫓아옴 →
     // 보스 방 아래 추격 레일역 'c' 옆에 닿으면 저절로 광차에 탐 → 1페이즈 레일 추격(규칙 ChaseRun: 몇 초마다 단어 한 문제 — 맞히면 단어마이트로 천장이 무너져
     // 지네가 막힘 / 틀리면 바짝) → 끝 역 → 2·3페이즈 깊은 갱도(#327, FieldScreen.DeepChase) → 이기면 끝 역으로 돌아와 승리 (보상·보석은 전투와 같이 WinBoss).
     // 1페이즈에서 잡히면 벌점 없이 보스 방에서 바로 다시 (사용자). 지네 = ChaseCentipede(머리 자취를 마디가 따라옴), 배경 그늘 = ChaseGloom
     public partial class FieldScreen
     {
         private const float BossRunCellsPerSecond = 5f; // 필드에서 쫓아오는 빠르기 — 걷기(6.25칸/초)보다 조금 느림
-        private const float BossWakeSeconds = 1.1f;     // 울부짖고 나서 쫓기 시작할 때까지
+        private const float BossWakeSeconds = 1.1f;     // 벽에서 다 나와 노려보다가 쫓기 시작할 때까지
         private const float FieldCatchDistance = 1.1f;
         private const float FieldRunLimit = 30f;        // 너무 오래 달아나기만 하면 결국 잡힘 (초)
 
@@ -33,7 +33,7 @@ namespace WordRPG.UI
         public int ChasesCaught { get; private set; }
         public int ChasesEscaped { get; private set; }
         public ChaseCentipede Centipede => centipede;  // 테스트용
-        public Vector3 CentipedeWokeAt { get; private set; } // 깨어난 순간 머리 자리 (테스트용 — 자던 자리와 같은지)
+        public float ChaseStartGap { get; private set; } // 달아나기 시작할 때 지네와의 거리 (테스트용 — 난이도가 그대로인지)
         public float GloomStrength => gloom != null ? gloom.Strength : 0f;
 
         private IEnumerator BossChase(bool rematch)
@@ -53,38 +53,11 @@ namespace WordRPG.UI
             if (moving) SnapPlayer();
             var startCell = walker.Position;
 
-            // 자던 지네가 그 자리·그 모양·그 크기 그대로 깨어남 (#328 — 이긴 뒤 다시 하기면 보석 자리에서 나타남)
-            bool sleptHere = bigBoss != null;
-            if (bigBoss != null) bigBoss.SetActive(false);
-            if (bossGem != null) bossGem.SetActive(false);
-            bossBody = BossBody.None;
-            var coilAt = sleptHere ? CoilCenter(boss, bossCell.Value) : new Vector3(bossCell.Value.x + 0.5f, bossCell.Value.y + 0.5f, 0f);
-            StopChaseViews();
-            centipede = ChaseCentipede.Create(transform, coilAt, Vector3.up, 9, coil: true); // 둘둘 말고 자던 모습 그대로 — 눈만 뜸
-            centipede.Curled = true;
-            centipede.Light = MineLight;
+            // 숨어 있던 지네가 나타남: 처음 = 횃불이 꺼지고 눈만 → 얼굴 → 벽을 뚫고 / 다시 = 포효 → 벽만 (#346)
+            yield return BossEntrance(boss.BossLine, boss.HeroLine, bossCell.Value);
             var bossPos = centipede.Head;
-            CentipedeWokeAt = bossPos;
-            gloom = ChaseGloom.Create(transform, cam, ChaseGloomMine);
-            BeginProwl();
-
-            if (boss.BossLine.Length > 0)
-            {
-                bubble.Speak(centipede.HeadTransform, boss.Species.DisplayName, boss.BossLine, 3f);
-                yield return WaitLine(3f);
-            }
-            if (boss.HeroLine.Length > 0)
-            {
-                bubble.Say(boss.HeroLine, 2.5f);
-                yield return WaitLine(2.5f);
-            }
-            bubble.Hide();
-            yield return WakeUp(); // 캄캄해짐 → 빨간 눈 → 얼굴이 덮치며 포효 (#341)
-            centipede.Curled = false; // 다리를 펴고 일어남
-            centipede.SetOrder(MineCentipedeOrder);
+            ChaseStartGap = (bossPos - player.position).magnitude;
             centipede.Loom = 1f;
-            Sound.PlayMusic(Music.BossChase); // 추격 전용 곡 (#330 사용자 — 예전엔 동굴 보스곡 · #345 메탈 밴드)
-            StartCoroutine(ShakeCamera(0.8f, 0.18f));
             ShowToast("도망쳐! 아래 광차까지!", 2.2f);
             transitioning = false;
 
@@ -336,7 +309,7 @@ namespace WordRPG.UI
             }, Focus, TilePixels, 0, settings != null && settings.Vibration, look);
         }
 
-        // 잡힘: 벌점 없이 보스 방에서 바로 다시 (사용자 결정) — 잠든 지네(또는 보석) 앞으로
+        // 잡힘: 벌점 없이 보스 방에서 바로 다시 (사용자 결정) — 낱말석 더미(또는 보석) 앞으로
         private IEnumerator CaughtByBoss(Vector2Int startCell, GameObject cart, Vector2Int station, Vector2Int? dest = null)
         {
             transitioning = true;
@@ -359,7 +332,7 @@ namespace WordRPG.UI
             walker.Face(Direction.Up);
             SnapPlayer();
             session.World.SetPosition(area.AreaId, walker.Position);
-            DrawBigBoss(area); // 잠든 지네(이긴 뒤면 보석)가 제자리에
+            DrawBigBoss(area); // 지네는 다시 벽 속으로 — 낱말석 더미(이긴 뒤면 보석)가 제자리에
             Sound.PlayMusic(AreaMusic);
             RefreshDarkness();
             RefreshNameTags();
@@ -378,8 +351,9 @@ namespace WordRPG.UI
         private bool IsRock(Vector3 at) => area.Map.Get(new Vector2Int(Mathf.FloorToInt(at.x), Mathf.FloorToInt(at.y))) == FieldTile.Wall;
 
         // 쫓아오는 지네·그늘·도화선·굴러가는 소리를 치움
-        private void StopChaseViews()
+        private void StopChaseViews(bool keepBlackout = false)
         {
+            if (!keepBlackout) ClearBlackout();
             if (centipede != null) Destroy(centipede.gameObject);
             centipede = null;
             if (gloom != null) Destroy(gloom.gameObject);

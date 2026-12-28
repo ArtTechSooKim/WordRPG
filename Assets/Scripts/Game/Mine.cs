@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using WordRPG.Field;
+using WordRPG.Monsters;
 
 namespace WordRPG.Game
 {
@@ -110,6 +111,30 @@ namespace WordRPG.Game
         }
 
         public static void Mark(FieldArea area, WorldState world) => world.MarkEvent(EventId(area));
+    }
+
+    // 보스 등장을 감추기 (#346 사용자: '지네가 처음부터 보이니까 별로 안 무서운 것 같아 — 처음에는 가리고 등장씬이 나온 뒤에 도망가는 걸로'):
+    // 추격 보스(갉아먹지네)는 방에 보이지 않고 갉아 먹다 만 낱말석 더미만 있음. 나타나기 전엔 이름도 어디서나 '???'.
+    // 한 번 나타났으면(WorldState 이벤트 boss_seen:{areaId}) 이름을 부르고, 다시 도전할 땐 짧은 등장만
+    public static class BossReveal
+    {
+        public const string EventPrefix = "boss_seen:";
+        public const string HiddenName = "???";
+
+        public static string EventId(FieldArea area) => EventPrefix + area.AreaId;
+
+        // 방에 서 있지 않고 숨어 있는 보스인지 (추격 보스)
+        public static bool Hides(FieldArea area) => area?.Boss != null && area.Boss.Species.Gimmick == BossGimmick.Chase;
+
+        // 아직 한 번도 나타나지 않았는지 (이겼으면 본 것)
+        public static bool IsUnseen(FieldArea area, WorldState world) =>
+            Hides(area) && world != null && !world.IsBossDefeated(area.BossId) && !world.HasEvent(EventId(area));
+
+        public static void Mark(FieldArea area, WorldState world) => world.MarkEvent(EventId(area));
+
+        // 화면에 쓸 보스 이름 (이름표·지도·목표 글)
+        public static string NameOf(FieldArea area, WorldState world) =>
+            area?.Boss == null ? "" : IsUnseen(area, world) ? HiddenName : area.Boss.Species.DisplayName;
     }
 
     // 단어마이트 (#324 사용자 — 곡괭이질의 상위호환): 기술문서를 가지고만 있어도(배우지 않아도) 필드에서 씀.

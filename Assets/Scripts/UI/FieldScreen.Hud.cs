@@ -362,7 +362,7 @@ namespace WordRPG.UI
         }
 
         // 이름표를 지역에 맞게 다시 만듦: 잠긴 출입구는 '· 잠김', 이긴 보스의 보석은 '의 기억 · 다시 싸우기' (#251·#255)
-        private void BuildNameTags() => nameTags.SetArea(area, IsDoorLocked, NameTagTop, cell => session.World.IsBossDefeated(area.BossId));
+        private void BuildNameTags() => nameTags.SetArea(area, IsDoorLocked, NameTagTop, cell => session.World.IsBossDefeated(area.BossId), BossName(area));
 
         // 가까운 오브젝트 이름표만 보이게 (연 문·놓인 다리는 감춤)
         // 말풍선이 떠 있는 동안은 이름표를 숨긴다 (말풍선과 겹치지 않게)
@@ -624,7 +624,7 @@ namespace WordRPG.UI
                         ? $"{UiKit.WithJosa(next, "으로", "로")} 가자"
                         : $"{UiKit.WithJosa(next, "을", "를")} 지나 {UiKit.WithJosa(destination, "으로", "로")}";
                 case ObjectiveKind.DefeatBoss:
-                    return $"보스 {UiKit.WithJosa(goal.Destination.Boss.Species.DisplayName, "을", "를")} 물리치자";
+                    return $"보스 {UiKit.WithJosa(BossName(goal.Destination), "을", "를")} 물리치자";
                 case ObjectiveKind.FindKey:
                     return "보스 방 열쇠를 찾자";
                 case ObjectiveKind.GatherWords:

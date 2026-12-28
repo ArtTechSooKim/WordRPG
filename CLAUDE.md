@@ -170,13 +170,13 @@
      't' 벽 횃불(탐험 기록에 들어오면 켜짐 '화르륵' — 세이브 칸 없음 `Torches`, 그림 Field/torch_lit·off `FieldTorch`, 빛 `CaveLight.TorchRadius`).
      **단어마이트** = 기술문서 `skilldoc_wordmite`(첫 상자 — 승강장 가까이) = FieldArea `blastTool`(광산·깊은 동굴, **가지고만 있어도**): 바위 더미·갈라진 틈 [확인] → '단어마이트를 써 볼까?' → 선제공격 QTE 한 문제(`PreemptLook` '펑!'/'피식…') —
      맞히면 덩어리가 한 번에 날아감(틈은 곡괭이 세 번 대신 한 번), 틀리면 불발 → 다시 [확인] (#324 사용자 '한 문제로 펑'). 배우면 전투 광역 기술 '단어마이트'(SkillFx.Blast). 열쇠 K는 바위 더미 뒤 (MineDataTests). 보스 방 문 = 자물쇠 'G' 1줄(바깥) + 문 안 바위 더미 2줄 — 열쇠로 열고 단어마이트로도 터뜨려야 보스 방 · 승강장 방 바로 아래 바위 더미 = 아래 굴 서쪽 길로 가는 지름길 (#335 사용자) — 아래에서만 터짐, 위에선 '반대쪽에서라면' 귀띔 (#336 사용자: FieldArea `oneWayBoulders` · `Boulders.CanBlastFrom` — 맵에서 옮기면 `SampleDataBuilder.MineShortcutBoulder`도).
-     **보스 갉아먹지네 = 기믹 Chase** (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음, `FieldScreen.MineChase`): 잠든 지네 옆 [확인] → 대사 → 깨어나 주인공 자취를 쫓아옴(걷기보다 조금 느림) →
+     **보스 갉아먹지네 = 기믹 Chase** (#324 사용자 '추격이 곧 보스전' — 턴제 전투 없음, `FieldScreen.MineChase`): 낱말석 더미 옆 [확인] → 등장(#346 아래) → 주인공 자취를 쫓아옴(걷기보다 조금 느림) →
      보스 방 아래 'c' 옆에 닿으면 저절로 광차 → 레일 추격 `ChaseRun`(광차 6 · 지네 7칸/초, 출발 거리 6, 몇 초마다 한 문제 — 맞히면 천장이 무너져 1.4초 막힘 / 틀리면 2.5칸 바짝, 끝 역 3칸 앞부터는 문제 없음) →
      끝 역 = 1페이즈 끝 → **2·3페이즈 = 더 깊은 갱도** (#327 사용자 '추격 3배': '휴.. 따돌린 것 같아' → '쿠오..!!!' → '무슨소리지?' → 바닥이 꺼져 떨어짐 — 규칙 `Game/DeepChase.cs` `DeepChase`·`DeepTunnel`(맵 186×13 글자, 광산 맵과 따로 TunnelOrigin 아래에 그림 — #328 사용자 '눈이 바쁨': 해야 할 일(문제·[선로 바꾸기]·낙석·땅속·폭탄)끼리 `MinCalmCells` 14칸(2초) 넘게, DeepChaseTests가 검사), 화면 `FieldScreen.DeepChase`):
      2페이즈 = 벽을 뚫고 바로 뒤까지 + 갈림길(위 레일 끊김 → [선로 바꾸기] = **[확인] 자리 그대로** 글자·금빛 고리만 바뀜, 꼭 눌러야 함 — 안 누르면 떨어짐) · 3페이즈 = 낙석(맞히면 빨라져 피함) · 땅속 앞지르기(지네가 땅속으로 → 앞쪽 땅이 불룩 → [선로 바꾸기]로 피함) · 폭탄 3개(문제 3개를 맞혀 하나씩 불붙임 → 펑 셋 = 갱도가 무너져 승리).
      대사는 사용자 글 그대로(아라 줄 '폭탄을 여러개 써볼까?' = 동료, 없으면 주인공). 2·3페이즈에서 잡히면 **그 페이즈 처음부터**(본 대사는 건너뜀), 1페이즈는 예전처럼 보스 방. 폭탄으로 이기면 보상 글 → 사다리 (#328 사용자 글 그대로: '근데 어떻게 올라가지?' → '저기봐 사다리가 있어!'(동료, 없으면 주인공) → '올라가보자' → 막다른 곳 `LadderX` 사다리를 타고 올라감 `ClimbOutOfTunnel`) → 1페이즈 끝 역 옆 구멍에서 올라옴(`RiseFromLadder`, 그림 Field/mine_ladder·mine_ladder_top) → '휴 다행이다' → `WinBoss`.
      광차 타기 (#328 사용자: 광차 밑에 있는 것처럼 보임): `RidingCart`(MineViews — SortingGroup: 광차 뒤 → 타는 사람 윗부분만 잘라 `Top` → 광차 앞 테두리 `FrontOf`), 동료가 있으면 광차 두 대를 이어 붙임(뒤 광차 = 동료 `SetMate`)
-     지네 = 마디가 길에 따라 이어지는 몸 `ChaseCentipede`(UI `ChaseViews.cs`, 그림 = `python Tools/make_centipede_art.py` → Field/centipede_body.png 몸 96px·centipede_parts.png 땅 24px — #341에서 타일과 같은 점 크기로 크고 사납게 새로) — 보스 방에서 자는 모습도 같은 마디 지네를 둘둘 만 채(`DrawBigBoss`, 눈 감고 다리 접음 `Sleeping`·`Curled`, 가운데 = `CoilCenter` 막히는 칸과 같은 자리) → 말 걸면 그 자리·크기 그대로 깨어남 (#328 사용자: 처음과 쫓아올 때 크기가 다름 — 한 장 그림은 전투 카드·도감용), 보스전 화면 어둡게 `ChaseGloom`(광산 0.75 · 깊은 갱도 0.85).
+     지네 = 마디가 길에 따라 이어지는 몸 `ChaseCentipede`(UI `ChaseViews.cs`, 그림 = `python Tools/make_centipede_art.py` → Field/centipede_body.png 몸 96px·centipede_parts.png 땅 24px — #341에서 타일과 같은 점 크기로 크고 사납게 새로) — 한 장 그림은 도감용, 보스 방에서 자는 모습(#328)은 #346에서 없앰, 보스전 화면 어둡게 `ChaseGloom`(광산 0.75 · 깊은 갱도 0.85).
      소리: 단어마이트 '불붙일까?' 동안 도화선 '치이익' `Sfx.FuseHiss`(반복 `Sound.PlayLoop`/`StopLoop` — 후보 A) → 맞히면 '펑' `Sfx.WordmiteBang`(후보 B #328, 필드·추격 — 전투 기술 SkillBlast는 그대로).
      #328 소리: 광차 구르는 소리 `Sfx.CartRoll`(#334 사용자 '너무 작아' → 폰 대역 +8dB, 광산 음악보다 3dB 큼 → #338 '더' = 리미터 +5dB + 재생 음량 효과음 × `Sound.RollingBoost` 1.5 — #344 사용자 '지금이 좋아' 확정 · 반복 — 도화선과 다른 채널 `Sound.PlayRolling`/`StopRolling`, 문제 창이 열리면 멈춤) · 펑 뒤 천장 무너짐 '쿠구구구' `CaveIn` · 선로 바꾸기 `RailSwitch` · 떨어짐 `FallWhoosh` · 광차 멈춤 `CartStop` · 사다리 `LadderStep` · 지네 다리 `CentipedeSkitter`(가까우면)
      #330 사용자 '현장감·쿠구구구가 안 들림·전투 브금 따로': 지네 큰 포효 '쿠오..!!!' `CentipedeRoar`(깨어남·페이즈가 바뀔 때만) · 짧은 으르렁 `CentipedeGrowl`(틀림·잡힘·땅속) · `CaveIn` = CC0 실제 녹음 (make_skill_sfx.py `ROAR` = Builds/music_pilot/roar, 깃 밖 — 폰 스피커는 200Hz 아래를 못 내니 가운데 소리가 있는 녹음으로) ·
@@ -186,10 +186,14 @@
      **지네를 무섭게** (#341 사용자 '너무 만만해보이네 · 벽도 막 타고 · 진짜 공포스럽게 다가오면'): **보이는 움직임만** 바꿈 — 거리·문제·잡힘 규칙(ChaseRun·DeepChase)은 그대로라 난이도가 안 바뀜.
      규칙 `Game/ChaseProwl`(순수: 화면 거리 `SeenGap` · 멈칫하다 확 `Surge` · 문제를 푸는 동안 스르르 `Creep` · 벽 타기 = 광산 레일 `Weave`·깊은 갱도 `Runs`(끊긴 레일은 벽으로 건넘) · 가까움 `Dread`), 화면 `FieldScreen.ChaseProwl`:
      문제 창이 열려 있는 동안 지네가 다가오며 몸을 일으킴(`Loom`) → 맞히면 물러남(`RetreatTo`) / 틀리면 그대로 덮침 · 빛 밖에선 윤곽과 빨간 눈만(`Light`) · 벽에서 돌 부스러기·발톱 자국 · 화면 가장자리가 검붉게 + 심장박동 `ChaseDread` ·
-     깨어날 때 = 음악 뚝 → 캄캄 → 빨간 눈 → 얼굴이 덮치며 포효(`CentipedeFace.Rise`, 앱을 켠 동안 한 번 — 다시 할 땐 포효만) · 잡힐 때 = 얼굴이 확 + 턱 '콱'(`Bite`). 얼굴 그림 = `python Tools/make_centipede_face.py`
+     처음 나타날 때 얼굴이 덮치며 포효(`CentipedeFace.Rise` — 순서는 아래 #346) · 잡힐 때 = 얼굴이 확 + 턱 '콱'(`Bite`). 얼굴 그림 = `python Tools/make_centipede_face.py`
      (#342 사용자가 고름: 사람 얼굴 같은 건 흉측 → **무섭기보다 멋있게** — 후보 A 투구 무사의 넓은 얼굴 + 후보 B의 입(톱니 집게·작은 턱판), 살짝 아래에서 올려다봄, 배 없이 얼굴·턱만(배 자리는 검게), 뿔은 위로 서서 끝이 보는 쪽으로 굽음. 게임 에셋처럼 점이 굵게 가로 72점·13색 — 정교하게 다시 그리지 말 것).
      레일 추격 카메라 14칸(예전 11 — 지네가 화면 밖이었음). 소리 Heartbeat·CentipedeHiss·CentipedeBite. 크기를 정해 내는 소리 = `Sound.PlaySoft` (`Sound.Play`의 둘째 값은 음높이). 숫자를 바꾸면 EditMode ChaseProwlTests.
      피·잔인한 그림은 넣지 말 것 (어린 사용자도 있음 — 심사 때 나이 등급 '공포' 문항 확인)
+     **등장을 감추기** (#346 사용자 '지네가 처음부터 보이니까 별로 안 무서워 — 처음에는 가리고 등장씬 뒤에 도망'): 화면 `FieldScreen.BossEntrance`, 규칙 `Field/BossRoom`(방 = 문·바위를 넘지 않고 닿는 곳 · 안쪽 횃불 · 뚫고 나올 벽 · 발톱 자국 벽) · `Game/Mine.cs` `BossReveal`.
+     보스 방엔 지네가 없고 갉아 먹다 만 낱말석 더미(Field/gnawed_ore, BossEncounter fieldSize 3×2)뿐 — 들어서면 안쪽 횃불 하나가 켜짐·가끔 돌가루. 보스 이름은 처음 나타날 때까지 '???'(이름표·지도·목표 — **보스 이름을 화면에 쓸 땐 `BossReveal.NameOf`**, 만나기 전에 읽는 글에 '지네'를 쓰지 말 것 — MineDataTests).
+     [확인] → 음악 뚝 → '이빨 자국…?' → 머리 위 '사각…' → 횃불이 꺼짐(`Blackout`) → 빨간 눈만 뜬 채 대사 → 얼굴 → 벽을 뚫고 온몸이 처음 나옴(`ChaseProwl.EntrancePath`) + 추격 곡. 주인공은 늘 더미 바로 아래에서, 거리 `EntranceGap` 3.9(예전과 같음)로 달아나기 시작.
+     처음 한 번 = WorldState 이벤트 `boss_seen:{areaId}`(출시 뒤 바꾸지 말 것), 잡혀서 다시·다시 싸우기는 포효 → 벽만. 낌새 장면(#339)도 검은 윤곽과 눈만
      **지네 낌새** (#339 사용자 '뜬금없이 지네가 나오나? → 추천대로 + 지네가 사사삭 지나가는 연출'): 맵 'R' = 광부의 기록 둘 (깊은 동굴 첫 기록과 같은 칸 — FieldArea `records` 맵 순서 + `recordName` '광부의 기록'·`recordIntro` 앞말) ·
      늙은 광부 두더지 뒤 말 '…아래서 뭔가가 돌을 갉아 먹는다고…' · 보스 낌새 = FieldArea `bossOmenTrigger`·`bossOmenPath`(맵 좌표 꺾은선 — 처음·끝은 벽 속) → 규칙 `BossOmen`(보스 전, 그 칸(옆 칸까지)에 처음 서면 세이브마다 한 번 = WorldState 이벤트 `boss_omen:{areaId}`),
      화면 `FieldScreen.Mine` PlayBossOmen(마디 지네 `ChaseCentipede` — 벽 속은 흙더미 없이 숨김 `ShowsMound`, 빛 밖은 빨간 눈만, 다리 '사각사각' → '…방금 뭐가 지나갔지?!'). 광산 = 경사 레일 아래 역에서 내리는 칸 (51,26) → 아래 굴을 지나 보스 방 쪽 벽으로.
@@ -311,7 +315,7 @@ Assets/
     Save/               SaveData(JSON 형식), SaveSystem(임시파일+백업으로 안전 저장)
     UI/                 FieldScreen(필드·지역 이동·HUD·가상 스틱 + 왼쪽 [확인]), BattleScreen(필드 위에 덮이는 전투 + 보스 결정타 연출(이기는 기술의 마지막 타격 하나 — #294) + 전투 결산, 단독 연습 모드도 있음)
                         — 둘 다 partial로 나눔 (#93): FieldScreen.cs(상태·이동·입력) + .Places([확인] 장소)·.Jungle(정글 기믹)·.Battles(조우·전투 뒤·수련)·
-                        .Roamers(보이는 몬스터·선제공격)·.World(타일 그리기)·.Hud(HUD·안내·메뉴)·.Cave(동굴 어둠·반딧돌 #112)·.RelicGuides(성유물 바꾸기·제단 안내 #142)·.Springs(샘: 회복·다른 지역으로 #216)·.Sparkles(아직 안 연 상자·열쇠 반짝임 #233)·.Skull(힐끔해골 #281)·.GoldRaccoon(황금 너구리 #292)·.DeepCave(첫 기록·갈라진 틈·빛의 틈 #310)·.Mine(승강기·광차·단어마이트·횃불 #324)·.MineChase(보스 추격 #324)·.DeepChase(추격 2·3페이즈 깊은 갱도 #327)·.ChaseProwl(추격 지네를 무섭게: 벽 타기·다가옴·얼굴 #341) / BattleScreen.cs(전투 흐름) + .Menus·.Result·.Fx·.Layout·.Events(사건 연출: 사건 종류마다 Show… 함수 — #119)·.SkillFx(기술 연출: 몸짓·회복·보호막·특수 — #137)·.Burrow(파묻두더지: 땅굴·흙 얼룩 #310).
+                        .Roamers(보이는 몬스터·선제공격)·.World(타일 그리기)·.Hud(HUD·안내·메뉴)·.Cave(동굴 어둠·반딧돌 #112)·.RelicGuides(성유물 바꾸기·제단 안내 #142)·.Springs(샘: 회복·다른 지역으로 #216)·.Sparkles(아직 안 연 상자·열쇠 반짝임 #233)·.Skull(힐끔해골 #281)·.GoldRaccoon(황금 너구리 #292)·.DeepCave(첫 기록·갈라진 틈·빛의 틈 #310)·.Mine(승강기·광차·단어마이트·횃불 #324)·.MineChase(보스 추격 #324)·.DeepChase(추격 2·3페이즈 깊은 갱도 #327)·.ChaseProwl(추격 지네를 무섭게: 벽 타기·다가옴·얼굴 #341)·.BossEntrance(지네 등장 감추기 #346) / BattleScreen.cs(전투 흐름) + .Menus·.Result·.Fx·.Layout·.Events(사건 연출: 사건 종류마다 Show… 함수 — #119)·.SkillFx(기술 연출: 몸짓·회복·보호막·특수 — #137)·.Burrow(파묻두더지: 땅굴·흙 얼룩 #310).
                         새 기능은 맞는 파일에, 기능 묶음이 커지면 새 partial 파일로,
                         DexView(도감) + JournalView(누군가의 기록 #201), RelicAltarView(성유물 제단·강화) + AwakeningCutscene(각성 연출), ShopView(상점), SkillLearnView(기술 배우기·바꾸기), SpringWarpView(샘 이동: 지역 고르기 #216),
                         InventoryView(소지품: 주인공·성유물·아이템(넘치면 스크롤, 놓는 순서 `ItemData.BagOrder` #147)·징표) + HeroViews(HeroInfoPage·RelicPage·RelicSlotsRow·SkillRowView),
@@ -324,7 +328,7 @@ Assets/
                         GuideHints(튜토리얼: 화면을 막지 않는 한 줄 알약 + 손끝 끌기·톡톡·화살표, 해 보면 끝 — #61),
                         PauseTutorial(예외로 화면을 멈추는 단계 설명 — 정글 첫 선제공격 기회 #79, 강조할 버튼만 막 위로),
                         TabletQuizView(단어 석판 문제 창 — #81) · FieldStreams(얕은 강 물결선 — #81) · FieldDarkness(동굴 어둠 한 장 — #112) ·
-                        GlowStoneQuizView(글자 반딧돌 문제 창 — #113), MineViews(광산 벽 횃불 FieldTorch · 승강기 내려가는 연출 LiftCutsceneView — #324 · 돌아가는 도르래 그림 LiftArt — #326 · 광차에 탄 모습 RidingCart — #328), ChaseViews(마디로 이어진 지네 ChaseCentipede · 보스전 어둠 ChaseGloom — #327 · 조여 오는 가장자리+심장박동 ChaseDread · 얼굴 클로즈업 CentipedeFace — #341),
+                        GlowStoneQuizView(글자 반딧돌 문제 창 — #113), MineViews(광산 벽 횃불 FieldTorch · 승강기 내려가는 연출 LiftCutsceneView — #324 · 돌아가는 도르래 그림 LiftArt — #326 · 광차에 탄 모습 RidingCart — #328), ChaseViews(마디로 이어진 지네 ChaseCentipede · 보스전 어둠 ChaseGloom — #327 · 조여 오는 가장자리+심장박동 ChaseDread · 얼굴 클로즈업 CentipedeFace — #341 · 캄캄한 막 Blackout · 돌가루 DustFall — #346),
                         PaywallView(정식판 안내: 구매·구매 복원·나중에), CompanionViews(가방 > 동료 탭 CompanionPage · 동료 조우 연출 CompanionCutscene — #77),
                         FieldFollower(필드에서 주인공 자취를 한 칸 뒤 따라오는 동료 그림 — 보이기만 함, 칸 영향 없음 #78) · CharacterSheet(주인공과 같은 배치의 캐릭터 시트 자르기), FieldRoamerViews(필드 위 보이는 몬스터 그림·'!') · PreemptView([선제공격] QTE: 집중선·줄어드는 원·2×2 선택지·결과 도장 + TargetLock 조준 괄호),
                         UiRing(두께가 일정한 원 테두리 — 코드로 만들 땐 CanvasRenderer를 먼저 붙임),
@@ -389,6 +393,7 @@ gh release create ios-build-0.1-1 Builds/WordRPG-iOS-0.1-build1.zip --prerelease
 ## 환경 메모
 
 - F: 드라이브는 소유권을 기록하지 않는 파일시스템이라 Git이 `safe.directory` 등록을 요구함 (등록 완료)
+- **그래픽카드를 쓰는 Unity 배치 실행(-nographics 없이 — 화면 캡처)은 사용자에게 먼저 알리고** (2026-12-29 #346: 두 번 연속 블루스크린 0x3B로 PC가 꺼짐, 드라이버 391.35 → 475.14로 올림 — 새 드라이버에서 괜찮은지 확인될 때까지). 테스트는 늘 `-nographics`로
 - 상위 폴더 `F:\GameProject`는 별개 저장소(Spiritual-Warfare)이므로 거기서 git 명령 실행 주의
 - **파생 게임 변리사RPG** (#277, 2026-11-19 사용자): `F:\GameProject\PatentAttorneyRPG` = 비공개 저장소 `ArtTechSooKim/PatentAttorneyRPG` (이 저장소 main fefb375을 복사, 기록은 따로).
   변리사RPG 작업은 그 폴더에서 — 이 저장소에 섞지 말 것 (노트·문제는 비공개). 여기서 엔진 버그를 고치면 변리사RPG에도 필요한지 보고

@@ -365,6 +365,7 @@ namespace WordRPG.UI
             PulseBadges();
             UpdateRoamers(Time.unscaledDeltaTime);
             UpdateNpcs(Time.unscaledDeltaTime);
+            TickBossRoom(Time.unscaledDeltaTime); // 숨은 보스의 방 — 가끔 돌가루 (#346)
             UpdateSparkles(Time.unscaledDeltaTime); // 아직 [확인]하지 않은 상자·열쇠 반짝임 (#233)
             characterSelect.Tick(Time.unscaledDeltaTime);
             introView.Tick(Time.unscaledDeltaTime);
@@ -697,6 +698,7 @@ namespace WordRPG.UI
                 RefreshDarkness();
                 RefreshTorches(true); // 가까이 온 벽 횃불이 '화르륵' (#324)
             }
+            LightBossRoom(true); // 숨은 보스의 방에 들어서면 안쪽 횃불 하나가 켜짐 (#346)
             MaybeSayGrassLine();
             var tile = walker.Map.Get(walker.Position);
             if (tile == FieldTile.Dock && showTutorials && !session.Tutorials.Has(TutorialProgress.Raft) && !bubble.IsVisible)
@@ -810,6 +812,7 @@ namespace WordRPG.UI
             session.World.SetPosition(area.AreaId, position, rafting);
             SetUpRoamers(position);
             SetUpNpcs(position);
+            SetUpBossRoom(); // 보스 등장을 감추는 방 (#346)
 
             DrawTiles(area, IsDoorLocked);
             streams.SetMap(map);
@@ -820,6 +823,7 @@ namespace WordRPG.UI
             SetUpRaccoon(position); // 비밀의 숲 황금 너구리 — 오늘 아직 남아 있으면 앞에 나타남 (#292)
             if (!inBattle) Sound.PlayMusic(AreaMusic);
             session.World.Reveal(area.AreaId, map.Width, map.Height, position);
+            LightBossRoom(false);
             RefreshTorches(false); // 들어온 자리 둘레의 광산 횃불은 첫걸음 전에도 켜져 있게 (#324)
             BuildDarkness();
             minimap.SetArea(map, area.Theme, IsCellDone, cell => session.World.IsExplored(area.AreaId, cell));

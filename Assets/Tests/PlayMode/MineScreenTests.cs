@@ -296,13 +296,15 @@ namespace WordRPG.Tests
             Assert.IsTrue(field.IsOmenRunning, "보스를 이기기 전 그 칸에 서면 바로");
             Assert.IsTrue(session.World.HasEvent(BossOmen.EventId(area)), "시작하자마자 기록 — 중간에 앱을 꺼도 다시 안 나옴");
             Assert.IsTrue(field.IsInBattle, "지나가는 동안 다른 것이 눌리지 않음");
+            var passing = field.GetComponentInChildren<ChaseCentipede>();
+            Assert.IsNotNull(passing);
+            Assert.AreEqual(0f, passing.Light(passing.Head), "빛 안에서도 검은 윤곽과 눈만 — 온몸은 보스 방에서 처음 (#346 사용자)");
             yield return WaitFor(() => !field.IsOmenRunning, 10f);
             Sound.Recorder = null;
             Assert.AreEqual(1, field.BossOmens);
             Assert.Greater(field.OmenSegmentsSeen, 3, "벽에서 나와 바닥 위로 마디가 보임");
             CollectionAssert.Contains(sounds, Sfx.CentipedeSkitter, "다리 '사사삭'");
             StringAssert.Contains("지나갔지", field.LastMineLine);
-            Assert.IsNull(field.transform.Find("OmenEyes"), "지나간 뒤엔 눈도 치움");
             Assert.AreEqual(0, field.GetComponentsInChildren<ChaseCentipede>().Length, "지네도 치움");
 
             // 다시 와도 한 번만
@@ -366,34 +368,96 @@ namespace WordRPG.Tests
             return string.Join("\n", rows);
         }
 
-        // #328 사용자: '처음(말 걸기 전) 지네와 쫓아올 때 지네 크기가 다름' → 보스 방에서 자는 모습도 쫓아올 때와 같은 마디 지네, 깨어나면 같은 자리·같은 크기
-        [UnityTest]
-        public IEnumerator TheSleepingCentipedeIsTheSameBodyThatWakesUpAndChases()
+        // 34×14. 문·바위 없이 넓은 방 — 보스 B (8,8), 시작 P (8,7), 안쪽 벽 횃불 t (8,12), 추격 레일역 c (8,2) → 레일 → 끝 역 s (31,2)
+        private static string EntranceMap()
         {
-            var area = ChaseArea();
-            var texture = new Texture2D(16, 16);
-            area.Boss.Species.Set("sprite", Sprite.Create(texture, new Rect(0, 0, 16, 16), new Vector2(0.5f, 0.5f), 16));
-            area.Boss.Set("fieldSize", new Vector2(3, 2));
+            var rows = new List<string>();
+            rows.Add(new string('#', 34));
+            rows.Add(new string('#', 8) + "t" + new string('#', 25));
+            rows.Add("#" + new string('.', 32) + "#");
+            rows.Add("#" + new string('.', 32) + "#");
+            rows.Add("#" + new string('.', 32) + "#");
+            rows.Add("#.......B" + new string('.', 24) + "#");
+            rows.Add("#.......P" + new string('.', 24) + "#");
+            for (int i = 0; i < 4; i++) rows.Add("#" + new string('.', 32) + "#");
+            rows.Add("#.......c" + new string('r', 22) + "s.#");
+            rows.Add("#" + new string('.', 32) + "#");
+            rows.Add(new string('#', 34));
+            return string.Join("\n", rows);
+        }
+
+        // #346 사용자: '지네가 처음부터 보이니까 별로 안 무서운 것 같아 — 처음에는 가리고 등장씬이 나온 뒤에 도망가는 걸로'
+        [UnityTest]
+        public IEnumerator TheCentipedeIsHiddenUntilItBurstsOutOfTheWall()
+        {
+            var area = ChaseArea().Set("map", EntranceMap());
+            area.Boss.Set("fieldSize", new Vector2(3, 2)).Set("bossLine", "다 갉아 먹으면…").Set("heroLine", "잊으면 안 되는 말도 있어!");
             var session = Session(area);
+            session.Record.RecordBattle(true, 1, 0); // 첫 전투는 한 사람 — 목표가 보스로
             var field = Field(area, session, 0.1f);
             yield return null;
+            yield return null;
 
-            var sleeper = field.BigBoss != null ? field.BigBoss.GetComponent<ChaseCentipede>() : null;
-            Assert.IsNotNull(sleeper, "자는 모습 = 쫓아올 때와 같은 마디 지네 (한 장 그림이 아님)");
-            Assert.IsTrue(sleeper.Sleeping, "입을 다물고 잠");
-            var sleepHead = sleeper.Head;
-            var sleepScale = sleeper.HeadTransform.lossyScale.x;
+            Assert.AreEqual(0, field.GetComponentsInChildren<ChaseCentipede>(true).Length, "방에 지네가 없음");
+            Assert.IsNotNull(field.BigBoss, "그 자리엔 갉아 먹다 만 낱말석 더미");
+            StringAssert.StartsWith("BossPile", field.BigBoss.name);
+            Assert.AreEqual(6, field.BossBodyCells.Count, "더미 3×2칸이 막힘");
+            Assert.IsTrue(field.BossTorchLit, "방에 있으면 안쪽 벽 횃불 하나가 켜져 있음");
+            Assert.Greater(field.BossTraceCount, 0, "벽의 발톱 자국");
+            CollectionAssert.Contains(field.VisibleNameTags, "???");
+            StringAssert.Contains("???", field.ObjectiveText, "목표 글에도 이름이 안 나옴");
+            StringAssert.DoesNotContain("갉아먹지네", AllText(field));
+            yield return WaitFor(() => field.CeilingDusts > 0, 3f);
+            Assert.Greater(field.CeilingDusts, 0, "가끔 천장에서 돌가루");
 
+            var sounds = new List<Sfx>();
+            Sound.Recorder = (effect, _) => sounds.Add(effect);
             yield return FaceStick(field, Direction.Up);
             yield return PressConfirm(field);
-            yield return WaitFor(() => field.Centipede != null, 3f);
-            Assert.IsNotNull(field.Centipede);
-            Assert.IsFalse(field.BigBoss.gameObject.activeSelf, "자던 지네는 숨기고 깨어난 지네로");
-            Assert.IsFalse(field.Centipede.Sleeping);
-            Assert.AreEqual(sleepScale, field.Centipede.HeadTransform.lossyScale.x, 1e-4f, "같은 크기로 깨어남");
-            Assert.Less(Vector3.Distance(sleepHead, field.CentipedeWokeAt), 0.05f, "같은 자리에서 깨어남");
-            yield return WaitFor(() => Sound.CurrentMusic == Music.BossChase, 5f); // 얼굴 클로즈업 동안은 음악이 뚝 끊김 (#341)
-            Assert.AreEqual(Music.BossChase, Sound.CurrentMusic, "#330 추격 전용 곡 (동굴 보스곡이 아님)");
+            yield return null;
+            Assert.AreEqual(Music.None, Sound.CurrentMusic, "음악이 뚝");
+            yield return WaitFor(() => field.Darkened >= 1f, 3f);
+            Assert.AreEqual(1f, field.Darkened, "횃불이 꺼지고 캄캄");
+            Assert.IsFalse(field.BossTorchLit);
+            yield return WaitFor(() => field.Centipede != null && field.Centipede.EyesLit, 3f);
+            Assert.IsTrue(field.Centipede.EyesLit, "캄캄한 데서 빨간 눈만");
+            Assert.AreEqual(1f, field.Darkened, "몸은 아직 안 보임");
+            Assert.AreEqual(0, field.FaceShots);
+
+            yield return WaitFor(() => Sound.CurrentMusic == Music.BossChase, 5f);
+            Assert.AreEqual(Music.BossChase, Sound.CurrentMusic, "벽을 뚫고 나오는 순간 추격 곡 (#330·#345)");
+            Assert.IsTrue(field.BossTorchLit, "횃불이 다시 확");
+            Assert.AreEqual(1, field.FaceShots, "그 전에 얼굴이 덮침");
+            yield return WaitFor(() => field.ChaseStartGap > 0f, 3f);
+            Assert.AreEqual(ChaseProwl.EntranceGap, field.ChaseStartGap, 0.1f, "달아나기 시작할 거리는 예전과 같음");
+            Assert.AreEqual(0f, field.Darkened);
+            Assert.AreEqual(ChaseCentipede.Segments, field.Centipede.VisibleSegments, "온몸이 벽에서 다 나옴");
+            Assert.IsFalse(field.BigBoss.gameObject.activeSelf, "더미는 치여서 부서짐");
+            CollectionAssert.AreEqual(new[] { "이빨 자국…?\n방금 갉은 것 같은데.", "???: 사각… 사각…", "???: 다 갉아 먹으면…", "잊으면 안 되는 말도 있어!" }, field.EntranceLines);
+            CollectionAssert.IsSubsetOf(new[] { Sfx.CentipedeSkitter, Sfx.Heartbeat, Sfx.CentipedeRoar, Sfx.CaveIn, Sfx.TorchIgnite }, sounds);
+            Assert.IsTrue(session.World.HasEvent(BossReveal.EventId(area)), "이제 이름을 앎");
+
+            // 잡히면 (가만히 있음) 지네는 다시 벽 속으로 — 더미가 제자리에, 이름표엔 이름
+            yield return WaitFor(() => !field.IsChasing, 8f);
+            Assert.AreEqual(1, field.ChasesCaught);
+            Assert.AreEqual(0, field.GetComponentsInChildren<ChaseCentipede>(true).Length);
+            Assert.IsTrue(field.BigBoss != null && field.BigBoss.gameObject.activeSelf);
+            Assert.AreEqual(new Vector2Int(8, 7), field.PlayerCell);
+            CollectionAssert.Contains(field.VisibleNameTags, "갉아먹지네");
+
+            // 다시 하면 짧게: 혼잣말·대사·얼굴 없이 포효 → 벽
+            sounds.Clear();
+            int faces = field.FaceShots;
+            yield return new WaitForSecondsRealtime(0.7f);
+            yield return FaceStick(field, Direction.Up);
+            float pressed = Time.realtimeSinceStartup;
+            yield return PressConfirm(field);
+            yield return WaitFor(() => field.BossEntrances == 2 && Sound.CurrentMusic == Music.BossChase, 3f);
+            Assert.AreEqual(Music.BossChase, Sound.CurrentMusic);
+            Assert.IsEmpty(field.EntranceLines);
+            Assert.AreEqual(faces, field.FaceShots, "얼굴 클로즈업은 처음 한 번");
+            CollectionAssert.Contains(sounds, Sfx.CentipedeRoar);
+            Sound.Recorder = null;
             Object.Destroy(field.gameObject);
             yield return null;
         }
@@ -445,7 +509,7 @@ namespace WordRPG.Tests
                 CollectionAssert.Contains(field.ChaseLines, line, "사용자 대사");
             Assert.AreEqual(1, field.LadderClimbs, "이긴 뒤 사다리로 올라옴 (#328 사용자)");
             Assert.AreEqual("확인", field.ConfirmText, "[선로 바꾸기]는 끝나면 [확인]으로");
-            Assert.AreEqual(1, field.FaceShots, "깨어날 때 얼굴 클로즈업 한 번 (#341 사용자 '진짜 공포스럽게')");
+            Assert.AreEqual(1, field.FaceShots, "처음 나타날 때 얼굴 클로즈업 한 번 (#341 사용자 '진짜 공포스럽게')");
             Assert.GreaterOrEqual(field.WallClimbs, 3, "벽을 타고 옴 (#341 사용자 '벽도 막 타고')");
             Assert.IsNull(field.Dread, "끝나면 붉은 가장자리·심장박동도 치움");
             Assert.AreEqual(11f, field.CameraTilesAcross, 0.01f, "카메라도 제자리로");
@@ -537,7 +601,7 @@ namespace WordRPG.Tests
             Assert.Greater(field.Dread.Beats, 0, "심장박동");
             Sound.Recorder = null;
             CollectionAssert.Contains(sounds, Sfx.Heartbeat);
-            CollectionAssert.Contains(sounds, Sfx.CentipedeRoar, "깨어나며 포효");
+            CollectionAssert.Contains(sounds, Sfx.CentipedeRoar, "나타나며 포효");
             Object.Destroy(field.gameObject);
             yield return null;
         }
@@ -593,7 +657,7 @@ namespace WordRPG.Tests
             Assert.IsFalse(session.World.IsBossDefeated(area.BossId));
             Assert.AreEqual(new Vector2Int(4, 3), field.PlayerCell, "벌점 없이 보스 방에서 바로 다시 (사용자)");
             Assert.AreEqual(100, session.Hero.CurrentHp, "HP 그대로");
-            Assert.AreEqual(2, field.FaceShots, "깨어남 + 잡힘 (얼굴이 덮치고 턱이 콱 #341)");
+            Assert.AreEqual(2, field.FaceShots, "나타남 + 잡힘 (얼굴이 덮치고 턱이 콱 #341)");
             Assert.AreEqual(0, field.GetComponentsInChildren<CentipedeFace>(true).Length, "얼굴도 치움");
             StringAssert.Contains("다시 도전", field.ToastMessage);
 

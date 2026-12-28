@@ -86,38 +86,26 @@ namespace WordRPG.UI
             bossGem.transform.position = CellCenter(cell.Value);
         }
 
-        // 둘둘 만 지네의 가운데 = 큰 그림에서 보이는 몸의 가운데 (막히는 칸 BossBody와 같은 자리)
-        private static Vector3 CoilCenter(BossEncounter boss, Vector2Int cell)
-        {
-            var visible = BossBody.VisiblePart(boss.Species.Sprite);
-            var size = boss.FieldSize;
-            float left = cell.x + 0.5f - size.x / 2f;
-            return new Vector3(left + visible.center.x * size.x, cell.y + visible.center.y * size.y, 0f);
-        }
-
         private void DrawBigBoss(FieldArea fieldArea)
         {
             if (bigBoss != null) Destroy(bigBoss);
             bigBoss = null;
             bossBody = BossBody.None;
             DrawBossGem(fieldArea);
+            DrawBossTraces(fieldArea);
             var boss = fieldArea.Boss;
             var cell = fieldArea.Map.BossPosition;
-            if (boss == null || !boss.StandsBig || !cell.HasValue || boss.Species.Sprite == null || session.World.IsBossDefeated(fieldArea.BossId)) return;
+            if (boss == null || !boss.StandsBig || !cell.HasValue || session.World.IsBossDefeated(fieldArea.BossId)) return;
+            // 갉아먹지네는 나타나기 전까지 안 보임 — 그 자리엔 갉아 먹다 만 낱말석 더미 (#346 사용자, FieldScreen.BossEntrance)
+            bool hides = BossReveal.Hides(fieldArea);
+            var sprite = hides ? PileSprite() : boss.Species.Sprite;
+            if (sprite == null) return;
             // 그림에 보이는 몸 전체가 보스 (#267): 걸어 들어갈 수 없고, 어느 칸이든 옆에서 [확인]
-            bossBody = BossBody.Of(fieldArea.Map, cell.Value, boss.FieldSize, BossBody.VisiblePart(boss.Species.Sprite));
-            if (boss.Species.Gimmick == BossGimmick.Chase)
-            {
-                // 갉아먹지네: 한 장 그림 대신 쫓아올 때와 같은 마디 지네를 둘둘 만 채 (#328 사용자: 처음 크기와 쫓아올 때 크기가 다름).
-                // 주인공(10)보다 아래 9 — 깨어나 쫓아올 땐 같은 자리·같은 모양으로 12 (FieldScreen.MineChase BossChase)
-                bigBoss = ChaseCentipede.Create(transform, CoilCenter(boss, cell.Value), Vector3.up, 9, coil: true, sleeping: true).gameObject;
-                bigBoss.name = "BigBoss_" + boss.Species.SpeciesId;
-                return;
-            }
-            bigBoss = new GameObject("BigBoss_" + boss.Species.SpeciesId, typeof(SpriteRenderer));
+            bossBody = BossBody.Of(fieldArea.Map, cell.Value, boss.FieldSize, BossBody.VisiblePart(sprite));
+            bigBoss = new GameObject((hides ? "BossPile_" : "BigBoss_") + boss.Species.SpeciesId, typeof(SpriteRenderer));
             bigBoss.transform.SetParent(transform, false);
             var renderer = bigBoss.GetComponent<SpriteRenderer>();
-            renderer.sprite = boss.Species.Sprite;
+            renderer.sprite = sprite;
             renderer.sortingOrder = 9;
             var natural = renderer.sprite.bounds.size;
             var size = boss.FieldSize;

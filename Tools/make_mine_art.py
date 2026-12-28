@@ -14,7 +14,8 @@
 1.5 광산 (#324, GDD 9-19) 칸도 여기서: 달리는 레일 Cave_Track_auto(까만 바닥 위 레일 — 낭떠러지 다리·바위 속 굴) · 낭떠러지 Cave_Chasm_auto ·
 레일역 Cave_Station(_prop = 랜턴 단 광차) · 도르래 승강기 Cave_Lift(_prop 2×2.5칸) · 큰 바위 더미 Cave_Boulder(_v1·_done) · 벽 횃불 Cave_Torch(_done) +
 Field/torch_off·torch_lit(불꽃 3장) · 승강기 연출 Field/lift_shaft(흙벽)·lift_platform·lift_turn(돌아가는 도르래 6장 #326) · 성유물 Relics/relic_word_ore (낱말 원석) ·
-보스 추격 끝 사다리 Field/mine_ladder(깊은 갱도 벽)·mine_ladder_top(끝 역 옆 구멍) (#328)
+보스 추격 끝 사다리 Field/mine_ladder(깊은 갱도 벽)·mine_ladder_top(끝 역 옆 구멍) (#328) ·
+보스 방의 갉아 먹다 만 낱말석 더미 Field/gnawed_ore (#346 — 지네는 나오기 전까지 안 보임)
 """
 import math
 import os
@@ -579,6 +580,65 @@ def word_ore_relic():
     return outline(img)
 
 
+GEM, GEM_HI, GEM_LO, GLYPH = (176, 120, 232, 255), (226, 196, 255, 255), (112, 70, 170, 255), (255, 246, 220, 255)
+BITE, BITE_HI, BITE_LO = (168, 160, 158, 255), (206, 200, 196, 255), (92, 84, 96, 255)   # 막 물려 나간 자리 — 새 돌이라 밝음
+
+
+def gnawed_ore():
+    """보스 방 가운데 '갉아 먹다 만 낱말석 더미' (#346 사용자 — 보스 등장을 감추기): 3×2칸(48×32).
+    큰 낱말석 덩이들(회색 돌 + 보라 결정 + 옛 글자 획)에 둥근 이빨 자국이 크게 파이고, 둘레에 부스러기"""
+    w, h = 48, 32
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    blobs = [(9, 22, 8.0, 7.0, 21), (39, 22.5, 7.8, 6.6, 22), (17, 12.5, 7.6, 7.2, 23), (31.5, 11, 8.6, 8.4, 24),
+             (24, 20.5, 11.5, 9.8, 25), (14.5, 26, 5.2, 4.0, 26), (34, 26.2, 5.4, 4.0, 27)]
+    for cx, cy, rx, ry, seed in blobs:                    # 덩이마다 테두리를 둘러 겹친 모양이 보이게
+        one = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        rock_blob(one, cx, cy, rx, ry, seed)
+        img.alpha_composite(outline(one))
+    px = img.load()
+    # 이빨 자국: 큰 반원으로 베어 물고, 파인 가장자리는 톱니(밝은 새 돌 + 안쪽 그늘)
+    for cx, cy, r, teeth in ((35.5, 3.5, 6.6, 5), (12.0, 7.0, 4.6, 4), (44.5, 17.0, 4.2, 4)):
+        for y in range(h):
+            for x in range(w):
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                d, a = math.hypot(dx, dy), math.atan2(dy, dx)
+                edge = r - 1.1 * abs(math.sin(a * teeth))  # 물린 자리 = 톱니 모양 반원
+                if px[x, y][3] == 0:
+                    continue
+                if d < edge - 1.6:
+                    px[x, y] = (0, 0, 0, 0)
+                elif d < edge:
+                    px[x, y] = BITE_LO if dy < 0 else BITE
+                elif d < edge + 1.0:
+                    px[x, y] = BITE_HI
+    # 가운데 덩이에 나란히 긁힌 이빨 자국 셋
+    for x0, y0, n in ((18, 17, 6), (21, 16, 8), (24, 17, 6)):
+        for i in range(n):
+            x, y = x0 + i // 2, y0 + i
+            px[x, y], px[x + 1, y] = BITE_LO, BITE_HI
+    # 결정: 돌 틈의 보라 빛 (낱말 원석과 같은 색)
+    for cx, cy in ((14, 16), (31, 20), (39, 25), (7, 20), (30, 27)):
+        for x, y, c in ((0, -1, GEM_HI), (-1, 0, GEM_HI), (0, 0, GEM), (1, 0, GEM), (0, 1, GEM), (1, 1, GEM_LO), (-1, 1, GEM_LO)):
+            if 0 <= cx + x < w and 0 <= cy + y < h and px[cx + x, cy + y][3] and px[cx + x, cy + y] != OUTLINE:
+                px[cx + x, cy + y] = c
+    # 새겨진 옛 글자 획 (희미하게 빛남): 'ㄱ' · 'ㅁ' 반쪽(물려 나감) · 'ㅅ'
+    for pts in (((19, 25), (20, 25), (21, 25), (22, 25), (22, 26), (22, 27), (21, 28)),
+                ((33, 15), (34, 15), (35, 15), (33, 16), (33, 17), (33, 18), (34, 18)),
+                ((6, 23), (6, 24), (5, 25), (7, 25))):
+        for x, y in pts:
+            if px[x, y][3]:
+                px[x, y] = GLYPH
+    img = outline(img)
+    px = img.load()
+    rr = random.Random(31)                                # 둘레에 흩어진 부스러기
+    for x, y in ((1, 28), (4, 30), (46, 28), (43, 30), (1, 23), (46, 22), (9, 30), (38, 30)):
+        if px[x, y][3] == 0:
+            px[x, y] = GEM if rr.random() < 0.3 else ROCK_HI
+            if y + 1 < h and px[x, y + 1][3] == 0:
+                px[x, y + 1] = ROCK_LO
+    return img
+
+
 HOLE, HOLE_RIM, HOLE_RIM_HI = (12, 11, 16, 255), (58, 56, 68, 255), (88, 86, 100, 255)
 
 
@@ -667,6 +727,7 @@ def build_mine_region(ground):
     ladder, ladder_top = ladder_sprites()                                          # 이긴 뒤 사다리 (#328)
     na.save_if_changed(ladder, os.path.join(FIELD, "mine_ladder.png"))
     na.save_if_changed(ladder_top, os.path.join(FIELD, "mine_ladder_top.png"))
+    na.save_if_changed(gnawed_ore(), os.path.join(FIELD, "gnawed_ore.png"))        # 보스 방의 갉아 먹다 만 낱말석 더미 (#346)
     os.makedirs(RELICS, exist_ok=True)
     na.save_if_changed(word_ore_relic(), os.path.join(RELICS, "relic_word_ore.png"))
     print("mine region: Track·Chasm·Station·Lift·Boulder·Torch + Field/torch·lift_shaft + Relics/relic_word_ore")

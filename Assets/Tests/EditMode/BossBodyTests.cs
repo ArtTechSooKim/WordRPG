@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using WordRPG.Field;
+using WordRPG.Game;
 
 namespace WordRPG.Tests
 {
@@ -85,7 +86,8 @@ namespace WordRPG.Tests
                 if (area.Boss == null || !area.Boss.StandsBig || !area.Map.BossPosition.HasValue) continue;
                 checkedBosses++;
                 var b = area.Map.BossPosition.Value;
-                var body = BossBody.Of(area.Map, b, area.Boss.FieldSize, BossBody.VisiblePart(area.Boss.Species.Sprite));
+                // 숨어 있는 보스(광산 갉아먹지네 #346)의 자리엔 보스 그림 대신 낱말석 더미 — 그림이 칸을 꽉 채움
+                var body = BossBody.Of(area.Map, b, area.Boss.FieldSize, BossReveal.Hides(area) ? (Rect?)null : BossBody.VisiblePart(area.Boss.Species.Sprite));
                 Assert.Greater(body.Cells.Count, 4, $"{area.AreaId}: 그림만큼 몸");
                 var outside = FieldReach.Flood(area.Map, gatesOpen: false);
                 foreach (var cell in body.Cells)

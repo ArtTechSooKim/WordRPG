@@ -554,7 +554,7 @@ namespace WordRPG.EditorTools
             // --- 1.5 광산 (#324 사용자, GDD 9-19, 이야기 Docs/GameStory/광산_시놉시스.md): 깊은 동굴 갱도 끝 도르래 승강기로 내려감 (파묻두더지를 이긴 뒤, 정식판).
             //     단어는 같은 고급 300 · 열쇠 + 단어 180 (깊은 동굴 150 다음) · 열쇠는 큰 바위 더미 뒤 — 단어마이트(곡괭이질 상위호환)로 폭파 ·
             //     몬스터 = 깊은 동굴 몬스터의 색 바꾼 센 판 + 새 이름 (Lv26~29 — 사용자) · 보스 갉아먹지네 = 추격이 곧 보스전 (턴제 전투 없음 — BossGimmick.Chase)
-            var mineKey = Item("mine_key", "광산 열쇠", "큰 바위 더미 뒤에 떨어져 있던 녹슨 열쇠. 갉아먹지네가 잠든 방의 문을 연다.",
+            var mineKey = Item("mine_key", "광산 열쇠", "큰 바위 더미 뒤에 떨어져 있던 녹슨 열쇠. 옛 광부들이 굳게 잠가 둔 방의 문을 연다.",
                 new Color(0.8f, 0.5f, 0.3f), ItemKind.Key);
             var wordmite = Skill("doc_wordmite", "단어마이트", "단어를 꾹꾹 눌러 담은 폭탄을 던져 적 전체를 공격한다. 필드에서는 큰 바위 더미를 날려 버리고 갈라진 틈도 한 번에 벌린다.",
                 SkillKind.Damage, SkillTarget.AllEnemies, 38, QuizDirection.MeaningToEnglish);
@@ -728,7 +728,7 @@ namespace WordRPG.EditorTools
             SetBossFieldSize(junglePath, 6, 6);
             SetBossFieldSize(cavePath, 5, 6);
             SetBossFieldSize(deepCavePath, 5, 5);
-            SetBossFieldSize(minePath, 7, 5); // #341 똬리 튼 지네가 커짐 (예전 5×5)
+            SetBossFieldSize(minePath, 3, 2); // #346 지네는 숨어 있고 그 자리엔 낱말석 더미 (예전 7×5 = 똬리 튼 지네)
             // 성유물 설명에 이야기 단서 (#207, 스토리 문서 7장). 설명을 사람이 고쳤으면 건드리지 않음
             SetRelicDescriptionIf("relic_quill", "펜촉이가 남긴 깃펜. 잉크를 뿌려 적을 한꺼번에 공격한다.",
                 "펜촉이가 남긴 깃펜. 손에 쥐면 잊고 있던 문장의 첫 글자가 떠오른다.");
