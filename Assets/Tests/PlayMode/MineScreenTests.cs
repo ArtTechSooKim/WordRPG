@@ -191,7 +191,7 @@ namespace WordRPG.Tests
         {
             var area = Area("mine_test", "광산", RailMap, 7);
             var session = Session(area);
-            var field = Field(area, session);
+            var field = Field(area, session, 0.2f); // 너무 빠르면 한 프레임이 끊길 때 광차가 도착해 버려 '타는 동안'을 볼 수 없음
             yield return null;
 
             var torches = field.GetComponentsInChildren<FieldTorch>();

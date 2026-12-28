@@ -276,8 +276,12 @@ namespace WordRPG.UI
             {
                 float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f) / scale;
                 elapsed += dt;
-                d = Mathf.Min(length, d + EntranceCellsPerSecond * dt);
-                centipede.MoveTo(PointAlong(points, d));
+                // 화면이 끊겨 한 번에 많이 가도 굽은 길을 질러가지 않게 잘게 나눠 감 (질러가면 자취가 짧아져 꼬리가 벽 속에 남음)
+                for (float to = Mathf.Min(length, d + EntranceCellsPerSecond * dt); d < to;)
+                {
+                    d = Mathf.Min(to, d + 0.3f);
+                    centipede.MoveTo(PointAlong(points, d));
+                }
                 if (blackout != null) blackout.Set(1f - elapsed / 0.12f); // 불빛이 확
                 if ((centipede.Head - pile).magnitude < 2.2f) SmashPile(pile);
                 skitter -= dt;
