@@ -12,7 +12,7 @@ namespace WordRPG.UI
         // 없으면 Battle·Boss로 대신 남 (Sound.FallbackOf). 이름은 Battle…·Boss…로 시작할 것. 곡 다듬기 = Tools/prepare_music.py
         BattleMeadow, BattleLibrary, BattleForest, BattleJungle, BattleCave, BossLibrary, BossForest, BossJungle, BossCave, BattleCave2,
         BossChase // 광산 보스 추격 전용 (#330 사용자: 보스곡을 따로) — 테마가 아니라 추격(FieldScreen.MineChase)이 틈.
-                  // #341부터 CC0 곡이라 깃에 있음 (Audio/Music — Tools/make_chase_music.py). Licensed에 예전 bosschase.wav가 남아 있으면 그게 먼저 나니 지울 것
+                  // #341부터 CC0 곡이라 깃에 있음 — #345 메탈 밴드 (Audio/Music — Tools/make_chase_music.py). Licensed에 예전 bosschase.wav가 남아 있으면 그게 먼저 나니 지울 것
     }
 
     public enum Sfx

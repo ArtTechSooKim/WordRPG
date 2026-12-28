@@ -83,7 +83,7 @@ namespace WordRPG.UI
             centipede.Curled = false; // 다리를 펴고 일어남
             centipede.SetOrder(MineCentipedeOrder);
             centipede.Loom = 1f;
-            Sound.PlayMusic(Music.BossChase); // 추격 전용 곡 (#330 사용자 — 예전엔 동굴 보스곡 · #341 멜로디 없는 공포 곡으로)
+            Sound.PlayMusic(Music.BossChase); // 추격 전용 곡 (#330 사용자 — 예전엔 동굴 보스곡 · #345 메탈 밴드)
             StartCoroutine(ShakeCamera(0.8f, 0.18f));
             ShowToast("도망쳐! 아래 광차까지!", 2.2f);
             transitioning = false;
