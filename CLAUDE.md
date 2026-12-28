@@ -393,7 +393,7 @@ gh release create ios-build-0.1-1 Builds/WordRPG-iOS-0.1-build1.zip --prerelease
 ## 환경 메모
 
 - F: 드라이브는 소유권을 기록하지 않는 파일시스템이라 Git이 `safe.directory` 등록을 요구함 (등록 완료)
-- **그래픽카드를 쓰는 Unity 배치 실행(-nographics 없이 — 화면 캡처)은 사용자에게 먼저 알리고** (2026-12-29 #346: 두 번 연속 블루스크린 0x3B로 PC가 꺼짐, 드라이버 391.35 → 475.14로 올림 — 새 드라이버에서 괜찮은지 확인될 때까지). 테스트는 늘 `-nographics`로
+- **그래픽카드를 쓰는 Unity 배치 실행(-nographics 없이 — 화면 캡처)은 사용자에게 먼저 알리고** (2026-12-29 #346: 두 번 연속 블루스크린 0x3B로 PC가 꺼짐, 드라이버 391.35 → 475.14로 올린 뒤엔 두 번 찍어도 괜찮았음), 찍기 전에 커밋. 테스트는 늘 `-nographics`로
 - 상위 폴더 `F:\GameProject`는 별개 저장소(Spiritual-Warfare)이므로 거기서 git 명령 실행 주의
 - **파생 게임 변리사RPG** (#277, 2026-11-19 사용자): `F:\GameProject\PatentAttorneyRPG` = 비공개 저장소 `ArtTechSooKim/PatentAttorneyRPG` (이 저장소 main fefb375을 복사, 기록은 따로).
   변리사RPG 작업은 그 폴더에서 — 이 저장소에 섞지 말 것 (노트·문제는 비공개). 여기서 엔진 버그를 고치면 변리사RPG에도 필요한지 보고
