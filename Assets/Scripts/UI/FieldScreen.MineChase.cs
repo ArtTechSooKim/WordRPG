@@ -51,6 +51,7 @@ namespace WordRPG.UI
             guide.Hide();
             bubble.Hide();
             if (moving) SnapPlayer();
+            RefreshNameTags();
             var startCell = walker.Position;
 
             // 숨어 있던 지네가 나타남: 처음 = 횃불이 꺼지고 눈만 → 얼굴 → 벽을 뚫고 / 다시 = 포효 → 벽만 (#346)
@@ -260,6 +261,7 @@ namespace WordRPG.UI
             yield return RiseFromLadder(back2); // 구멍에서 올라옴 → "휴 다행이다"
             chaseRunning = false;
             transitioning = false;
+            RefreshNameTags();
             if (rematch)
             {
                 Rematches++;
@@ -340,6 +342,7 @@ namespace WordRPG.UI
             Destroy(cutscene.gameObject);
             chaseRunning = false;
             transitioning = false;
+            RefreshNameTags();
             interactCooldown = 0.6f;
             string hint = area.Boss.Species.GimmickHint;
             ShowToast("보스 방으로 돌아왔다 — 다시 도전해 보자" + (hint.Length > 0 ? $"\n{hint}" : ""), 4f);

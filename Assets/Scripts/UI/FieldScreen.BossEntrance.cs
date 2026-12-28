@@ -16,6 +16,7 @@ namespace WordRPG.UI
         private const string BiteMarksLine = "이빨 자국…?\n방금 갉은 것 같은데.";
         private const string ScratchLine = "사각… 사각…";
         private const float EntranceCellsPerSecond = 14f; // 벽에서 쏟아져 나오는 빠르기 — 온몸이 1.2초 만에
+        private const float EntranceLookUp = 2.6f;        // 캄캄할 때 카메라를 벽 쪽으로 올림 (칸) — 위쪽 체력·성유물 칸에 가리지 않게
         private const float EyesNear = 3.4f;              // 깜빡인 뒤 다가온 눈에서 주인공까지 (칸)
 
         private static Sprite pileSprite;
@@ -135,6 +136,7 @@ namespace WordRPG.UI
             if (bossGem != null) bossGem.SetActive(false);
             StepBackFrom(bossCell);
             var hero = player.position;
+            cameraFocus = CameraTarget(hero) + Vector3.up * EntranceLookUp;
             var wall = CellCenter(BossRoom.EntranceWall(area.Map, bossRoom ?? BossRoom.Cells(area.Map))) + new Vector3(0f, -0.4f, 0f);
             var away = (wall - hero).normalized;
 
@@ -151,7 +153,7 @@ namespace WordRPG.UI
                 yield return WaitUnscaled(0.3f);
                 if (bossLine.Length > 0)
                 {
-                    voice.position = centipede.HeadTransform.position + Vector3.up * 0.6f;
+                    voice.position = centipede.HeadTransform.position + Vector3.up * 1f; // 말풍선은 눈 위로
                     yield return VoiceSays(voice, bossLine, 3f);
                 }
                 // 깜빡 → 어느새 코앞
@@ -180,6 +182,7 @@ namespace WordRPG.UI
             SaveNow();
             BuildNameTags();
             RefreshNameTags();
+            RefreshHud(); // 목표 글에도 이름
         }
 
         private IEnumerator HeroSays(string line, float seconds)
@@ -255,6 +258,7 @@ namespace WordRPG.UI
             for (int i = 0; i < 7; i++)
                 StartCoroutine(FieldFx.Play(transform, wall + new Vector3(Random.Range(-1.6f, 1.6f), Random.Range(-1.6f, 0.4f), 0f), Fx.Rock, 1.6f, animationScale, ChaseFxOrder));
 
+            if (centipede != null) centipede.SetVisible(false); // Destroy는 프레임 끝에 — 눈만 보이던 지네가 불빛에 한 장 비치지 않게
             StopChaseViews(keepBlackout: true);
             var points = new List<Vector3>();
             foreach (var p in ChaseProwl.EntrancePath(wall, hero)) points.Add(p);
@@ -282,11 +286,14 @@ namespace WordRPG.UI
                     skitter = 0.16f;
                     Sound.Play(Sfx.CentipedeSkitter);
                 }
+                // 다 나올 즈음 카메라가 주인공으로 돌아옴
+                cameraFocus = CameraTarget(hero) + Vector3.up * EntranceLookUp * (1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(length * 0.6f, length, d)));
                 seenGap = (centipede.Head - hero).magnitude;
                 Feel(dt);
                 Tremble();
                 yield return null;
             }
+            cameraFocus = null;
             SmashPile(pile);
             ClearBlackout();
         }

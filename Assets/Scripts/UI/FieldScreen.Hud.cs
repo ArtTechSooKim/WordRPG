@@ -367,7 +367,7 @@ namespace WordRPG.UI
         // 가까운 오브젝트 이름표만 보이게 (연 문·놓인 다리는 감춤)
         // 말풍선이 떠 있는 동안은 이름표를 숨긴다 (말풍선과 겹치지 않게)
         private void RefreshNameTags() =>
-            nameTags.Refresh(walker.Position, cell => bubble.IsVisible || IsCleared(area, cell)
+            nameTags.Refresh(walker.Position, cell => bubble.IsVisible || chaseRunning || IsCleared(area, cell) // 추격(등장 장면부터) 동안엔 이름표 없음 #346
                 || walker.Map.Get(cell) == FieldTile.Key && BossGate.KeyTaken(area, session));
 
         // 설정 > [튜토리얼 다시 보기]: 본 안내·빨간 점을 지우고 걷기 안내부터 다시 (전투·[확인] 안내도 그 상황에서 다시)

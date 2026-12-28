@@ -423,6 +423,7 @@ namespace WordRPG.Tests
             Assert.IsTrue(field.Centipede.EyesLit, "캄캄한 데서 빨간 눈만");
             Assert.AreEqual(1f, field.Darkened, "몸은 아직 안 보임");
             Assert.AreEqual(0, field.FaceShots);
+            CollectionAssert.IsEmpty(field.VisibleNameTags, "캄캄한 데서 이름표가 떠 있지 않게");
 
             yield return WaitFor(() => Sound.CurrentMusic == Music.BossChase, 5f);
             Assert.AreEqual(Music.BossChase, Sound.CurrentMusic, "벽을 뚫고 나오는 순간 추격 곡 (#330·#345)");
@@ -436,6 +437,7 @@ namespace WordRPG.Tests
             CollectionAssert.AreEqual(new[] { "이빨 자국…?\n방금 갉은 것 같은데.", "???: 사각… 사각…", "???: 다 갉아 먹으면…", "잊으면 안 되는 말도 있어!" }, field.EntranceLines);
             CollectionAssert.IsSubsetOf(new[] { Sfx.CentipedeSkitter, Sfx.Heartbeat, Sfx.CentipedeRoar, Sfx.CaveIn, Sfx.TorchIgnite }, sounds);
             Assert.IsTrue(session.World.HasEvent(BossReveal.EventId(area)), "이제 이름을 앎");
+            StringAssert.Contains("갉아먹지네", field.ObjectiveText, "나타난 뒤엔 목표 글에도 이름");
 
             // 잡히면 (가만히 있음) 지네는 다시 벽 속으로 — 더미가 제자리에, 이름표엔 이름
             yield return WaitFor(() => !field.IsChasing, 8f);
