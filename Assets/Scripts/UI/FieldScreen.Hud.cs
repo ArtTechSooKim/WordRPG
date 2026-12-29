@@ -403,12 +403,13 @@ namespace WordRPG.UI
             {
                 Text = "여기를 끌어서 이동", Target = () => stick.Base, Gesture = GuideHints.Gesture.Drag, Drag = new Vector2(150, 0)
             });
-            while (stepsTaken - from < 2) yield return null;
-            guide.Show(new GuideHints.Hint
-            {
-                Text = "끝까지 밀면 달리기", Target = () => stick.Base, Gesture = GuideHints.Gesture.Drag, Drag = new Vector2(240, 0)
-            });
-            while (!(IsRunning || (stick.IsHeld && StickInput.IsRunning(stick.Value)))) yield return null;
+            while (stepsTaken - from < 2 && !session.Tutorials.Has(TutorialProgress.Field)) yield return null; // 테스터 메뉴로 건너뛰면 바로 끝 (#351)
+            if (!session.Tutorials.Has(TutorialProgress.Field))
+                guide.Show(new GuideHints.Hint
+                {
+                    Text = "끝까지 밀면 달리기", Target = () => stick.Base, Gesture = GuideHints.Gesture.Drag, Drag = new Vector2(240, 0)
+                });
+            while (!session.Tutorials.Has(TutorialProgress.Field) && !(IsRunning || (stick.IsHeld && StickInput.IsRunning(stick.Value)))) yield return null;
             guide.Hide();
             session.Tutorials.Mark(TutorialProgress.Field);
             SaveNow();
@@ -424,7 +425,7 @@ namespace WordRPG.UI
                 {
                     Text = "풀숲으로 가서 몬스터와 싸워 보세요", Target = () => objectivePill, PillNear = () => stick.Base
                 });
-                while (!inBattle && session.Record.BattlesFought == 0) yield return null;
+                while (!inBattle && session.Record.BattlesFought == 0 && !session.Tutorials.Has(TutorialProgress.GrassFight)) yield return null;
                 guide.Hide();
                 session.Tutorials.Mark(TutorialProgress.GrassFight);
                 SaveNow();
@@ -436,7 +437,10 @@ namespace WordRPG.UI
         {
             if (!showTutorials || guide.IsShowing || fieldTutorialRunning) return;
             if (MaybeStartAltarGuide()) return;
-            if (session.Tutorials.Has(TutorialProgress.Intensity) && !session.Tutorials.Has(TutorialProgress.IntensitySetting))
+            // 설정에서 강도를 먼저 정한 사람은 고르기 화면이 안 떠서 안내를 못 봄 → 강도가 열리는 때(전투 2번 뒤)에 한 번 (#351 사용자)
+            bool intensityMet = session.Tutorials.Has(TutorialProgress.Intensity)
+                || (settings.BattleIntensity > 0 && BattleUnlocks.IntensityUnlocked(session.Record));
+            if (intensityMet && !session.Tutorials.Has(TutorialProgress.IntensitySetting))
             {
                 // 처음 강도 고르기가 나온 전투가 끝나면 한 번 (#233 사용자 ⑬): 설정 버튼을 톡톡 — 설정을 열어 보면 끝
                 int opened = SettingsOpened;

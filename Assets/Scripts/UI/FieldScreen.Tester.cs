@@ -41,7 +41,7 @@ namespace WordRPG.UI
                 }
                 SaveNow();
                 OpenGift(gift);
-            });
+            }, () => guide.Hide()); // 튜토리얼 건너뛰기 (#351): 떠 있던 안내도 치움
         }
 
         // 건너뛴 지역의 시작 지점으로: 어두워짐 → 그 지역을 새로 그림(이긴 보스·열린 길) → 밝아짐

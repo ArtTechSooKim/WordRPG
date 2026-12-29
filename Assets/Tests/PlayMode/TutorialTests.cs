@@ -26,7 +26,7 @@ namespace WordRPG.Tests
 
         private int saves;
 
-        private FieldScreen CreateField(GameSession session, int enemyHp = 400)
+        private FieldScreen CreateField(GameSession session, int enemyHp = 400, GameSettings gameSettings = null)
         {
             var bite = TestData.Skill("bite", SkillKind.Damage, SkillTarget.SingleEnemy, 3);
             var enemy = TestData.Species("enemy", new MonsterStats(enemyHp, 1, 50), new MonsterStats(0, 0, 0), bite);
@@ -42,7 +42,7 @@ namespace WordRPG.Tests
                 .Set("encounterRate", 1f).Set("minStepsBetweenEncounters", 0)
                 .Set("chests", new List<ChestContent> { new ChestContent(ink, 1) });
             var field = new GameObject("TutorialFieldUnderTest").AddComponent<FieldScreen>();
-            field.Configure(area, session, () => saves++, step: 0.05f, animScale: 0.01f, tutorials: true);
+            field.Configure(area, session, () => saves++, step: 0.05f, animScale: 0.01f, tutorials: true, gameSettings: gameSettings);
             return field;
         }
 
@@ -156,6 +156,64 @@ namespace WordRPG.Tests
             Object.Destroy(field.gameObject);
             yield return null;
         }
+
+        // #351 사용자: 설정에서 강도를 먼저 정한 사람(고르기 화면이 안 뜸)에게도 전투 2번 뒤 한 번 알려 줌
+        [UnityTest]
+        public IEnumerator IntensityIsMentionedOnceEvenIfItWasSetEarly()
+        {
+            foreach (int battles in new[] { 1, 2 })
+            {
+                var session = NewSession();
+                for (int i = 0; i < battles; i++) session.Record.RecordBattle(true, 3, 0);
+                foreach (var id in TutorialProgress.All)
+                    if (id != TutorialProgress.Intensity && id != TutorialProgress.IntensitySetting) session.Tutorials.Mark(id);
+                var field = CreateField(session, gameSettings: new GameSettings { BattleIntensity = 4 });
+                yield return new WaitForSecondsRealtime(0.3f);
+                Assert.AreEqual(battles >= 2, field.Guide.IsShowing, $"전투 {battles}번 뒤");
+                if (battles >= 2)
+                {
+                    StringAssert.Contains("전투 강도", field.Guide.CurrentText);
+                    FindButton(field.transform, "SettingsButton").onClick.Invoke();
+                    yield return null;
+                    yield return null;
+                    Assert.IsTrue(session.Tutorials.Has(TutorialProgress.IntensitySetting), "설정을 열어 보면 끝");
+                }
+                Object.Destroy(field.gameObject);
+                yield return null;
+            }
+        }
+
+        // #351 사용자: 테스터 메뉴 [튜토리얼 건너뛰기] — 걷기 안내 중에 눌러도 바로 끝나고 다시 안 나옴
+        [UnityTest]
+        public IEnumerator TheTesterMenuSkipsAllTutorials()
+        {
+            TesterBuild.Enabled = true;
+            var session = NewSession();
+            var field = CreateField(session);
+            yield return WaitFor(() => field.Guide != null && field.Guide.IsShowing, 2f);
+            StringAssert.Contains("이동", field.Guide.CurrentText);
+            FindButton(field.transform, "SettingsButton").onClick.Invoke();
+            ActiveButton(field.transform, "TesterMenuButton").onClick.Invoke();
+            ActiveButton(field.TesterMenu.Root.transform, "TesterSkipTutorials").onClick.Invoke();
+            StringAssert.Contains("튜토리얼", field.TesterMenu.Message);
+            foreach (var id in TutorialProgress.All) Assert.IsTrue(session.Tutorials.Has(id), id);
+            field.TesterMenu.Hide();
+            FindButton(field.transform, "SettingsCloseButton").onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.IsFalse(field.Guide.IsShowing, "안내가 다시 안 나옴");
+
+            yield return HoldStick(field, Direction.Up, () => field.Battle.IsRunning, 4f);
+            yield return WaitFor(() => field.Battle.IsRunning, 3f);
+            yield return WaitFor(() => ActiveButton(field.Battle.transform, "SkillButton_0") != null, 5f);
+            ActiveButton(field.Battle.transform, "SkillButton_0").onClick.Invoke();
+            yield return null;
+            Assert.IsNotNull(ActiveButton(field.Battle.transform, "Intensity_3"), "첫 전투부터 강도를 고를 수 있음");
+            Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
+        [TearDown]
+        public void TurnOffTester() => TesterBuild.Enabled = false;
 
         // 풀숲 혼잣말 · 목표 한 줄 · 첫 전투 뒤 [도감] 빨간 점 → 열면 꺼짐 · '✓ 저장'
         [UnityTest]

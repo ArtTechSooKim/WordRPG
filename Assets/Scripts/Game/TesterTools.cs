@@ -72,6 +72,9 @@ namespace WordRPG.Game
             owned.SetTesterFree(true);
         }
 
+        // 튜토리얼 건너뛰기 (#351 사용자): 안내·빨간 점을 모두 본 것으로 — 강도 고르기도 바로 열림. 새 게임으로 되돌릴 땐 설정 > [튜토리얼 다시 보기]
+        public static void SkipTutorials(GameSession session) => session.Tutorials.MarkAll();
+
         // 선물 퀴즈 다시 (#274 — 12월이 아니어도 TestFlight에서 보려고): 첫 선물 퀴즈의 올해 받은 기록·창이 뜬 기록(#331)을 지움. 반환 = 그 선물 퀴즈 (없으면 null)
         public static GiftEvent ResetGift(GameSession session, IEnumerable<GiftEvent> gifts, DateTime localNow)
         {

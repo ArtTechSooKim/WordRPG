@@ -198,8 +198,8 @@ namespace WordRPG.UI
             StartCoroutine(guide.Run(session, id,
                 new GuideHints.Hint { Text = text, Target = target, DoneWhen = doneWhen, Gesture = gesture, PillNear = pillNear }, saveProgress));
 
-        // 처음 하는 사람(안내가 켜진 필드)은 전투를 몇 번 해 본 뒤에 강도 고르기가 열린다 (#61 기능 하나씩 열기)
-        private bool IntensityUnlocked => guide == null || BattleUnlocks.IntensityUnlocked(session.Record);
+        // 처음 하는 사람(안내가 켜진 필드)은 전투를 몇 번 해 본 뒤에 강도 고르기가 열린다 (#61 기능 하나씩 열기). 강도 안내를 이미 봤으면(테스터 메뉴로 건너뛰어도 #351) 바로
+        private bool IntensityUnlocked => guide == null || session.Tutorials.Has(TutorialProgress.Intensity) || BattleUnlocks.IntensityUnlocked(session.Record);
         public Hero Hero => session.Hero;
         public VocabularyProgress Vocabulary => session.Vocabulary;
 
