@@ -641,6 +641,15 @@ namespace WordRPG.Tests
             Assert.AreEqual(DeepTunnel.LandX, field.CurrentDeep.X, 0.5f);
             StringAssert.Contains("선로 바꾸기", field.ToastMessage, "도움말");
 
+            // 다 틀리면 잡힘 — 지네는 광차 자리에서 덮침 (#352: 맵 원점으로 날아가 화면에서 사라졌음)
+            int faces = field.FaceShots;
+            yield return ChaseThrough(field, () => field.DeepCatches == 1, false, maxSeconds: 40f);
+            Assert.AreEqual(DeepCatch.Bitten, field.LastDeepCatch);
+            var bittenAt = field.RidingCart.LeadBottom;
+            yield return WaitFor(() => field.FaceShots == faces + 1, 5f);
+            Assert.Less(Vector2.Distance(field.Centipede.Head, bittenAt), 1.5f, "지네가 광차를 덮침");
+            yield return WaitFor(() => field.DeepRuns == 3, 5f);
+
             yield return ChaseThrough(field, () => field.IsChasing, true);
             Assert.AreEqual(1, field.ChasesEscaped, "다시 해서 이김");
             Assert.IsTrue(session.World.IsBossDefeated(area.BossId) || field.ChasesEscaped == 1);

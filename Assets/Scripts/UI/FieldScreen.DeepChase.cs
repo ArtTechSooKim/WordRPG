@@ -45,6 +45,13 @@ namespace WordRPG.UI
         public float CameraTilesAcross => tilesAcrossOverride ?? tilesAcross;
         public readonly List<string> ChaseLines = new List<string>(); // 추격 동안 한 말 (테스트용)
 
+        // 앞 광차 그림의 아래 가운데. cart 오브젝트 자신의 자리는 늘 맵 원점 — 움직이는 건 그 안의 광차 (#352: 그걸 써서 화면이 튀고 돌·연기·폭발이 엉뚱한 곳에 났음)
+        private static Vector3 CartBottom(GameObject cart)
+        {
+            var ride = cart.GetComponent<RidingCart>();
+            return ride != null ? ride.LeadBottom : cart.transform.position;
+        }
+
         private Vector3 TunnelPoint(float x, float row) => TunnelOrigin + new Vector3(x + 0.5f, row + 0.5f, 0f);
 
         private IEnumerator DeepChaseRun(BossEncounter boss, GameObject cart, Vector3 rubble, TrainingQuizProvider quiz)
@@ -68,7 +75,7 @@ namespace WordRPG.UI
             bubble.Hide();
 
             // 2) 바닥이 무너짐 → 광차째 아래로
-            var seat = cart.transform.position;
+            var seat = CartBottom(cart);
             var crack = new GameObject("FloorCrack", typeof(SpriteRenderer));
             crack.transform.SetParent(transform, false);
             crack.transform.position = seat + new Vector3(0f, 0.4f, 0f);
@@ -410,7 +417,7 @@ namespace WordRPG.UI
                         Slash = false
                     };
             Vector3 FocusAt() => step == DeepStep.Rockfall && shadows.Count > 0 && shadows[1] != null ? shadows[1].transform.position
-                : centipede != null ? centipede.HeadTransform.position : cart.transform.position; // 과녁은 머리에
+                : centipede != null ? centipede.HeadTransform.position : CartBottom(cart); // 과녁은 머리에
             Vector2? Focus() => MarkPoint(FocusAt());
             if (step == DeepStep.Question) Sound.PlayLoop(Sfx.FuseHiss); // 단어마이트 도화선 (폭탄 단계는 계속 타는 중)
             preemptView.Show(question, Preemptive.AnswerSeconds, index =>
@@ -420,7 +427,7 @@ namespace WordRPG.UI
                 if (step == DeepStep.Question) Sound.StopLoop();
                 if (CurrentDeep != run || run.Over) return;
                 run.Answer(correct);
-                var boss = centipede != null ? centipede.Head : cart.transform.position;
+                var boss = centipede != null ? centipede.Head : CartBottom(cart);
                 switch (step)
                 {
                     case DeepStep.Question:
@@ -442,7 +449,7 @@ namespace WordRPG.UI
                         if (correct) LightBomb(run.BombsLit);
                         else
                         {
-                            StartCoroutine(FieldFx.Play(transform, cart.transform.position + new Vector3(0f, 0.8f, 0f), Fx.Smoke, 0.8f, animationScale, 14, tint: new Color(0.7f, 0.7f, 0.7f)));
+                            StartCoroutine(FieldFx.Play(transform, CartBottom(cart) + new Vector3(0f, 0.8f, 0f), Fx.Smoke, 0.8f, animationScale, 14, tint: new Color(0.7f, 0.7f, 0.7f)));
                             StartCoroutine(ShakeCamera(0.3f, 0.08f));
                         }
                         break;
@@ -456,7 +463,7 @@ namespace WordRPG.UI
             if (!dodged)
             {
                 foreach (var shadow in shadows) if (shadow != null) Destroy(shadow);
-                var at = cart.transform.position + new Vector3(0f, 0.6f, 0f);
+                var at = CartBottom(cart) + new Vector3(0f, 0.6f, 0f);
                 for (int i = 0; i < 3; i++)
                     StartCoroutine(FieldFx.Play(transform, at + new Vector3(Random.Range(-0.6f, 0.6f), Random.Range(0f, 0.8f), 0f), Fx.Rock, 1.4f, animationScale, 14));
                 StartCoroutine(ShakeCamera(0.5f, 0.2f));
@@ -487,7 +494,7 @@ namespace WordRPG.UI
             ShowBombRow(false);
             bubble.Hide();
             string name = boss.Species.DisplayName;
-            var at = cart.transform.position + new Vector3(0f, 0.5f, 0f);
+            var at = TunnelPoint(run.X, run.RowAt(run.X)); // cart의 자리는 늘 맵 원점(움직이는 건 그 안의 광차) — 그걸 써서 지네가 화면 밖으로 사라졌음 (#352)
             string what;
             string hint;
             switch (run.Catch)
@@ -614,7 +621,7 @@ namespace WordRPG.UI
         {
             transitioning = true;
             ShowSwitchPrompt(null);
-            var bossAt = centipede != null ? centipede.Head : cart.transform.position - new Vector3(4f, 0f, 0f);
+            var bossAt = centipede != null ? centipede.Head : CartBottom(cart) - new Vector3(4f, 0f, 0f);
             // 불붙인 폭탄 셋을 뒤로 던짐
             var bombSprite = UiKit.ArtSprite("NinjaAdventure/Items/skilldoc_wordmite");
             var thrown = new List<GameObject>();
@@ -628,7 +635,7 @@ namespace WordRPG.UI
                 thrown.Add(go);
             }
             Sound.Play(Sfx.Flee);
-            var start = cart.transform.position + new Vector3(0f, 1f, 0f);
+            var start = CartBottom(cart) + new Vector3(0f, 1f, 0f);
             float fly = 0.5f * animationScale;
             for (float t = 0f; t < fly; t += Time.unscaledDeltaTime)
             {
