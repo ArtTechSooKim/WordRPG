@@ -6,6 +6,7 @@ namespace WordRPG.Words
     // 다음에 출제할 단어를 고른다. 우선순위:
     //  1. 오답 노트  2. 복습 시기가 된 단어  3. 새 단어 (학습 중인 단어가 너무 많지 않을 때)
     //  4. 이미 본 단어 중 숙련도가 낮은 것  5. 아무 단어
+    // 새 단어는 조각을 먼저 (#348 WordParts): 조각을 모르는 조합 단어는 다른 낼 단어가 하나도 없을 때만.
     // 각 단계에서 최근에 낸 단어는 건너뛰어 같은 단어가 연달아 나오지 않게 한다
     public class WordSelector
     {
@@ -41,11 +42,13 @@ namespace WordRPG.Words
                 else seen.Add(word);
             }
 
+            var ready = WordParts.Ready(fresh, words, progress);
             WordEntry picked;
             if (wrongNote.Count > 0) picked = PickRandom(wrongNote, rng);
             else if (due.Count > 0) picked = PickLowestLevel(due, progress, rng);
-            else if (fresh.Count > 0 && learningCount < maxWordsInLearning) picked = PickRandom(fresh, rng);
+            else if (ready.Count > 0 && learningCount < maxWordsInLearning) picked = PickRandom(ready, rng);
             else if (seen.Count > 0) picked = PickLowestLevel(seen, progress, rng);
+            else if (ready.Count > 0) picked = PickRandom(ready, rng);
             else if (fresh.Count > 0) picked = PickRandom(fresh, rng);
             else picked = words[rng.Next(words.Count)]; // 단어 수가 최근 기록보다 적을 때
 
@@ -63,7 +66,8 @@ namespace WordRPG.Words
                 if ((p == null || p.Level == MasteryLevel.New) && !recent.Contains(word.Id)) fresh.Add(word);
             }
             if (fresh.Count == 0) return null;
-            var picked = PickRandom(fresh, rng);
+            var ready = WordParts.Ready(fresh, words, progress);
+            var picked = PickRandom(ready.Count > 0 ? ready : fresh, rng);
             Remember(picked.Id);
             return picked;
         }

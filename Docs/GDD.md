@@ -1171,6 +1171,10 @@
   - `medical_tier1.csv` 150 = 제1장 앞부분(어근·접두어·접미어: osteitis · -emia · hepat/itis …) · `medical_tier2.csv` 300 = 제1장 나머지 + 해부 그림 앞부분 · 예비 `Docs/단어_예비_의학.csv` 1,991 (group = 장 이름)
   - 설명(예: oste(bone·뼈) + itis(inflammation·염증)) = 단어의 새 칸 `note` → 도감 자세히 보기·새 단어 카드·오답 카드
   - 원본 그대로라 다른 단어장 규칙 3개를 의학에만 안 씀: 쉬운 수능 단어(Tongue·Stomach)도 숲 단어장에 · 같은 뜻 두 번(gastritis · gastr/itis = 위염 — 보기에선 QuizGenerator가 빼 줌) · 품사 칸 없음(화면에 안 나옴)
+- **조각을 먼저, 조합은 나중에** (#348, 2026-12-29 — 사용자가 맡긴 전문의 재검수): "-emia가 혈액, an-이 없다 → an/emia = 빈혈. 조합하기 전에 부분의 뜻을 알아야 하니 기본 단어를 먼저 나오게"
+  - 새 단어는 여전히 무작위. 단 조합 단어는 그 조각(단어 CSV `parts` 열)을 모두 만났고 틀린 채로 남아 있지 않을 때부터 후보가 됨 (규칙 `WordParts`)
+  - 초원·서고 단어가 쓰는 접두사 8개(a-/an- · dys- · hyper- · hypo- · semi-/hemi- · en-/endo- · peri- · leuk-)를 숲 단어장에서 앞으로, 대신 anesthesia · -trophy 묶음 5 · -emesis 묶음 2를 숲 단어장으로 (150 · 300 그대로, id 그대로)
+  - 남은 것: 어근(angi 혈관 · gastr 위 …)은 자료에 따로 배우는 단어로 없음 → 전문의 확인 뒤 넣기
 - **확인문제** (`Assets/Data/Exams/medical_exam.csv` → `ExamBook`, 단어장 `WordCourse`의 `exams`·`examAreas`): 보스가 있는 지역마다 세 장씩, 이야기 순서대로
   — 서고 2~4장(심혈관·호흡기·소화기) · 숲 5~7장(비뇨기·생식기) · 정글 8~10장(신경계·근골격계·피부) · 동굴 11~13장(감각·내분비·정신 의학)
   - 화면용으로 읽기만 함 (`ExamQuestion`): 5지선다 = 원본의 '① … ⑤ …'를 버튼 다섯 개로(순서 그대로) · [보기] 목록 = 오답 보기 재료(화면 글에서는 접음) ·

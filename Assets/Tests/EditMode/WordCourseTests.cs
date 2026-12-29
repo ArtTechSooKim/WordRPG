@@ -230,6 +230,46 @@ namespace WordRPG.Tests
             }
         }
 
+        // #348 의사 검수: 진짜 의학 단어장을 끝까지 풀어 보면 조합 단어는 늘 그 조각을 만난 뒤에 나오고, 못 만나는 단어는 없다
+        [Test]
+        public void MedicalPartsAlwaysComeBeforeTheWordsMadeOfThem()
+        {
+            var database = RealDatabase();
+            var course = database.FindCourse("medical");
+            var books = database.BaseWordBooks().OrderBy(b => b.Tier).Select(b => course.BookFor(b).OwnWords).ToList();
+            var all = new HashSet<string>(books.SelectMany(b => b).Select(w => w.Id));
+            foreach (var word in books.SelectMany(b => b))
+                foreach (var part in word.Parts) Assert.IsTrue(all.Contains(part) && part != word.Id, $"{word.Id}: 조각 {part}");
+
+            var anemia = books[0].First(w => w.English == "an/emia");
+            CollectionAssert.AreEquivalent(new[] { "a-, an-", "-emia" }, anemia.Parts.Select(id => books[0].First(w => w.Id == id).English).ToArray(),
+                "빈혈의 조각 둘 다 초원·서고 단어장에");
+            foreach (var word in books[0])
+                foreach (var part in word.Parts) Assert.IsTrue(books[0].Any(w => w.Id == part), $"{word.English}: 조각 {part}가 뒤 단어장에 있어 먼저 배울 수 없음");
+
+            for (int seed = 1; seed <= 5; seed++)
+            {
+                var progress = new VocabularyProgress();
+                var rules = new MasteryRules();
+                var rng = new System.Random(seed);
+                var now = Now;
+                foreach (var book in books)
+                {
+                    var selector = new WordSelector();
+                    for (int i = 0; i < 20000 && book.Any(w => progress.GetLevel(w.Id) == MasteryLevel.New); i++)
+                    {
+                        var word = selector.SelectNext(book, progress, now, rng);
+                        if (progress.GetLevel(word.Id) == MasteryLevel.New)
+                            foreach (var part in word.Parts)
+                                Assert.AreNotEqual(MasteryLevel.New, progress.GetLevel(part), $"{word.English}가 조각 {part}보다 먼저 나옴");
+                        progress.RecordAnswer(word.Id, rng.Next(4) != 0, now, rules);
+                        now = now.AddMinutes(1);
+                    }
+                    Assert.IsFalse(book.Any(w => progress.GetLevel(w.Id) == MasteryLevel.New), "끝까지 못 만나는 단어가 있음");
+                }
+            }
+        }
+
         private static readonly string[] PartsOfSpeech = { "n", "v", "adj", "adv" };
 
         // Docs/의 단어 CSV (예비 단어장 — 게임 에셋이 아님)에서 영어 열

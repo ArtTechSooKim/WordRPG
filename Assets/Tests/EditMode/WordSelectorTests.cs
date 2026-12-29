@@ -71,6 +71,39 @@ namespace WordRPG.Tests
             CollectionAssert.Contains(new[] { "abandon", "budget" }, picked.Id);
         }
 
+        // #348 의사 검수: 조각(-emia · an-)을 먼저 배우고 조합(an/emia)이 나온다
+        [Test]
+        public void ACombinedWordWaitsForItsParts()
+        {
+            var book = new List<WordEntry>
+            {
+                new WordEntry("anemia", "an/emia", "빈혈", parts: new[] { "an", "emia" }),
+                new WordEntry("an", "an-", "없는"),
+                new WordEntry("emia", "-emia", "혈액"),
+            };
+            for (int seed = 0; seed < 30; seed++)
+            {
+                progress = new VocabularyProgress();
+                var selector = new WordSelector(recentHistorySize: 0);
+                Assert.AreNotEqual("anemia", selector.SelectNext(book, progress, T0, new Random(seed)).Id, "처음엔 조각만");
+                Assert.AreNotEqual("anemia", selector.SelectNew(book, progress, new Random(seed)).Id, "호기심 물약도");
+                progress.RecordAnswer("an", true, T0, rules);
+                Assert.AreEqual("emia", selector.SelectNext(book, progress, T0, new Random(seed)).Id, "하나만 알면 아직");
+                progress.RecordAnswer("emia", false, T0, rules);
+                Assert.IsFalse(WordParts.IsKnown("emia", progress), "틀린 채로 남은 조각은 아직 모르는 것");
+                Assert.AreEqual("emia", selector.SelectNext(book, progress, T0, new Random(seed)).Id, "틀린 조각부터 다시");
+                progress.RecordAnswer("emia", true, T0, rules);
+                Assert.AreEqual("anemia", selector.SelectNext(book, progress, T0, new Random(seed)).Id, "둘 다 알면 조합");
+            }
+        }
+
+        [Test]
+        public void APartThatIsNotInThisBookDoesNotBlock()
+        {
+            var book = new List<WordEntry> { new WordEntry("anemia", "an/emia", "빈혈", parts: new[] { "elsewhere" }) };
+            Assert.AreEqual(1, WordParts.Ready(book, book, progress).Count);
+        }
+
         [Test]
         public void TinyPoolStillReturnsAWord()
         {

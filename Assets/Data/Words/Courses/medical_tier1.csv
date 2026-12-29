@@ -1,151 +1,151 @@
-id,english,meaning,pos,example,example_meaning,story,story_heading,note
-med_osteitis,osteitis,골염,,,,,,oste(bone·뼈) + itis(inflammation·염증)
-med_gastralgia,gastralgia,위통,,,,,,gastr(stomach·위) + algia(pain·통증)
-med_gastritis,gastritis,위염,,,,,,gastr(위) + itis(염증)
-med_endocardium,endocardium,심내막,,,,,,endo(within·내부의) + cardium(heart·심장)
-med_myocardium,myocardium,심근,,,,,,my(근육) + o(연결모음) + cardium(심장)
-med_pericardium,pericardium,심장막,,,,,,peri(around·주위) + cardium(heart·심장)
-med_anesthesia,anesthesia,마취,,,,,,"an(no, not·아닌, 없는) + esthesia(sensation·감각)"
-med_dysuria,dysuria,배뇨통,,,,,,dys(painful·통증이 있는) + uria(urine·소변)
-med_anuria,anuria,무뇨,,,,,,an(없다) + uria(소변)
-med_osteomalacia,osteomalacia,골연화증,,,,,,"oste(bone·뼈) + o(연결모음) + malacia(softening·부드러워짐, 연화증)"
-med_nephrolithotomy,nephrolithotomy,콩팥절개돌제거술,,,,,,nephr(kidney·콩팥) + o(연결모음) + lith(stone·돌) + otomy(incision into·절개)
-med_osteotomy,osteotomy,"골절술, 절골술",,,,,,oste(뼈) + otomy(절개)
-med_hemigastrectomy,hemigastrectomy,반위절제술,,,,,,hemi(half·절반의) + gastr(stomach·위) + ectomy(excision·절제)
-med_hypercalcemia,hypercalcemia,고칼슘혈증,,,,,,"hyper(excessive·과한, 과다한) + calc(lime·석회, 칼슘) + emia(blood·피)"
-med_hypernatremia,hypernatremia,고나트륨혈증,,,,,,hyper(과도한) + natr(나트륨) + emia(피)
-med_emia,-emia,혈액,,,,,,
-med_an_emia,an/emia,빈혈,,,,,,
-med_leuk_emia,leuk/emia,백혈병,,,,,,
-med_ectasis,-ectasis,확장증,,,,,,
-med_angi_ectasis,angi/ectasis,혈관확장증,,,,,,
-med_bronchi_ectasis,bronchi/ectasis,기관지확장증,,,,,,
-med_itis,-itis,"염, 염증",,,,,,
-med_gastr_itis,gastr/itis,위염,,,,,,
-med_hepat_itis,hepat/itis,간염,,,,,,
-med_lithiasis,-lithiasis,결석증,,,,,,
-med_chole_lithiasis,chole/lithiasis,"담석증, 쓸개돌증",,,,,,
-med_nephro_lithiasis,nephro/lithiasis,"신석증, 콩팥돌증",,,,,,
-med_oma,-oma,종양,,,,,,
-med_aden_oma,aden/oma,샘종,,,,,,
-med_carcin_oma,carcin/oma,암종,,,,,,
-med_sarc_oma,sarc/oma,육종,,,,,,
-med_osis,-osis,"증, 증상",,,,,,
-med_arterio_scler_osis,arterio/scler/osis,동맥경화증,,,,,,
-med_hydro_nephr_osis,hydro/nephr/osis,물콩팥증,,,,,,
-med_neur_osis,neur/osis,신경증,,,,,,
-med_pathy,-pathy,"병, 병증, 증",,,,,,
-med_myelo_pathy,myelo/pathy,척수병증,,,,,,
-med_myo_pathy,myo/pathy,근육병증,,,,,,
-med_ptosis,-ptosis,"하수, 처짐",,,,,,
-med_blepharo_ptosis,blepharo/ptosis,눈꺼풀처짐,,,,,,
-med_gastro_ptosis,gastro/ptosis,"위하수, 위처짐",,,,,,
-med_malacia,-malacia,"연화, 연화증",,,,,,
-med_encephalo_malacia,encephalo/malacia,뇌연화증,,,,,,
-med_osteo_malacia,osteo/malacia,골(뼈)연화증,,,,,,
-med_megaly,-megaly,"거대, 비대",,,,,,
-med_acro_megaly,acro/megaly,말단비대증,,,,,,
-med_hepato_megaly,hepato/megaly,간비대,,,,,,
-med_rrhexis,-rrhexis,파열,,,,,,
-med_angio_rrhexis,angio/rrhexis,혈관파열,,,,,,
-med_cardio_rrhexis,cardio/rrhexis,심장파열,,,,,,
-med_cele,-cele,"탈출증, 삐짐",,,,,,
-med_cysto_cele,cysto/cele,방광탈출증,,,,,,
-med_hydro_cele,hydro/cele,물음낭증(음낭수종),,,,,,
-med_myelo_cele,myelo/cele,척수탈출증,,,,,,
-med_ectomy,-ectomy,절제술,,,,,,
-med_gastr_ectomy,gastr/ectomy,위절제술,,,,,,
-med_my_om_ectomy,my/om/ectomy,근종절제술,,,,,,
-med_oophor_ectomy,oophor/ectomy,난소절제술,,,,,,
-med_tonsill_ectomy,tonsill/ectomy,편도절제술,,,,,,
-med_plasty,-plasty,성형술,,,,,,
-med_rhino_plasty,rhino/plasty,코성형술,,,,,,
-med_hernio_plasty,hernio/plasty,헤르니아성형술,,,,,,
-med_blepharo_plasty,blepharo/plasty,눈꺼풀성형술,,,,,,
-med_rrhaphy,-rrhaphy,"봉합술, 꿰맴술",,,,,,
-med_perineo_rrhaphy,perineo/rrhaphy,회음봉합술,,,,,,
-med_teno_rrhaphy,teno/rrhaphy,"힘줄봉합술, 꿰맴술",,,,,,
-med_scopy,-scopy,"경검사, 경술, 보개술",,,,,,
-med_broncho_scopy,broncho/scopy,기관지경검사,,,,,,
-med_cysto_scopy,cysto/scopy,방광경검사,,,,,,
-med_procto_scopy,procto/scopy,"직장경검사, 곧창자보개술",,,,,,
-med_stomy,-stomy,"창냄술, 연결술",,,,,,
-med_colo_stomy,colo/stomy,"결장창냄술, 잘록창자창냄술",,,,,,
-med_gastro_jejuno_stomy,gastro/jejuno/stomy,위공장연결술,,,,,,
-med_tomy,-tomy,"절개술, 개~술, 절단술",,,,,,
-med_hepato_tomy,hepato/tomy,간절개술,,,,,,
-med_cranio_tomy,cranio/tomy,"개두술, 머리뼈 절개술",,,,,,
-med_laparo_tomy,laparo/tomy,개복술,,,,,,
-med_lithotomy,-lithotomy,"돌제거술, 석제거술",,,,,,
-med_chole_lithotomy,chole/lithotomy,쓸개돌제거술,,,,,,
-med_nephro_lithotomy,nephro/lithotomy,콩팥절개돌제거술,,,,,,
-med_lithotripsy,-lithotripsy,"돌부숨술, 쇄석술, 돌깸술",,,,,,
-med_nephro_lithotripsy,nephro/lithotripsy,콩팥돌부숨술,,,,,,
-med_pexy,-pexy,고정술,,,,,,
-med_orchio_pexy,orchio/pexy,고환고정술,,,,,,
-med_hystero_pexy,hystero/pexy,자궁고정술,,,,,,
-med_desis,-desis,고정술,,,,,,
-med_arthro_desis,arthro/desis,관절고정술,,,,,,
-med_teno_desis,teno/desis,힘줄고정술,,,,,,
-med_centesis,-centesis,천자,,,,,,
-med_thora_centesis,thora/centesis,"흉강천자, 가슴천자",,,,,,
-med_arthro_centesis,arthro/centesis,관절천자,,,,,,
-med_lysis,-lysis,박리술,,,,,,
-med_entero_lysis,entero/lysis,창자박리술,,,,,,
-med_neuro_lysis,neuro/lysis,신경박리술,,,,,,
-med_gram,-gram,"-도, 조영상, 영상",,,,,,
-med_electro_cardio_gram,electro/cardio/gram,심전도,,,,,,
-med_electro_myo_gram,electro/myo/gram,근전도,,,,,,
-med_coronary_angio_gram,coronary angio/gram,관상혈관조영상,,,,,,
-med_graphy,-graphy,"조영술, 촬영술",,,,,,
-med_angio_graphy,angio/graphy,혈관조영술,,,,,,
-med_computed_tomo_graphy,computed tomo/graphy,전산화단층촬영술,,,,,,
-med_scope,-scope,"보는 기구, -경",,,,,,
-med_endo_scope,endo/scope,내시경,,,,,,
-med_ophthalmo_scope,ophthalmo/scope,"검안경, 눈보개",,,,,,
-med_micro_scope,micro/scope,현미경,,,,,,
-med_meter,-meter,"측정기, 계측기",,,,,,
-med_pelvi_meter,pelvi/meter,골반계,,,,,,
-med_metry,-metry,"측정법, 계측법",,,,,,
-med_pelvi_metry,pelvi/metry,골반측정법,,,,,,
-med_audio_metry,audio/metry,청력측정검사,,,,,,
-med_algia_dynia,"-algia, -dynia",통,,,,,,
-med_neur_algia,neur/algia,신경통,,,,,,
-med_my_algia,my/algia,근육통,,,,,,
-med_phobia,-phobia,공포증,,,,,,
-med_hydro_phobia,hydro/phobia,"물공포증, 공수증",,,,,,
-med_photo_phobia,photo/phobia,눈부심,,,,,,
-med_claustro_phobia,claustro/phobia,밀폐공포증,,,,,,
-med_plegia,-plegia,마비,,,,,,
-med_hemi_plegia,hemi/plegia,반마비,,,,,,
-med_paresis,-paresis,불완전마비,,,,,,
-med_hemi_paresis,hemi/paresis,반부전마비,,,,,,
-med_pnea,-pnea,호흡,,,,,,
-med_a_pnea,a/pnea,무호흡,,,,,,
-med_dys_pnea,dys/pnea,호흡곤란,,,,,,
-med_ortho_pnea,ortho/pnea,"앉아숨쉬기, 좌위호흡",,,,,,
-med_rrhea,-rrhea,루,,,,,,
-med_rhino_rrhea,rhino/rrhea,"콧물, 비루",,,,,,
-med_oto_rrhea,oto/rrhea,"귀물, 이루",,,,,,
-med_rrhage_rrhagia,"-rrhage, -rrhagia",출혈,,,,,,
-med_hemo_rrhage,hemo/rrhage,출혈,,,,,,
-med_rhino_rrhagia,rhino/rrhagia,코피,,,,,,
-med_osis_2,-osis (증가증),증가증,,,,,,
-med_leuko_cyt_osis,leuko/cyt/osis,백혈구증가증,,,,,,
-med_lympho_cyt_osis,lympho/cyt/osis,임파구증가증,,,,,,
-med_penia,-penia,감소증,,,,,,
-med_leuko_penia,leuko/penia,백혈구감소증,,,,,,
-med_neutro_penia,neutro/penia,호중성 백혈구 감소증,,,,,,
-med_plasm_plasia,"-plasm, -plasia",형성,,,,,,
-med_neo_plasm,neo/plasm,신생물,,,,,,
-med_a_plasia,a/plasia,무형성,,,,,,
-med_hypo_plasia,hypo/plasia,형성저하증,,,,,,
-med_hyper_plasia,hyper/plasia,"과다형성, 증식(증)",,,,,,
-med_dys_plasia,dys/plasia,형성이상,,,,,,
-med_trophy,-trophy,영양,,,,,,
-med_a_trophy,a/trophy,위축,,,,,,
-med_hypo_trophy,hypo/trophy,발육부전,,,,,,
-med_hyper_trophy,hyper/trophy,"비대, 비후",,,,,,
-med_dys_trophy,dys/trophy,영양장애,,,,,,
-med_emesis,-emesis,구토,,,,,,
-med_hyper_emesis,hyper/emesis,"입덧, 과다구토",,,,,,
+id,english,meaning,pos,example,example_meaning,story,story_heading,note,parts
+med_a_an,"a-, an-","not, without, 없는",,,,,,,
+med_dys,dys-,"difficult, 어려운",,,,,,,
+med_hyper,hyper-,"excess, 초과",,,,,,,
+med_hypo,hypo-,"under, 아래, 이하",,,,,,,
+med_semi_hemi,"semi-, hemi-","half, 반",,,,,,,
+med_en_em_eso_endo,"en-, em-, eso-, endo-","in, within, 안",,,,,,,
+med_peri_para_circum,"peri-, para-, circum-","around, 주위",,,,,,,
+med_leuk_albino,"leuk-, albino-","white, 백색",,,,,,,
+med_osteitis,osteitis,골염,,,,,,oste(bone·뼈) + itis(inflammation·염증),med_itis
+med_gastralgia,gastralgia,위통,,,,,,gastr(stomach·위) + algia(pain·통증),med_algia_dynia
+med_gastritis,gastritis,위염,,,,,,gastr(위) + itis(염증),med_itis
+med_endocardium,endocardium,심내막,,,,,,endo(within·내부의) + cardium(heart·심장),med_en_em_eso_endo
+med_myocardium,myocardium,심근,,,,,,my(근육) + o(연결모음) + cardium(심장),
+med_pericardium,pericardium,심장막,,,,,,peri(around·주위) + cardium(heart·심장),med_peri_para_circum
+med_dysuria,dysuria,배뇨통,,,,,,dys(painful·통증이 있는) + uria(urine·소변),med_dys
+med_anuria,anuria,무뇨,,,,,,an(없다) + uria(소변),med_a_an
+med_osteomalacia,osteomalacia,골연화증,,,,,,"oste(bone·뼈) + o(연결모음) + malacia(softening·부드러워짐, 연화증)",med_malacia
+med_nephrolithotomy,nephrolithotomy,콩팥절개돌제거술,,,,,,nephr(kidney·콩팥) + o(연결모음) + lith(stone·돌) + otomy(incision into·절개),med_tomy
+med_osteotomy,osteotomy,"골절술, 절골술",,,,,,oste(뼈) + otomy(절개),med_tomy
+med_hemigastrectomy,hemigastrectomy,반위절제술,,,,,,hemi(half·절반의) + gastr(stomach·위) + ectomy(excision·절제),med_semi_hemi med_ectomy
+med_hypercalcemia,hypercalcemia,고칼슘혈증,,,,,,"hyper(excessive·과한, 과다한) + calc(lime·석회, 칼슘) + emia(blood·피)",med_hyper med_emia
+med_hypernatremia,hypernatremia,고나트륨혈증,,,,,,hyper(과도한) + natr(나트륨) + emia(피),med_hyper med_emia
+med_emia,-emia,혈액,,,,,,,
+med_an_emia,an/emia,빈혈,,,,,,,med_a_an med_emia
+med_leuk_emia,leuk/emia,백혈병,,,,,,,med_leuk_albino med_emia
+med_ectasis,-ectasis,확장증,,,,,,,
+med_angi_ectasis,angi/ectasis,혈관확장증,,,,,,,med_ectasis
+med_bronchi_ectasis,bronchi/ectasis,기관지확장증,,,,,,,med_ectasis
+med_itis,-itis,"염, 염증",,,,,,,
+med_gastr_itis,gastr/itis,위염,,,,,,,med_itis
+med_hepat_itis,hepat/itis,간염,,,,,,,med_itis
+med_lithiasis,-lithiasis,결석증,,,,,,,
+med_chole_lithiasis,chole/lithiasis,"담석증, 쓸개돌증",,,,,,,med_lithiasis
+med_nephro_lithiasis,nephro/lithiasis,"신석증, 콩팥돌증",,,,,,,med_lithiasis
+med_oma,-oma,종양,,,,,,,
+med_aden_oma,aden/oma,샘종,,,,,,,med_oma
+med_carcin_oma,carcin/oma,암종,,,,,,,med_oma
+med_sarc_oma,sarc/oma,육종,,,,,,,med_oma
+med_osis,-osis,"증, 증상",,,,,,,
+med_arterio_scler_osis,arterio/scler/osis,동맥경화증,,,,,,,med_osis
+med_hydro_nephr_osis,hydro/nephr/osis,물콩팥증,,,,,,,med_osis
+med_neur_osis,neur/osis,신경증,,,,,,,med_osis
+med_pathy,-pathy,"병, 병증, 증",,,,,,,
+med_myelo_pathy,myelo/pathy,척수병증,,,,,,,med_pathy
+med_myo_pathy,myo/pathy,근육병증,,,,,,,med_pathy
+med_ptosis,-ptosis,"하수, 처짐",,,,,,,
+med_blepharo_ptosis,blepharo/ptosis,눈꺼풀처짐,,,,,,,med_ptosis
+med_gastro_ptosis,gastro/ptosis,"위하수, 위처짐",,,,,,,med_ptosis
+med_malacia,-malacia,"연화, 연화증",,,,,,,
+med_encephalo_malacia,encephalo/malacia,뇌연화증,,,,,,,med_malacia
+med_osteo_malacia,osteo/malacia,골(뼈)연화증,,,,,,,med_malacia
+med_megaly,-megaly,"거대, 비대",,,,,,,
+med_acro_megaly,acro/megaly,말단비대증,,,,,,,med_megaly
+med_hepato_megaly,hepato/megaly,간비대,,,,,,,med_megaly
+med_rrhexis,-rrhexis,파열,,,,,,,
+med_angio_rrhexis,angio/rrhexis,혈관파열,,,,,,,med_rrhexis
+med_cardio_rrhexis,cardio/rrhexis,심장파열,,,,,,,med_rrhexis
+med_cele,-cele,"탈출증, 삐짐",,,,,,,
+med_cysto_cele,cysto/cele,방광탈출증,,,,,,,med_cele
+med_hydro_cele,hydro/cele,물음낭증(음낭수종),,,,,,,med_cele
+med_myelo_cele,myelo/cele,척수탈출증,,,,,,,med_cele
+med_ectomy,-ectomy,절제술,,,,,,,
+med_gastr_ectomy,gastr/ectomy,위절제술,,,,,,,med_ectomy
+med_my_om_ectomy,my/om/ectomy,근종절제술,,,,,,,med_oma med_ectomy
+med_oophor_ectomy,oophor/ectomy,난소절제술,,,,,,,med_ectomy
+med_tonsill_ectomy,tonsill/ectomy,편도절제술,,,,,,,med_ectomy
+med_plasty,-plasty,성형술,,,,,,,
+med_rhino_plasty,rhino/plasty,코성형술,,,,,,,med_plasty
+med_hernio_plasty,hernio/plasty,헤르니아성형술,,,,,,,med_plasty
+med_blepharo_plasty,blepharo/plasty,눈꺼풀성형술,,,,,,,med_plasty
+med_rrhaphy,-rrhaphy,"봉합술, 꿰맴술",,,,,,,
+med_perineo_rrhaphy,perineo/rrhaphy,회음봉합술,,,,,,,med_rrhaphy
+med_teno_rrhaphy,teno/rrhaphy,"힘줄봉합술, 꿰맴술",,,,,,,med_rrhaphy
+med_scopy,-scopy,"경검사, 경술, 보개술",,,,,,,
+med_broncho_scopy,broncho/scopy,기관지경검사,,,,,,,med_scopy
+med_cysto_scopy,cysto/scopy,방광경검사,,,,,,,med_scopy
+med_procto_scopy,procto/scopy,"직장경검사, 곧창자보개술",,,,,,,med_scopy
+med_stomy,-stomy,"창냄술, 연결술",,,,,,,
+med_colo_stomy,colo/stomy,"결장창냄술, 잘록창자창냄술",,,,,,,med_stomy
+med_gastro_jejuno_stomy,gastro/jejuno/stomy,위공장연결술,,,,,,,med_stomy
+med_tomy,-tomy,"절개술, 개~술, 절단술",,,,,,,
+med_hepato_tomy,hepato/tomy,간절개술,,,,,,,med_tomy
+med_cranio_tomy,cranio/tomy,"개두술, 머리뼈 절개술",,,,,,,med_tomy
+med_laparo_tomy,laparo/tomy,개복술,,,,,,,med_tomy
+med_lithotomy,-lithotomy,"돌제거술, 석제거술",,,,,,,
+med_chole_lithotomy,chole/lithotomy,쓸개돌제거술,,,,,,,med_lithotomy
+med_nephro_lithotomy,nephro/lithotomy,콩팥절개돌제거술,,,,,,,med_lithotomy
+med_lithotripsy,-lithotripsy,"돌부숨술, 쇄석술, 돌깸술",,,,,,,
+med_nephro_lithotripsy,nephro/lithotripsy,콩팥돌부숨술,,,,,,,med_lithotripsy
+med_pexy,-pexy,고정술,,,,,,,
+med_orchio_pexy,orchio/pexy,고환고정술,,,,,,,med_pexy
+med_hystero_pexy,hystero/pexy,자궁고정술,,,,,,,med_pexy
+med_desis,-desis,고정술,,,,,,,
+med_arthro_desis,arthro/desis,관절고정술,,,,,,,med_desis
+med_teno_desis,teno/desis,힘줄고정술,,,,,,,med_desis
+med_centesis,-centesis,천자,,,,,,,
+med_thora_centesis,thora/centesis,"흉강천자, 가슴천자",,,,,,,med_centesis
+med_arthro_centesis,arthro/centesis,관절천자,,,,,,,med_centesis
+med_lysis,-lysis,박리술,,,,,,,
+med_entero_lysis,entero/lysis,창자박리술,,,,,,,med_lysis
+med_neuro_lysis,neuro/lysis,신경박리술,,,,,,,med_lysis
+med_gram,-gram,"-도, 조영상, 영상",,,,,,,
+med_electro_cardio_gram,electro/cardio/gram,심전도,,,,,,,med_gram
+med_electro_myo_gram,electro/myo/gram,근전도,,,,,,,med_gram
+med_coronary_angio_gram,coronary angio/gram,관상혈관조영상,,,,,,,med_gram
+med_graphy,-graphy,"조영술, 촬영술",,,,,,,
+med_angio_graphy,angio/graphy,혈관조영술,,,,,,,med_graphy
+med_computed_tomo_graphy,computed tomo/graphy,전산화단층촬영술,,,,,,,med_graphy
+med_scope,-scope,"보는 기구, -경",,,,,,,
+med_endo_scope,endo/scope,내시경,,,,,,,med_en_em_eso_endo med_scope
+med_ophthalmo_scope,ophthalmo/scope,"검안경, 눈보개",,,,,,,med_scope
+med_micro_scope,micro/scope,현미경,,,,,,,med_scope
+med_meter,-meter,"측정기, 계측기",,,,,,,
+med_pelvi_meter,pelvi/meter,골반계,,,,,,,med_meter
+med_metry,-metry,"측정법, 계측법",,,,,,,
+med_pelvi_metry,pelvi/metry,골반측정법,,,,,,,med_metry
+med_audio_metry,audio/metry,청력측정검사,,,,,,,med_metry
+med_algia_dynia,"-algia, -dynia",통,,,,,,,
+med_neur_algia,neur/algia,신경통,,,,,,,med_algia_dynia
+med_my_algia,my/algia,근육통,,,,,,,med_algia_dynia
+med_phobia,-phobia,공포증,,,,,,,
+med_hydro_phobia,hydro/phobia,"물공포증, 공수증",,,,,,,med_phobia
+med_photo_phobia,photo/phobia,눈부심,,,,,,,med_phobia
+med_claustro_phobia,claustro/phobia,밀폐공포증,,,,,,,med_phobia
+med_plegia,-plegia,마비,,,,,,,
+med_hemi_plegia,hemi/plegia,반마비,,,,,,,med_semi_hemi med_plegia
+med_paresis,-paresis,불완전마비,,,,,,,
+med_hemi_paresis,hemi/paresis,반부전마비,,,,,,,med_semi_hemi med_paresis
+med_pnea,-pnea,호흡,,,,,,,
+med_a_pnea,a/pnea,무호흡,,,,,,,med_a_an med_pnea
+med_dys_pnea,dys/pnea,호흡곤란,,,,,,,med_dys med_pnea
+med_ortho_pnea,ortho/pnea,"앉아숨쉬기, 좌위호흡",,,,,,,med_pnea
+med_rrhea,-rrhea,루,,,,,,,
+med_rhino_rrhea,rhino/rrhea,"콧물, 비루",,,,,,,med_rrhea
+med_oto_rrhea,oto/rrhea,"귀물, 이루",,,,,,,med_rrhea
+med_rrhage_rrhagia,"-rrhage, -rrhagia",출혈,,,,,,,
+med_hemo_rrhage,hemo/rrhage,출혈,,,,,,,med_rrhage_rrhagia
+med_rhino_rrhagia,rhino/rrhagia,코피,,,,,,,med_rrhage_rrhagia
+med_osis_2,-osis (증가증),증가증,,,,,,,
+med_leuko_cyt_osis,leuko/cyt/osis,백혈구증가증,,,,,,,med_leuk_albino med_osis_2
+med_lympho_cyt_osis,lympho/cyt/osis,임파구증가증,,,,,,,med_osis_2
+med_penia,-penia,감소증,,,,,,,
+med_leuko_penia,leuko/penia,백혈구감소증,,,,,,,med_leuk_albino med_penia
+med_neutro_penia,neutro/penia,호중성 백혈구 감소증,,,,,,,med_penia
+med_plasm_plasia,"-plasm, -plasia",형성,,,,,,,
+med_neo_plasm,neo/plasm,신생물,,,,,,,med_plasm_plasia
+med_a_plasia,a/plasia,무형성,,,,,,,med_a_an med_plasm_plasia
+med_hypo_plasia,hypo/plasia,형성저하증,,,,,,,med_hypo med_plasm_plasia
+med_hyper_plasia,hyper/plasia,"과다형성, 증식(증)",,,,,,,med_hyper med_plasm_plasia
+med_dys_plasia,dys/plasia,형성이상,,,,,,,med_dys med_plasm_plasia

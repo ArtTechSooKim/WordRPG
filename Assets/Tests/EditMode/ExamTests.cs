@@ -173,7 +173,8 @@ namespace WordRPG.Tests
             Assert.IsEmpty(database.FindCourse("business").ExamFor("library"), "비즈니스는 확인문제 없음");
         }
 
-        // 단어장 = 원본 장 순서 그대로, 같은 용어가 또 나오면 처음 것만 — 앞 450개 (초원·서고 150 + 숲~동굴 300)
+        // 단어장 = 원본 장 순서 그대로, 같은 용어가 또 나오면 처음 것만 — 앞 450개 (초원·서고 150 + 숲~동굴 300).
+        // 단 초원·서고 단어의 조각인 접두사 8개만 맨 앞으로 옮김 (#348 의사 검수: 조각을 먼저 — Tools/medical_course.py EARLY)
         [Test]
         public void MedicalWordsAreTheStudentListInOrder()
         {
@@ -181,7 +182,9 @@ namespace WordRPG.Tests
             var books = medical.Books.Select(b => b.Book).ToList();
             Assert.AreEqual(150, books[0].OwnWords.Count);
             Assert.AreEqual(300, books[1].OwnWords.Count);
-            var first = books[0].OwnWords[0];
+            const int moved = 8;
+            Assert.AreEqual("a-, an-", books[0].OwnWords[0].English, "옮긴 접두사");
+            var first = books[0].OwnWords[moved];
             Assert.AreEqual("osteitis", first.English);
             Assert.AreEqual("골염", first.Meaning);
             Assert.AreEqual("oste(bone·뼈) + itis(inflammation·염증)", first.Note, "설명도 그대로");
@@ -190,7 +193,7 @@ namespace WordRPG.Tests
 
             string source = File.ReadAllText(Path.Combine(Application.dataPath, "..", "Docs", "의학용어_원본.html"));
             int last = -1;
-            foreach (var word in books.SelectMany(b => b.OwnWords).Take(60))
+            foreach (var word in books[0].OwnWords.Skip(moved).Take(60))
             {
                 int at = source.IndexOf($"<b>{System.Net.WebUtility.HtmlEncode(word.English)}</b> — {word.Meaning}", StringComparison.Ordinal);
                 Assert.Greater(at, last, $"{word.English}: 원본에 그 글자 그대로, 순서대로");

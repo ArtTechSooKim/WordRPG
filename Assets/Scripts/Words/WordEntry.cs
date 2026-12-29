@@ -1,9 +1,10 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace WordRPG.Words
 {
-    // 단어 1개. CSV 한 줄과 1:1 대응 (id, english, meaning, pos, example, exampleMeaning, story, storyHeading, note)
+    // 단어 1개. CSV 한 줄과 1:1 대응 (id, english, meaning, pos, example, exampleMeaning, story, storyHeading, note, parts)
     [Serializable]
     public class WordEntry
     {
@@ -20,6 +21,8 @@ namespace WordRPG.Words
         [SerializeField] private string storyHeading;
         [Tooltip("설명 (#280 의학 용어: 'oste(bone·뼈) + itis(inflammation·염증)' 같은 풀이). 도감·단어 카드에 보임")]
         [SerializeField] private string note;
+        [Tooltip("먼저 알아야 하는 조각 단어의 id (#348 의학 용어: an/emia ← a-, an- · -emia). 비면 언제든 나옴 — 규칙 WordParts")]
+        [SerializeField] private List<string> parts = new List<string>();
 
         public string Id => id;
         public string English => english;
@@ -30,11 +33,12 @@ namespace WordRPG.Words
         public int Story => story;
         public string StoryHeading => storyHeading ?? "";
         public string Note => note ?? "";
+        public IReadOnlyList<string> Parts => parts != null ? (IReadOnlyList<string>)parts : Array.Empty<string>();
 
         private WordEntry() { } // Unity 직렬화용
 
         public WordEntry(string id, string english, string meaning, string partOfSpeech = "",
-            string example = "", string exampleMeaning = "", int story = 0, string storyHeading = "", string note = "")
+            string example = "", string exampleMeaning = "", int story = 0, string storyHeading = "", string note = "", IEnumerable<string> parts = null)
         {
             this.english = english.Trim();
             this.id = string.IsNullOrWhiteSpace(id) ? this.english.ToLowerInvariant() : id.Trim();
@@ -45,6 +49,7 @@ namespace WordRPG.Words
             this.story = story;
             this.storyHeading = (storyHeading ?? "").Trim();
             this.note = (note ?? "").Trim();
+            if (parts != null) this.parts = new List<string>(parts);
         }
 
         // "버리다, 포기하다" → ["버리다", "포기하다"]. 오답 보기 중복 판정에 사용

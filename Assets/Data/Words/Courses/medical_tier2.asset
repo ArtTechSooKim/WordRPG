@@ -18,6 +18,98 @@ MonoBehaviour:
   rewards: []
   journal: {fileID: 0}
   words:
+  - id: med_anesthesia
+    english: anesthesia
+    meaning: "\uB9C8\uCDE8"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: "an(no, not\xB7\uC544\uB2CC, \uC5C6\uB294) + esthesia(sensation\xB7\uAC10\uAC01)"
+    parts:
+    - med_a_an
+    - med_esthesia
+  - id: med_trophy
+    english: -trophy
+    meaning: "\uC601\uC591"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: 
+    parts: []
+  - id: med_a_trophy
+    english: a/trophy
+    meaning: "\uC704\uCD95"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: 
+    parts:
+    - med_a_an
+    - med_trophy
+  - id: med_hypo_trophy
+    english: hypo/trophy
+    meaning: "\uBC1C\uC721\uBD80\uC804"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: 
+    parts:
+    - med_hypo
+    - med_trophy
+  - id: med_hyper_trophy
+    english: hyper/trophy
+    meaning: "\uBE44\uB300, \uBE44\uD6C4"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: 
+    parts:
+    - med_hyper
+    - med_trophy
+  - id: med_dys_trophy
+    english: dys/trophy
+    meaning: "\uC601\uC591\uC7A5\uC560"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: 
+    parts:
+    - med_dys
+    - med_trophy
+  - id: med_emesis
+    english: -emesis
+    meaning: "\uAD6C\uD1A0"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: 
+    parts: []
+  - id: med_hyper_emesis
+    english: hyper/emesis
+    meaning: "\uC785\uB367, \uACFC\uB2E4\uAD6C\uD1A0"
+    partOfSpeech: 
+    example: 
+    exampleMeaning: 
+    story: 0
+    storyHeading: 
+    note: 
+    parts:
+    - med_hyper
+    - med_emesis
   - id: med_hemat_emesis
     english: hemat/emesis
     meaning: "\uD1A0\uD608, \uD608\uC561\uAD6C\uD1A0"
@@ -27,6 +119,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_emesis
   - id: med_stasis_stasia
     english: -stasis, -stasia
     meaning: "\uC815\uC9C0"
@@ -36,6 +130,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_hemo_stasis
     english: hemo/stasis
     meaning: "\uC9C0\uD608"
@@ -45,6 +140,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_stasis_stasia
   - id: med_chole_stasis
     english: chole/stasis
     meaning: "\uC4F8\uAC1C\uC999\uC815\uCCB4"
@@ -54,6 +151,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_stasis_stasia
   - id: med_esthesia
     english: -esthesia
     meaning: "\uAC10\uAC01"
@@ -63,6 +162,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_an_esthesia
     english: an/esthesia
     meaning: "\uBB34\uAC10\uAC01, \uB9C8\uCDE8"
@@ -72,6 +172,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_a_an
+    - med_esthesia
   - id: med_par_esthesia
     english: par/esthesia
     meaning: "\uAC10\uAC01\uC774\uC0C1"
@@ -81,6 +184,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_peri_para_circum
+    - med_esthesia
   - id: med_hyper_esthesia
     english: hyper/esthesia
     meaning: "\uAC10\uAC01\uACFC\uBBFC"
@@ -90,6 +196,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hyper
+    - med_esthesia
   - id: med_phonia
     english: -phonia
     meaning: "\uC131(sound)"
@@ -99,6 +208,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_a_phonia
     english: a/phonia
     meaning: "\uC18C\uB9AC\uBABB\uB0C4\uC99D, \uBC1C\uC131\uBD88\uB2A5\uC99D"
@@ -108,6 +218,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_a_an
+    - med_phonia
   - id: med_dys_phonia
     english: dys/phonia
     meaning: "\uBC1C\uC131\uC7A5\uC560"
@@ -117,6 +230,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_dys
+    - med_phonia
   - id: med_phagia
     english: -phagia
     meaning: "\uC2DD(eat)"
@@ -126,6 +242,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_poly_phagia
     english: poly/phagia
     meaning: "\uB2E4\uC2DD\uC99D, \uB300\uC2DD\uC99D"
@@ -135,6 +252,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_poly_multi
+    - med_phagia
   - id: med_a_phagia
     english: a/phagia
     meaning: "\uBABB\uC0BC\uD0B4\uC99D, \uC5F0\uD558\uBD88\uB2A5\uC99D"
@@ -144,6 +264,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_a_an
+    - med_phagia
   - id: med_dys_phagia
     english: dys/phagia
     meaning: "\uC0BC\uD0B4\uACE4\uB780"
@@ -153,6 +276,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_dys
+    - med_phagia
   - id: med_phasia
     english: -phasia
     meaning: "\uC5B8\uC5B4(speech)"
@@ -162,6 +288,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_a_phasia
     english: a/phasia
     meaning: "\uC5B8\uC5B4\uC0C1\uC2E4\uC99D, \uC2E4\uC5B4\uC99D"
@@ -171,6 +298,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_a_an
+    - med_phasia
   - id: med_dys_phasia
     english: dys/phasia
     meaning: "\uC5B8\uC5B4\uC7A5\uC560"
@@ -180,6 +310,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_dys
+    - med_phasia
   - id: med_al_ic_ar_ous
     english: "-al, -ic, -ar, -ous (\uD615\uC6A9\uC0AC \uC5B4\uBBF8)"
     meaning: "-\uC758"
@@ -189,6 +322,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_duoden_al
     english: duoden/al
     meaning: "\uC2ED\uC774\uC9C0\uC7A5\uC758"
@@ -198,6 +332,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_al_ic_ar_ous
   - id: med_cephal_ic
     english: cephal/ic
     meaning: "\uBA38\uB9AC\uBF08\uC758"
@@ -207,6 +343,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_al_ic_ar_ous
   - id: med_muc_ous
     english: muc/ous
     meaning: "\uC810\uB9C9\uC758"
@@ -216,6 +354,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_al_ic_ar_ous
   - id: med_lumb_ar
     english: lumb/ar
     meaning: "\uD5C8\uB9AC\uBF08\uC758"
@@ -225,6 +365,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_al_ic_ar_ous
   - id: med_um_y_a_ia
     english: "-um, -y, -a, -ia (\uBA85\uC0AC \uC5B4\uBBF8)"
     meaning: "\uBA85\uC0AC \uC5B4\uBBF8"
@@ -234,6 +376,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_duoden_um
     english: duoden/um
     meaning: "\uC2ED\uC774\uC9C0\uC7A5"
@@ -243,6 +386,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_um_y_a_ia
   - id: med_cephal_y
     english: cephal/y
     meaning: "\uBA38\uB9AC\uBF08"
@@ -252,6 +397,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_um_y_a_ia
   - id: med_leukoderm_a
     english: leukoderm/a
     meaning: "\uBC31\uC0C9\uD53C\uBD80\uC99D"
@@ -261,6 +408,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_um_y_a_ia
   - id: med_pneumon_ia
     english: pneumon/ia
     meaning: "\uD3D0\uB834"
@@ -270,15 +419,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_a_an
-    english: a-, an-
-    meaning: "not, without, \uC5C6\uB294"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_um_y_a_ia
   - id: med_a_sthenia
     english: a/sthenia
     meaning: "\uD798\uC5C6\uC74C\uC99D, \uBB34\uB825\uC99D"
@@ -288,6 +430,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_a_an
   - id: med_an_orexia
     english: an/orexia
     meaning: "\uC785\uB9DB\uC5C6\uC74C, \uC2DD\uC695\uBD80\uC9C4"
@@ -297,6 +441,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_a_an
   - id: med_anti_contra
     english: anti-, contra-
     meaning: "against, \uC5ED\uD589"
@@ -306,6 +452,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_anti_septic
     english: anti/septic
     meaning: "\uBC29\uBD80\uC81C"
@@ -315,6 +462,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_anti_contra
   - id: med_anti_pyretic
     english: anti/pyretic
     meaning: "\uD574\uC5F4\uC81C"
@@ -324,6 +473,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_anti_contra
   - id: med_contra_ception
     english: contra/ception
     meaning: "\uD53C\uC784"
@@ -333,6 +484,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_anti_contra
   - id: med_co_con_syn
     english: co-, con-, syn-
     meaning: "with, together, \uD568\uAED8"
@@ -342,6 +495,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_con_junctiva
     english: con/junctiva
     meaning: "\uACB0\uB9C9"
@@ -351,6 +505,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_co_con_syn
   - id: med_syn_dactyl_ism
     english: syn/dactyl/ism
     meaning: "\uC190\uAC00\uB77D\uBD99\uC74C\uC99D"
@@ -360,6 +516,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_co_con_syn
   - id: med_hom_o_is_o
     english: hom/o-, is/o-
     meaning: "equal, same, \uB3D9\uC77C"
@@ -369,6 +527,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_homo_geneous
     english: homo/geneous
     meaning: "\uB3D9\uC885\uC758"
@@ -378,6 +537,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hom_o_is_o
   - id: med_iso_coria
     english: iso/coria
     meaning: "\uC591\uC548\uB3D9\uACF5\uB3D9\uB4F1"
@@ -387,6 +548,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hom_o_is_o
   - id: med_heter_o
     english: heter/o-
     meaning: "other, \uC640 \uB2E4\uB978"
@@ -396,6 +559,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_hetero_geneous
     english: hetero/geneous
     meaning: "\uC774\uC9C8\uC758"
@@ -405,6 +569,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_heter_o
   - id: med_hetero_pia
     english: hetero/pia
     meaning: "\uB450\uB208\uBD80\uB3D9\uC2DC"
@@ -414,6 +580,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_heter_o
   - id: med_ante
     english: ante-
     meaning: "before, \uC55E"
@@ -423,6 +591,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_ante_flexion
     english: ante/flexion
     meaning: "\uC55E\uAD7D\uC774, \uC804\uAD74"
@@ -432,6 +601,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_ante
   - id: med_ante_natal
     english: ante/natal
     meaning: "\uCD9C\uC0DD\uC804-"
@@ -441,6 +612,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_ante
   - id: med_ante_partum
     english: ante/partum
     meaning: "\uBD84\uB9CC\uC804"
@@ -450,6 +623,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_ante
   - id: med_pre_pro
     english: pre-, pro-
     meaning: "in front of, \uC55E"
@@ -459,6 +634,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_pre_mature
     english: pre/mature
     meaning: "\uBBF8\uC219, \uC870\uC219"
@@ -468,6 +644,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_pre_pro
   - id: med_pre_operative
     english: pre/operative
     meaning: "\uC218\uC220\uC804"
@@ -477,6 +655,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_pre_pro
   - id: med_pre_eclampsia
     english: pre/eclampsia
     meaning: "\uC790\uAC04\uC804\uC99D, \uC804\uC790\uAC04\uC99D"
@@ -486,6 +666,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_pre_pro
   - id: med_pro_geria
     english: pro/geria
     meaning: "\uC720\uC804\uC870\uB85C\uC99D"
@@ -495,6 +677,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_pre_pro
   - id: med_pro_gnosis
     english: pro/gnosis
     meaning: "\uC608\uD6C4, \uC608\uCE21"
@@ -504,6 +688,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_pre_pro
   - id: med_post_retro
     english: post-, retro-
     meaning: "behind, \uB4A4"
@@ -513,6 +699,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_post_partum
     english: post/partum
     meaning: "\uC0B0\uD6C4-"
@@ -522,6 +709,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_post_retro
   - id: med_post_operative
     english: post/operative
     meaning: "\uC218\uC220\uD6C4"
@@ -531,6 +720,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_post_retro
   - id: med_retro_flexion
     english: retro/flexion
     meaning: "\uB4A4\uAD7D\uC774, \uD6C4\uAD74"
@@ -540,6 +731,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_post_retro
   - id: med_supra
     english: supra-
     meaning: "above, \uC704"
@@ -549,6 +742,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_supra_pubic
     english: supra/pubic
     meaning: "\uCE58\uACE8\uC0C1, \uB450\uB369\uC704"
@@ -558,6 +752,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_supra
   - id: med_sub
     english: sub-
     meaning: "under, \uC544\uB798"
@@ -567,6 +763,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_sub_cutaneous
     english: sub/cutaneous
     meaning: "\uD53C\uD558, \uD53C\uBD80\uBC11"
@@ -576,6 +773,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_sub
   - id: med_sub_clavicular
     english: sub/clavicular
     meaning: "\uC1C4\uACE8\uBC11, \uBE57\uC7A5\uBC11"
@@ -585,6 +784,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_sub
   - id: med_sub_costal
     english: sub/costal
     meaning: "\uB291\uACE8\uBC11, \uAC08\uBE44\uBC11"
@@ -594,6 +795,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_sub
   - id: med_inter
     english: inter-
     meaning: "between, ~\uC0AC\uC774"
@@ -603,6 +806,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_inter_costal
     english: inter/costal
     meaning: "\uB291\uAC04, \uAC08\uBE44\uC0AC\uC774"
@@ -612,6 +816,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_inter
   - id: med_intra
     english: intra-
     meaning: "within, ~\uB0B4\uC758"
@@ -621,6 +827,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_intra_venous_iv
     english: intra/venous (IV)
     meaning: "\uC815\uB9E5\uB0B4"
@@ -630,15 +837,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_en_em_eso_endo
-    english: en-, em-, eso-, endo-
-    meaning: "in, within, \uC548"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_intra
   - id: med_en_cephal_itis
     english: en/cephal/itis
     meaning: "\uB1CC\uC5FC"
@@ -648,6 +848,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_en_em_eso_endo
+    - med_itis
   - id: med_en_tropion
     english: en/tropion
     meaning: "\uB208\uAEBC\uD480\uC18D\uB9D0\uB9BC"
@@ -657,6 +860,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_en_em_eso_endo
   - id: med_em_pyema
     english: em/pyema
     meaning: "\uACE0\uB984\uC9D1, \uB18D\uD749, \uAC00\uC2B4\uACE0\uB984\uC9D1"
@@ -666,6 +871,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_en_em_eso_endo
   - id: med_endo_cardium
     english: endo/cardium
     meaning: "\uC2EC\uC7A5\uB0B4\uB9C9"
@@ -675,6 +882,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_en_em_eso_endo
   - id: med_endo_scopy
     english: endo/scopy
     meaning: "\uB0B4\uC2DC\uACBD\uAC80\uC0AC"
@@ -684,6 +893,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_en_em_eso_endo
+    - med_scopy
   - id: med_ec_ecto_ex
     english: ec-, ecto-, ex-
     meaning: "out, \uBC16"
@@ -693,6 +905,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_ec_tropion
     english: ec/tropion
     meaning: "\uB208\uAEBC\uD480\uAC89\uB9D0\uB9BC"
@@ -702,6 +915,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_ec_ecto_ex
   - id: med_ec_topic_pregnancy
     english: ec/topic pregnancy
     meaning: "\uC790\uAD81\uC678\uC784\uC2E0"
@@ -711,6 +926,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_ec_ecto_ex
   - id: med_ex_ophthalmic_goiter
     english: ex/ophthalmic goiter
     meaning: "\uC548\uAD6C\uB3CC\uCD9C\uAC11\uC0C1\uC0D8\uC885"
@@ -720,15 +937,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_peri_para_circum
-    english: peri-, para-, circum-
-    meaning: "around, \uC8FC\uC704"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_ec_ecto_ex
   - id: med_peri_cardium
     english: peri/cardium
     meaning: "\uC2EC\uC7A5\uB9C9"
@@ -738,6 +948,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_peri_para_circum
   - id: med_para_thyroid
     english: para/thyroid
     meaning: "\uBD80\uAC11\uC0C1\uC0D8"
@@ -747,6 +959,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_peri_para_circum
   - id: med_circum_cision
     english: circum/cision
     meaning: "\uAEBC\uD480\uC81C\uAC70\uC220, \uD3EC\uACBD\uC218\uC220"
@@ -756,6 +970,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_peri_para_circum
   - id: med_dextr_o
     english: dextr/o-
     meaning: "right, \uC624\uB978\uCABD"
@@ -765,6 +981,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_dextro_cardia
     english: dextro/cardia
     meaning: "\uC6B0\uC2EC\uC99D, \uC624\uB978\uC2EC\uC7A5\uC99D"
@@ -774,6 +991,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_dextr_o
   - id: med_sinistr_o
     english: sinistr/o-
     meaning: "left, \uC67C\uCABD"
@@ -783,6 +1002,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_oculus_sinister_os
     english: oculus sinister (OS)
     meaning: "\uC67C\uCABD \uB208"
@@ -792,6 +1012,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_auris_sinistra_as
     english: auris sinistra (AS)
     meaning: "\uC67C\uCABD \uADC0"
@@ -801,6 +1022,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_trans
     english: trans-
     meaning: "across, \uAC74\uB108\uD3B8, \uD6A1"
@@ -810,6 +1032,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_trans_ection
     english: trans/ection
     meaning: "\uAC00\uB85C\uC808\uB2E8"
@@ -819,6 +1042,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_trans
   - id: med_trans_fusion
     english: trans/fusion
     meaning: "\uC218\uD608"
@@ -828,6 +1053,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_trans
   - id: med_trans_urethral_prostat_ectomy
     english: trans/urethral prostat/ectomy
     meaning: "\uACBD\uC694\uB3C4 \uC804\uB9BD\uC0D8\uC808\uC81C\uC220"
@@ -837,15 +1064,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_semi_hemi
-    english: semi-, hemi-
-    meaning: "half, \uBC18"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_trans
+    - med_ectomy
   - id: med_semi_coma
     english: semi/coma
     meaning: "\uBC18\uD63C\uC218"
@@ -855,6 +1076,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_semi_hemi
   - id: med_hemi_gastr_ectomy
     english: hemi/gastr/ectomy
     meaning: "\uBC18\uC704\uC808\uC81C\uC220"
@@ -864,6 +1087,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_semi_hemi
+    - med_ectomy
   - id: med_pan
     english: pan-
     meaning: "all, \uC804\uCCB4"
@@ -873,6 +1099,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_pan_periton_itis
     english: pan/periton/itis
     meaning: "\uBC94\uBCF5\uB9C9\uC5FC"
@@ -882,6 +1109,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_pan
+    - med_itis
   - id: med_pan_sinus_itis
     english: pan/sinus/itis
     meaning: "\uBC94\uBD80\uBE44\uB3D9\uC5FC"
@@ -891,6 +1121,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_pan
+    - med_itis
   - id: med_poly_multi
     english: poly-, multi-
     meaning: "many, \uB9CE\uC740"
@@ -900,6 +1133,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_poly_uria
     english: poly/uria
     meaning: "\uB2E4\uB1E8\uC99D"
@@ -909,6 +1143,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_poly_multi
   - id: med_poly_dipsia
     english: poly/dipsia
     meaning: "\uB2E4\uC74C\uB2E4\uAC08\uC99D"
@@ -918,6 +1154,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_poly_multi
   - id: med_multi_para
     english: multi/para
     meaning: "\uB2E4\uBD84\uB9CC\uBD80"
@@ -927,6 +1165,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_poly_multi
   - id: med_multi_gravida
     english: multi/gravida
     meaning: "\uB2E4\uC784\uC2E0\uBD80"
@@ -936,6 +1176,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_poly_multi
   - id: med_oligo
     english: oligo-
     meaning: "small, \uC801\uC740"
@@ -945,6 +1187,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_olig_uria
     english: olig/uria
     meaning: "\uC18C\uBCC0\uAC10\uC18C\uC99D"
@@ -954,6 +1197,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_oligo
   - id: med_oligo_spermia
     english: oligo/spermia
     meaning: "\uC815\uC790\uBD80\uC871\uC99D"
@@ -963,15 +1208,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_hypo
-    english: hypo-
-    meaning: "under, \uC544\uB798, \uC774\uD558"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_oligo
   - id: med_hypo_tension
     english: hypo/tension
     meaning: "\uC800\uD608\uC555"
@@ -981,6 +1219,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hypo
   - id: med_hypo_glyc_emia
     english: hypo/glyc/emia
     meaning: "\uC800\uD608\uB2F9\uC99D"
@@ -990,15 +1230,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_hyper
-    english: hyper-
-    meaning: "excess, \uCD08\uACFC"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_hypo
+    - med_emia
   - id: med_hyper_tension
     english: hyper/tension
     meaning: "\uACE0\uD608\uC555"
@@ -1008,6 +1242,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hyper
   - id: med_hyper_thyroidism
     english: hyper/thyroidism
     meaning: "\uAC11\uC0C1\uC0D8\uACFC\uB2E4\uC99D"
@@ -1017,6 +1253,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hyper
   - id: med_hyper_acidity
     english: hyper/acidity
     meaning: "\uACFC\uB2E4\uC704\uC0B0\uC99D"
@@ -1026,6 +1264,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hyper
   - id: med_hyper_pyrexia
     english: hyper/pyrexia
     meaning: "\uACE0\uC5F4\uC99D"
@@ -1035,6 +1275,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_hyper
   - id: med_nulli
     english: nulli-
     meaning: non, 0
@@ -1044,6 +1286,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_nulli_para
     english: nulli/para
     meaning: "\uBBF8\uBD84\uB9CC\uBD80"
@@ -1053,6 +1296,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_nulli
   - id: med_primi_proto
     english: primi-, proto-
     meaning: "first, \uCC98\uC74C"
@@ -1062,6 +1307,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_primi_gravida
     english: primi/gravida
     meaning: "\uCD08\uC784\uBD80"
@@ -1071,6 +1317,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_primi_proto
   - id: med_protodiastolic
     english: protodiastolic
     meaning: "\uD655\uC7A5\uCD08\uAE30"
@@ -1080,6 +1328,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_primi_proto
   - id: med_uni_mono
     english: uni-, mono-
     meaning: "one, \uD558\uB098"
@@ -1089,6 +1339,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_uni_lateral
     english: uni/lateral
     meaning: "\uD3B8\uCE21, \uD55C\uCABD"
@@ -1098,6 +1349,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_uni_mono
   - id: med_bi_di
     english: bi-, di-
     meaning: "two, \uB458"
@@ -1107,6 +1360,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_bi_lateral
     english: bi/lateral
     meaning: "\uC591\uCE21"
@@ -1116,6 +1370,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_bi_di
   - id: med_bi_ceps_brachii_muscle
     english: bi/ceps brachii muscle
     meaning: "\uC704\uD314\uB450\uAC08\uB798\uADFC"
@@ -1125,6 +1381,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_bi_di
   - id: med_tri
     english: tri-
     meaning: "three, \uC14B"
@@ -1134,6 +1392,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_tri_cuspid_valve
     english: tri/cuspid valve
     meaning: "\uC0BC\uCCA8\uD310\uB9C9, \uC624\uB978\uBC29\uC2E4\uD310\uB9C9"
@@ -1143,6 +1402,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_tri
   - id: med_tri_geminal_neur_algia
     english: tri/geminal neur/algia
     meaning: "\uC0BC\uCC28\uC2E0\uACBD\uD1B5"
@@ -1152,6 +1413,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_tri
+    - med_algia_dynia
   - id: med_quadri_tetra
     english: quadri-, tetra-
     meaning: "four, \uB137"
@@ -1161,6 +1425,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_quadri_plegia
     english: quadri/plegia
     meaning: "\uC0AC\uC9C0\uB9C8\uBE44"
@@ -1170,6 +1435,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_quadri_tetra
+    - med_plegia
   - id: med_tetra_plegia
     english: tetra/plegia
     meaning: "\uC0AC\uC9C0\uB9C8\uBE44"
@@ -1179,6 +1447,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_quadri_tetra
+    - med_plegia
   - id: med_tetra_logy
     english: tetra/logy
     meaning: "\uB124\uC9D5\uD6C4"
@@ -1188,15 +1459,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_leuk_albino
-    english: leuk-, albino-
-    meaning: "white, \uBC31\uC0C9"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_quadri_tetra
   - id: med_albin_ism
     english: albin/ism
     meaning: "\uBC31\uC0C9\uC99D"
@@ -1206,6 +1470,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_leuk_albino
   - id: med_leuko_derma
     english: leuko/derma
     meaning: "\uBC31\uC0C9\uD53C\uBD80\uC99D"
@@ -1215,6 +1481,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_leuk_albino
   - id: med_leuko_rrhea
     english: leuko/rrhea
     meaning: "\uC9C8\uBD84\uBE44\uBB3C"
@@ -1224,6 +1492,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_leuk_albino
+    - med_rrhea
   - id: med_erythro
     english: erythro-
     meaning: "red, \uC801\uC0C9"
@@ -1233,6 +1504,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_erythro_cyte
     english: erythro/cyte
     meaning: "\uC801\uD608\uAD6C"
@@ -1242,6 +1514,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_erythro
   - id: med_erythema
     english: erythema
     meaning: "\uD64D\uBC18"
@@ -1251,6 +1525,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_erythro
   - id: med_cyano
     english: cyano-
     meaning: "blue, \uCCAD\uC0C9"
@@ -1260,6 +1536,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_cyano_sis
     english: cyano/sis
     meaning: "\uCCAD\uC0C9\uC99D"
@@ -1269,6 +1546,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_cyano
   - id: med_xantho_cirrho
     english: xantho-, cirrho-
     meaning: "yellow, \uD669\uC0C9"
@@ -1278,6 +1557,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_xanth_oma
     english: xanth/oma
     meaning: "\uD669\uC0C9\uC885"
@@ -1287,6 +1567,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_xantho_cirrho
+    - med_oma
   - id: med_cirrhosis_of_liver
     english: cirrhosis of liver
     meaning: "\uAC04\uACBD\uD654"
@@ -1296,6 +1579,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_xantho_cirrho
   - id: med_polio
     english: polio-
     meaning: "gray, \uD68C\uC0C9"
@@ -1305,6 +1590,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_polio_myel_itis
     english: polio/myel/itis
     meaning: "\uD68C\uC0C9\uC9C8 \uCC99\uC218\uC5FC"
@@ -1314,6 +1600,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_polio
+    - med_itis
   - id: med_melano
     english: melano-
     meaning: "black, \uD751\uC0C9"
@@ -1323,6 +1612,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_melanin
     english: melanin
     meaning: "\uBA5C\uB77C\uB2CC"
@@ -1332,6 +1622,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_melano
   - id: med_melano_derma
     english: melano/derma
     meaning: "\uBA5C\uB77C\uB2CC\uD53C\uBD80\uBCD1"
@@ -1341,6 +1633,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_melano
   - id: med_melanoma
     english: melanoma
     meaning: "\uD751\uC0C9\uC885"
@@ -1350,6 +1644,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_melano
+    - med_oma
   - id: med_purpuro
     english: purpuro-
     meaning: "purple, \uC790\uC8FC\uC0C9"
@@ -1359,6 +1656,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_purpura
     english: purpura
     meaning: "\uC790\uC0C9\uBC18\uBCD1"
@@ -1368,6 +1666,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_purpuro
   - id: med_eu
     english: eu-
     meaning: "well, \uC815\uC0C1"
@@ -1377,6 +1677,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_eu_pnea
     english: eu/pnea
     meaning: "\uC815\uC0C1\uD638\uD761"
@@ -1386,6 +1687,9 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_eu
+    - med_pnea
   - id: med_eu_tocia
     english: eu/tocia
     meaning: "\uC815\uC0C1\uBD84\uB9CC"
@@ -1395,15 +1699,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
-  - id: med_dys
-    english: dys-
-    meaning: "difficult, \uC5B4\uB824\uC6B4"
-    partOfSpeech: 
-    example: 
-    exampleMeaning: 
-    story: 0
-    storyHeading: 
-    note: 
+    parts:
+    - med_eu
   - id: med_dys_uria
     english: dys/uria
     meaning: "\uBC30\uB1E8\uACE4\uB780"
@@ -1413,6 +1710,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_dys
   - id: med_dys_pepsia
     english: dys/pepsia
     meaning: "\uC18C\uD654\uBD88\uB7C9"
@@ -1422,6 +1721,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_dys
   - id: med_xero
     english: xero-
     meaning: "dry, \uAC74\uC870"
@@ -1431,6 +1732,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_xero_stomia
     english: xero/stomia
     meaning: "\uAD6C\uAC15\uAC74\uC870\uC99D, \uC785\uC548\uB9C8\uB984\uC99D"
@@ -1440,6 +1742,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_xero
   - id: med_xero_tocia
     english: xero/tocia
     meaning: "\uAC74\uC131\uBD84\uB9CC"
@@ -1449,6 +1753,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_xero
   - id: med_mal
     english: mal-
     meaning: "bad, \uB098\uC05C"
@@ -1458,6 +1764,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_mal_union
     english: mal/union
     meaning: "\uBD80\uC815\uC720\uD569, \uD2C0\uB9B0\uBD99\uC74C"
@@ -1467,6 +1774,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_mal
   - id: med_mal_nutrition
     english: mal/nutrition
     meaning: "\uC601\uC591\uC2E4\uC870"
@@ -1476,6 +1785,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_mal
   - id: med_mal_formation
     english: mal/formation
     meaning: "\uAE30\uD615"
@@ -1485,6 +1796,8 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts:
+    - med_mal
   - id: med_ventral_cavity
     english: ventral cavity
     meaning: "\uBC30\uCABD\uCCB4\uAC15"
@@ -1495,6 +1808,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uC778\uCCB4\uC758 \uC55E\uC5D0 \uC704\uCE58\uD558\uB294 \uCCB4\uAC15\uC774\uB2E4(\uAC00\uC2B4\uC548\uACFC
       \uBC30, \uACE8\uBC18\uC548\uC73C\uB85C \uB098\uB25C\uB2E4)."
+    parts: []
   - id: med_dorsal_cavity
     english: dorsal cavity
     meaning: "\uB4F1\uCABD\uCCB4\uAC15"
@@ -1505,6 +1819,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uC778\uCCB4\uC758 \uB4A4\uC5D0 \uC704\uCE58\uD558\uB294 \uCCB4\uAC15\uC774\uB2E4(\uBA38\uB9AC\uBF08\uC548\uACFC
       \uCC99\uCD94\uACF5\uAC04\uC73C\uB85C \uB098\uB25C\uB2E4)."
+    parts: []
   - id: med_cranial_cavity
     english: cranial cavity
     meaning: "\uBA38\uB9AC\uC548, \uB450\uAC1C\uAC15"
@@ -1515,6 +1830,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uB1CC\uC640 \uB1CC\uD558\uC218\uCCB4\uAC00 \uC874\uC7AC\uD558\uB294 \uACF5\uAC04,
       \uB1CC\uB97C \uAC10\uC2F8\uACE0 \uC788\uB2E4."
+    parts: []
   - id: med_thoracic_cavity
     english: thoracic cavity
     meaning: "\uAC00\uC2B4\uC548, \uD749\uAC15"
@@ -1526,6 +1842,7 @@ MonoBehaviour:
     note: "\uD3D0, \uC2EC\uC7A5, \uC2DD\uB3C4, \uAE30\uAD00, \uAE30\uAD00\uC9C0 \uB4F1\uC774
       \uC788\uB2E4. \uAC08\uBE44\uBF08\uC640 \uAC00\uC2B4\uADFC\uC721\uC73C\uB85C
       \uB458\uB7EC\uC2F8\uC5EC \uC788\uB2E4."
+    parts: []
   - id: med_abdominopelvic_cavity
     english: abdominopelvic cavity
     meaning: "\uBCF5\uBD80\uACE8\uBC18\uAC15"
@@ -1535,6 +1852,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uBCF5\uAC15\uACFC \uACE8\uBC18\uAC15\uC758 \uCD1D\uCE6D\uD558\uB294 \uC6A9\uC5B4\uC774\uB2E4."
+    parts: []
   - id: med_abdominal_cavity
     english: abdominal cavity
     meaning: "\uBC30\uC548, \uBCF5\uAC15"
@@ -1547,6 +1865,7 @@ MonoBehaviour:
       \uC788\uACE0 \uC704, \uC18C\uC7A5 \uBC0F \uB300\uC7A5, \uCDCC\uC7A5, \uAC04,
       \uC4F8\uAC1C\uAC00 \uC874\uC7AC\uD558\uBA70 \uD749\uAC15\uACFC \uBCF5\uAC15\uC744
       \uAD6C\uBD84\uD558\uB294 \uD6A1\uACBD\uB9C9(diaphragm)\uC774 \uC874\uC7AC\uD55C\uB2E4."
+    parts: []
   - id: med_pelvic_cavity
     english: pelvic cavity
     meaning: "\uACE8\uBC18\uC548, \uACE8\uBC18\uAC15"
@@ -1558,6 +1877,7 @@ MonoBehaviour:
     note: "\uC18C\uC7A5\uACFC \uB300\uC7A5\uC758 \uC77C\uBD80\uBD84, \uC9C1\uC7A5,
       \uBC29\uAD11, \uC694\uB3C4, \uC694\uAD00, \uC5EC\uC131\uC758 \uC790\uAD81 \uBC0F
       \uBD80\uC18D\uAE30\uC640 \uC9C8\uC774 \uC874\uC7AC\uD558\uB294 \uACF5\uAC04\uC774\uB2E4."
+    parts: []
   - id: med_spinal_cavity
     english: spinal cavity
     meaning: "\uCC99\uCD94\uC548, \uCC99\uCD94\uAC15"
@@ -1567,6 +1887,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uCC99\uC218\uAC00 \uD750\uB974\uB294 \uACF5\uAC04\uC774\uB2E4."
+    parts: []
   - id: med_anterior
     english: anterior
     meaning: "\uC55E, \uC804\uBC29"
@@ -1576,6 +1897,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uC778\uCCB4\uC758 \uC55E\uBA74"
+    parts: []
   - id: med_posterior
     english: posterior
     meaning: "\uB4A4, \uD6C4\uBC29"
@@ -1585,6 +1907,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uC778\uCCB4\uC758 \uB4F1\uCABD"
+    parts: []
   - id: med_proximal
     english: proximal
     meaning: "\uBAB8\uCABD, \uADFC\uC704"
@@ -1595,6 +1918,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uBAB8\uD1B5\uC5D0 \uBD80\uCC29\uB41C \uACF3 \uADFC\uCC98 \uB610\uB294
       \uC5B4\uB5A4 \uAD6C\uC870\uC758 \uC2DC\uC791\uBD80\uBD84 \uADFC\uCC98"
+    parts: []
   - id: med_distal
     english: distal
     meaning: "\uBA3C\uCABD, \uC6D0\uC704, \uB9D0\uB2E8"
@@ -1605,6 +1929,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uBAB8\uD1B5\uC5D0 \uBD80\uCC29\uB41C \uACF3\uC5D0\uC11C \uBA40\uB9AC
       \uB610\uB294 \uAD6C\uC870\uBB3C\uC758 \uB05D\uBD80\uBD84"
+    parts: []
   - id: med_inferior
     english: inferior
     meaning: "\uC544\uB798, \uD558"
@@ -1614,6 +1939,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uB2E4\uB978 \uAD6C\uC870\uBCF4\uB2E4 \uC544\uB798"
+    parts: []
   - id: med_superior
     english: superior
     meaning: "\uC704, \uC0C1"
@@ -1623,6 +1949,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uB2E4\uB978 \uAD6C\uC870\uBCF4\uB2E4 \uC704"
+    parts: []
   - id: med_medial
     english: medial
     meaning: "\uC548\uCABD, \uB0B4\uCE21"
@@ -1633,6 +1960,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uC778\uCCB4\uC758 \uC911\uC559\uC5D0 \uC788\uAC70\uB098 \uC815\uC911\uBA74\uC5D0
       \uAC00\uAE4C\uC6B4 \uCABD"
+    parts: []
   - id: med_lateral
     english: lateral
     meaning: "\uAC00\uCABD, \uC678\uCE21"
@@ -1642,6 +1970,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uC815\uC911\uBA74\uC5D0\uC11C \uBA3C \uCABD"
+    parts: []
   - id: med_supine
     english: supine
     meaning: "\uBC14\uB85C\uB204\uC6B4, \uC559\uC640\uC704"
@@ -1652,6 +1981,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uB4F1\uC744 \uB300\uACE0 \uB204\uC6B4, \uCCA0\uC790\uC5D0 up(\uC704)\uAC00
       \uD3EC\uD568 \uB418\uC5B4 \uC788\uB2E4."
+    parts: []
   - id: med_prone
     english: prone
     meaning: "\uC5CE\uB4DC\uB9B0"
@@ -1662,6 +1992,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uBC30\uB97C \uAE54\uACE0 \uB204\uC6B4, \uCCA0\uC790\uC5D0 on(~\uAE54\uACE0)\uC774
       \uD3EC\uD568\uB418\uC5B4 \uC788\uB2E4."
+    parts: []
   - id: med_frontal_plane_coronal_plane
     english: frontal plane (coronal plane)
     meaning: "\uC804\uB450\uBA74, \uAD00\uC0C1\uBA74"
@@ -1671,6 +2002,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_sagittal_plane
     english: sagittal plane
     meaning: "\uC2DC\uC0C1\uBA74"
@@ -1680,6 +2012,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_transverse_plane_horizontal_plane
     english: transverse plane (horizontal plane)
     meaning: "\uD6A1\uB2E8\uBA74, \uAC00\uB85C\uBA74, \uC218\uD3C9\uBA74"
@@ -1689,6 +2022,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_right_upper_quadrant_ruq
     english: right upper quadrant (RUQ)
     meaning: "\uC624\uB978\uCABD \uC717\uBC30\uBD80\uC704"
@@ -1699,6 +2033,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uAC04\uC6B0\uC5FD, \uC4F8\uAC1C, \uC774\uC790 \uC77C\uBD80, \uC18C\uC7A5&\uB300\uC7A5
       \uC77C\uBD80"
+    parts: []
   - id: med_left_upper_quadrant_luq
     english: left upper quadrant (LUQ)
     meaning: "\uC67C\uCABD \uC717\uBC30\uBD80\uC704"
@@ -1709,6 +2044,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uC704, \uC9C0\uB77C, \uAC04\uC88C\uC5FD, \uC18C\uC7A5&\uB300\uC7A5 \uC77C\uBD80,
       \uC774\uC790 \uC77C\uBD80"
+    parts: []
   - id: med_right_lower_quadrant_rlq
     english: right lower quadrant (RLQ)
     meaning: "\uC624\uB978\uCABD \uC544\uB7AB\uBC30\uBD80\uC704"
@@ -1719,6 +2055,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uC6B0\uCE21 \uB09C\uAD00\uACFC \uB09C\uC18C, \uCDA9\uC218, \uC6B0\uCE21
       \uC694\uAD00"
+    parts: []
   - id: med_left_lower_quadrant_llq
     english: left lower quadrant (LLQ)
     meaning: "\uC67C\uCABD \uC544\uB7AB\uBC30\uBD80\uC704"
@@ -1729,6 +2066,7 @@ MonoBehaviour:
     storyHeading: 
     note: "\uC18C\uC7A5&\uB300\uC7A5\uC77C\uBD80, \uC88C\uCE21 \uB09C\uAD00\uACFC
       \uB09C\uC18C, \uC88C\uCE21 \uC694\uAD00"
+    parts: []
   - id: med_right_hypochondriac_region
     english: right hypochondriac region
     meaning: "\uC624\uB978\uCABD \uAC08\uBE44\uBC11\uBD80\uC704, \uC6B0\uB291\uD558\uBD80"
@@ -1738,6 +2076,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_left_hypochondriac_region
     english: left hypochondriac region
     meaning: "\uC67C\uCABD \uAC08\uBE44\uBC11\uBD80\uC704, \uC88C\uB291\uD558\uBD80"
@@ -1747,6 +2086,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_epigastric_region
     english: epigastric region
     meaning: "\uBA85\uCE58\uBD80\uC704, \uC0C1\uBCF5\uBD80"
@@ -1756,6 +2096,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_right_lumbar_region
     english: right lumbar region
     meaning: "\uC624\uB978\uCABD \uD5C8\uB9AC\uBD80\uC704, \uC6B0\uC694\uBD80"
@@ -1765,6 +2106,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_left_lumbar_region
     english: left lumbar region
     meaning: "\uC67C\uCABD \uD5C8\uB9AC\uBD80\uC704, \uC88C\uC694\uBD80"
@@ -1774,6 +2116,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_umbilical_region
     english: umbilical region
     meaning: "\uBC30\uAF3D\uBD80\uC704, \uC81C\uBD80"
@@ -1783,6 +2126,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_right_inguinal_region
     english: right inguinal region
     meaning: "\uC624\uB978\uCABD \uC0B4\uAD74\uBD80\uC704, \uC6B0\uC11C\uD61C\uBD80"
@@ -1792,6 +2136,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_left_inguinal_region
     english: left inguinal region
     meaning: "\uC67C\uCABD \uC0B4\uAD74\uBD80\uC704, \uC88C\uC11C\uD61C\uBD80"
@@ -1801,6 +2146,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_hypogastric_region
     english: hypogastric region
     meaning: "\uC544\uB7AB\uBC30\uBD80, \uD558\uBCF5\uBD80, \uB450\uB369\uBD80\uC704"
@@ -1810,6 +2156,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_arch_of_aorta
     english: Arch of aorta
     meaning: "\uB300\uB3D9\uB9E5\uAD81"
@@ -1819,6 +2166,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_superior_vena_cava
     english: Superior vena cava
     meaning: "\uC0C1\uB300\uC815\uB9E5"
@@ -1828,6 +2176,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_inferior_vena_cava
     english: Inferior vena cava
     meaning: "\uD558\uB300\uC815\uB9E5"
@@ -1837,6 +2186,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_right_atrium
     english: Right atrium
     meaning: "\uC6B0\uC2EC\uBC29"
@@ -1846,6 +2196,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_right_av_valve_tricuspid_valve
     english: Right AV valve (Tricuspid valve)
     meaning: "\uC6B0\uBC29\uC2E4\uD310(\uC0BC\uCCA8\uD310)"
@@ -1855,6 +2206,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_pericardial_cavity
     english: Pericardial cavity
     meaning: "\uC2EC\uB9C9\uAC15"
@@ -1864,6 +2216,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_right_ventricle
     english: Right ventricle
     meaning: "\uC6B0\uC2EC\uC2E4"
@@ -1873,6 +2226,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_interventricular_septum
     english: Interventricular septum
     meaning: "\uC2EC\uC2E4\uAC04\uC911\uACA9"
@@ -1882,6 +2236,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_apex_of_the_heart
     english: Apex of the heart
     meaning: "\uC2EC\uCCA8"
@@ -1891,6 +2246,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_epicardium_visceral_pericardium
     english: Epicardium (Visceral pericardium)
     meaning: "\uC2EC\uC7A5\uBC14\uAE65\uB9C9(\uC2EC\uC678\uB9C9)"
@@ -1900,6 +2256,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_left_ventricle
     english: Left ventricle
     meaning: "\uC88C\uC2EC\uC2E4"
@@ -1909,6 +2266,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_left_av_valve_bicuspid_valve
     english: Left AV valve (Bicuspid valve)
     meaning: "\uC88C\uBC29\uC2E4\uD310(\uC774\uCCA8\uD310)"
@@ -1918,6 +2276,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_left_atrium
     english: Left atrium
     meaning: "\uC88C\uC2EC\uBC29"
@@ -1927,6 +2286,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_pulmonary_artery
     english: Pulmonary artery
     meaning: "\uD3D0\uB3D9\uB9E5"
@@ -1936,6 +2296,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_esophagus
     english: Esophagus
     meaning: "\uC2DD\uB3C4"
@@ -1945,6 +2306,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_trachea
     english: Trachea
     meaning: "\uAE30\uB3C4, \uAE30\uAD00"
@@ -1954,6 +2316,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_mediastinum
     english: Mediastinum
     meaning: "\uC885\uACA9\uB3D9"
@@ -1963,6 +2326,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_apex_lung
     english: Apex (lung)
     meaning: "\uD3D0\uCCA8"
@@ -1972,6 +2336,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_right_lung
     english: Right lung
     meaning: "\uC6B0\uD3D0"
@@ -1981,6 +2346,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_left_lung
     english: Left lung
     meaning: "\uC88C\uD3D0"
@@ -1990,6 +2356,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_superior_lobe
     english: Superior lobe
     meaning: "\uC0C1\uC5FD"
@@ -1999,6 +2366,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_middle_lobe
     english: Middle lobe
     meaning: "\uC911\uC5FD"
@@ -2008,6 +2376,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_inferior_lobe
     english: Inferior lobe
     meaning: "\uD558\uC5FD"
@@ -2017,6 +2386,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_diaphragm
     english: Diaphragm
     meaning: "\uD6A1\uACA9\uB9C9(\uD6A1\uACBD\uB9C9)"
@@ -2026,6 +2396,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_intercostal_muscle
     english: Intercostal muscle
     meaning: "\uB291\uAC04\uADFC"
@@ -2035,6 +2406,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_heart
     english: Heart
     meaning: "\uC2EC\uC7A5"
@@ -2044,6 +2416,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_rib
     english: Rib
     meaning: "\uB291\uACE8"
@@ -2053,6 +2426,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_bronchus
     english: Bronchus
     meaning: "\uAE30\uAD00\uC9C0"
@@ -2062,6 +2436,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_bronchiole
     english: Bronchiole
     meaning: "\uC138\uAE30\uAD00\uC9C0"
@@ -2071,6 +2446,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_alveoli
     english: Alveoli
     meaning: "\uD3D0\uD3EC"
@@ -2080,6 +2456,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_nasal_cavity
     english: Nasal cavity
     meaning: "\uBE44\uAC15, \uCF54\uC548"
@@ -2089,6 +2466,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_nasopharynx
     english: Nasopharynx
     meaning: "\uC0C1\uC778\uB450, \uBE44\uC778\uB450, \uCF54\uC778\uB450"
@@ -2098,6 +2476,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_oropharynx
     english: Oropharynx
     meaning: "\uC785\uC778\uB450"
@@ -2107,6 +2486,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_laryngopharynx_hypopharynx
     english: Laryngopharynx; hypopharynx
     meaning: "\uD558\uC778\uB450, \uD6C4\uB450\uC778\uB450"
@@ -2116,6 +2496,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_oral_cavity
     english: Oral cavity
     meaning: "\uAD6C\uAC15, \uC785\uC548"
@@ -2125,6 +2506,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_tongue
     english: Tongue
     meaning: "\uC124, \uD600"
@@ -2134,6 +2516,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_epiglottis
     english: Epiglottis
     meaning: "\uD6C4\uB450\uB36E\uAC1C"
@@ -2143,6 +2526,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_thyroid_cartilage
     english: Thyroid cartilage
     meaning: "\uAC11\uC0C1\uC5F0\uACE8"
@@ -2152,6 +2536,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_cricoid_cartilage
     english: Cricoid cartilage
     meaning: "\uC724\uC0C1\uC5F0\uACE8"
@@ -2161,6 +2546,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_parotid_gland
     english: Parotid gland
     meaning: "\uC774\uD558\uC120(\uADC0\uBC11\uC0D8, \uC2A4\uD150\uC13C\uAD00)"
@@ -2170,6 +2556,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_sublingual_gland
     english: Sublingual gland
     meaning: "\uC124\uD558\uC120(\uD600\uBC11\uC0D8)"
@@ -2179,6 +2566,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_submandibular_gland_submaxillary_gland_wharton_s_duct
     english: Submandibular gland (submaxillary gland, Wharton's duct)
     meaning: "\uD558\uC545\uC120(\uD131\uBC11\uC0D8, \uC640\uD2BC\uAD00)"
@@ -2188,6 +2576,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_liver
     english: Liver
     meaning: "\uAC04"
@@ -2197,6 +2586,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_gallbladder
     english: Gallbladder
     meaning: "\uB2F4\uB0AD"
@@ -2206,6 +2596,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_stomach
     english: Stomach
     meaning: "\uC704"
@@ -2215,6 +2606,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_pancreas
     english: Pancreas
     meaning: "\uCDCC\uC7A5"
@@ -2224,6 +2616,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_duodenum
     english: Duodenum
     meaning: "\uC2ED\uC774\uC9C0\uC7A5(\uC0D8\uCC3D\uC790)"
@@ -2233,6 +2626,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_ascending_colon
     english: Ascending colon
     meaning: "\uC0C1\uD589\uACB0\uC7A5(\uC624\uB984\uC798\uB85D\uCC3D\uC790)"
@@ -2242,6 +2636,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_transverse_colon
     english: Transverse colon
     meaning: "\uD6A1\uD589\uACB0\uC7A5(\uAC00\uB85C\uC798\uB85D\uCC3D\uC790)"
@@ -2251,6 +2646,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_descending_colon
     english: Descending colon
     meaning: "\uD558\uD589\uACB0\uC7A5(\uC138\uB85C\uC798\uB85D\uCC3D\uC790)"
@@ -2260,6 +2656,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_sigmoid_colon
     english: Sigmoid colon
     meaning: "S\uC0C1\uACB0\uC7A5(\uAD6C\uBD88\uC798\uB85D\uCC3D\uC790)"
@@ -2269,6 +2666,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_jejunum
     english: Jejunum
     meaning: "\uACF5\uC7A5(\uBE48\uCC3D\uC790)"
@@ -2278,6 +2676,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_ileum
     english: Ileum
     meaning: "\uD68C\uC7A5(\uB3CC\uCC3D\uC790)"
@@ -2287,6 +2686,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_cecum
     english: Cecum
     meaning: "\uB9F9\uC7A5(\uB9C9\uCC3D\uC790)"
@@ -2296,6 +2696,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_rectum
     english: Rectum
     meaning: "\uC9C1\uC7A5(\uACE7\uCC3D\uC790)"
@@ -2305,6 +2706,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_appendix
     english: Appendix
     meaning: "\uCDA9\uC218"
@@ -2314,6 +2716,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_anus
     english: Anus
     meaning: "\uD56D\uBB38"
@@ -2323,6 +2726,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_fundus
     english: Fundus
     meaning: "\uC704\uC800\uBD80"
@@ -2332,6 +2736,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uAC00\uC7A5 \uB192\uC740 \uC704\uCE58"
+    parts: []
   - id: med_cardiac_sphincter
     english: Cardiac sphincter
     meaning: "\uBD84\uBB38\uAD04\uC57D\uADFC"
@@ -2341,6 +2746,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_cardia
     english: Cardia
     meaning: "\uBD84\uBB38"
@@ -2350,6 +2756,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uC704\uC758 \uC2DC\uC791 \uBD80\uBD84"
+    parts: []
   - id: med_longitudinal_layer
     english: Longitudinal layer
     meaning: "\uC138\uB85C\uADFC\uC721\uCE35"
@@ -2359,6 +2766,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_body_stomach
     english: Body (stomach)
     meaning: "\uBAB8\uD1B5, \uC704\uCCB4\uBD80"
@@ -2368,6 +2776,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_circular_layer
     english: Circular layer
     meaning: "\uB3CC\uB9BC\uADFC\uC721\uCE35"
@@ -2377,6 +2786,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_oblique_layer
     english: Oblique layer
     meaning: "\uBE57\uADFC\uC721\uCE35"
@@ -2386,6 +2796,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_lesser_curvature
     english: Lesser curvature
     meaning: "\uC18C\uB9CC\uACE1"
@@ -2395,6 +2806,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uC6B0\uCE21\uC758 \uC9E7\uC740 \uB9CC\uACE1\uBD80\uC704"
+    parts: []
   - id: med_greater_curvature
     english: Greater curvature
     meaning: "\uB300\uB9CC\uACE1"
@@ -2404,6 +2816,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uC88C\uCE21\uC758 \uAE34 \uB9CC\uACE1\uBD80\uC704"
+    parts: []
   - id: med_pyloric_sphincter
     english: Pyloric sphincter
     meaning: "\uC720\uBB38\uAD04\uC57D\uADFC"
@@ -2413,6 +2826,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_pylorus
     english: Pylorus
     meaning: "\uC720\uBB38"
@@ -2422,6 +2836,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: "\uC2ED\uC774\uC9C0\uC7A5\uACFC \uC5F0\uACB0\uB418\uB294 \uBD80\uBD84"
+    parts: []
   - id: med_pylorus_antrum
     english: Pylorus antrum
     meaning: "\uC720\uBB38\uB3D9(\uC704\uB3D9)"
@@ -2431,6 +2846,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_rugae_of_mucosa
     english: Rugae of mucosa
     meaning: "\uC704\uC8FC\uB984"
@@ -2440,6 +2856,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_hard_palate
     english: Hard palate
     meaning: "\uACBD\uAD6C\uAC1C"
@@ -2449,6 +2866,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_soft_palate
     english: Soft palate
     meaning: "\uC5F0\uAD6C\uAC1C"
@@ -2458,6 +2876,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_palatine_tonsil
     english: Palatine tonsil
     meaning: "\uAD6C\uAC1C\uD3B8\uB3C4"
@@ -2467,6 +2886,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_uvula
     english: Uvula
     meaning: "\uBAA9\uC816"
@@ -2476,6 +2896,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_lingual_frenulum
     english: Lingual frenulum
     meaning: "\uC124\uC18C\uB300"
@@ -2485,6 +2906,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_cortex
     english: Renal cortex
     meaning: "\uCF69\uD325\uAC89\uC9C8, \uD53C\uC9C8"
@@ -2494,6 +2916,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_medulla
     english: Renal medulla
     meaning: "\uCF69\uD325\uC18D\uC9C8, \uC218\uC9C8"
@@ -2503,6 +2926,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_capsule
     english: Renal capsule
     meaning: "\uC2E0\uC7A5\uD53C\uB9C9, \uCF69\uD325\uD53C\uB9C9"
@@ -2512,6 +2936,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_minor_calyx
     english: Minor calyx
     meaning: "\uC791\uC740\uCF69\uD325\uC794, \uC18C\uC2E0\uBC30"
@@ -2521,6 +2946,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_major_calyx
     english: Major calyx
     meaning: "\uD070\uCF69\uD325\uC794, \uB300\uC2E0\uBC30"
@@ -2530,6 +2956,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_column
     english: Renal column
     meaning: "\uCF69\uD325\uAE30\uB465, \uC2E0\uC7A5\uC6D0\uC8FC"
@@ -2539,6 +2966,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_pyramid
     english: Renal pyramid
     meaning: "\uCF69\uD325\uD53C\uB77C\uBBF8\uB4DC, \uC2E0\uC7A5\uD53C\uB77C\uBBF8\uB4DC"
@@ -2548,6 +2976,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_papilla
     english: Renal papilla
     meaning: "\uCF69\uD325\uC720\uB450, \uC2E0\uC7A5\uC720\uB450"
@@ -2557,6 +2986,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_artery
     english: Renal artery
     meaning: "\uC2E0\uC7A5\uB3D9\uB9E5, \uCF69\uD325\uB3D9\uB9E5"
@@ -2566,6 +2996,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_vein
     english: Renal vein
     meaning: "\uC2E0\uC7A5\uC815\uB9E5, \uCF69\uD325\uC815\uB9E5"
@@ -2575,6 +3006,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_renal_pelvis
     english: Renal pelvis
     meaning: "\uC2E0\uC6B0, \uCF69\uD325\uAE54\uB54C\uAE30"
@@ -2584,6 +3016,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_ureter
     english: Ureter
     meaning: "\uC694\uAD00"
@@ -2593,6 +3026,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_kidney
     english: Kidney
     meaning: "\uCF69\uD325"
@@ -2602,6 +3036,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_adrenal_gland
     english: Adrenal gland
     meaning: "\uCF69\uD325\uC704\uC0D8(\uBD80\uC2E0)"
@@ -2611,6 +3046,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_hilum
     english: Hilum
     meaning: "\uCF69\uD325\uBB38"
@@ -2620,6 +3056,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_medulla
     english: Medulla
     meaning: "\uC18D\uC9C8"
@@ -2629,6 +3066,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_cortex
     english: Cortex
     meaning: "\uAC89\uC9C8"
@@ -2638,6 +3076,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_urinary_bladder
     english: Urinary bladder
     meaning: "\uBC29\uAD11"
@@ -2647,6 +3086,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_prostate_gland
     english: Prostate gland
     meaning: "\uC804\uB9BD\uC0D8"
@@ -2656,6 +3096,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_urethra
     english: Urethra
     meaning: "\uC694\uB3C4"
@@ -2665,6 +3106,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_urinary_meatus
     english: Urinary meatus
     meaning: "\uC694\uB3C4\uAD6C\uBA4D"
@@ -2674,6 +3116,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_ovary
     english: Ovary
     meaning: "\uB09C\uC18C"
@@ -2683,6 +3126,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_ovarian_fimbria
     english: Ovarian fimbria
     meaning: "\uB09C\uC18C\uC220"
@@ -2692,6 +3136,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_uterine_tube
     english: Uterine tube
     meaning: "\uB09C\uAD00, \uC790\uAD81\uAD00"
@@ -2701,6 +3146,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_rectouterine_pouch
     english: Rectouterine pouch
     meaning: "\uC9C1\uC7A5\uC790\uAD81\uC624\uBAA9"
@@ -2710,6 +3156,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_median_umbilical_ligament
     english: Median umbilical ligament
     meaning: "\uC815\uC911\uBC30\uAF3D\uC778\uB300"
@@ -2719,6 +3166,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_pubic_symphysis
     english: Pubic symphysis
     meaning: "\uB450\uB369\uACB0\uD569"
@@ -2728,6 +3176,7 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []
   - id: med_clitoris
     english: Clitoris
     meaning: "\uC74C\uD575"
@@ -2737,3 +3186,4 @@ MonoBehaviour:
     story: 0
     storyHeading: 
     note: 
+    parts: []

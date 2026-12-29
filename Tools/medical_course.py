@@ -8,6 +8,7 @@
   (Docs/단어_예비_의학.csv — 버전마다 위에서부터, group = 장 이름)
 - 설명(예: oste(bone·뼈) + itis(inflammation·염증))은 note 열 → 도감·단어 카드
 - 확인문제 → Assets/Data/Exams/medical_exam.csv (id·장 번호·장 이름·번호·문제·정답, 글자 그대로). 5지선다 보기는 게임이 문제 글에서 읽음 (ExamQuestion)
+- 조합 단어(an/emia)가 먼저 알아야 하는 조각(-emia)의 id = parts 열 (#348 의사 검수: 조각을 먼저 배우고 조합이 나오게) → 게임은 WordParts가 씀
 - 품사는 원본에 없어 비워 둠 (화면에도 안 나옴)
 
 사용: python Tools/medical_course.py [--apply]   (--apply 없으면 검사·미리보기만)
@@ -26,7 +27,7 @@ EXAMS = os.path.join(ROOT, "Assets", "Data", "Exams")
 RESERVE = os.path.join(ROOT, "Docs", "단어_예비_의학.csv")
 TIER1, TIER2 = 150, 300
 
-BOOK_HEADER = ["id", "english", "meaning", "pos", "example", "example_meaning", "story", "story_heading", "note"]
+BOOK_HEADER = ["id", "english", "meaning", "pos", "example", "example_meaning", "story", "story_heading", "note", "parts"]
 RESERVE_HEADER = ["id", "english", "meaning", "pos", "example", "example_meaning", "group", "note"]
 EXAM_HEADER = ["id", "chapter", "chapter_title", "number", "question", "answer"]
 
@@ -88,6 +89,65 @@ def build(chapters):
     return words, exams
 
 
+# '/'나 설명으로 조각이 안 나뉜 단어 — 조각을 직접 적음
+MORE_PARTS = {
+    "erythema": ["erythro-"], "melanin": ["melano-"], "melanoma": ["melano-", "-oma"], "purpura": ["purpuro-"],
+    "protodiastolic": ["primi-, proto-"], "cirrhosis of liver": ["xantho-, cirrho-"],
+}
+# 초원·서고 단어(an/emia …)가 쓰는 접두사는 원본에서 뒤쪽이라 숲 단어장에 들어감 → 초원·서고 맨 앞으로, 그만큼은 숲 단어장 맨 앞으로 (#348)
+EARLY = ["a-, an-", "dys-", "hyper-", "hypo-", "semi-, hemi-", "en-, em-, eso-, endo-", "peri-, para-, circum-", "leuk-, albino-"]
+LATER = ["anesthesia", "-trophy", "a/trophy", "hypo/trophy", "hyper/trophy", "dys/trophy", "-emesis", "hyper/emesis"]
+
+
+def split(words):
+    """(초원·서고 150, 숲~동굴 300, 예비)"""
+    tier1, tier2 = words[:TIER1], words[TIER1:TIER1 + TIER2]
+    early = [w for e in EARLY for w in tier2 if w["english"] == e]
+    later = [w for w in tier1 if w["english"] in LATER]
+    if len(early) != len(EARLY) or len(later) != len(LATER) or len(early) != len(later): sys.exit("EARLY·LATER가 단어장과 안 맞음")
+    return (early + [w for w in tier1 if w not in later], later + [w for w in tier2 if w not in early], words[TIER1 + TIER2:])
+
+
+# '-osis'가 둘: 증(症) / 증가증. 혈구 이름 뒤는 증가증
+INCREASE = "-osis (증가증)"
+
+
+def is_affix(english):
+    """조각인지: '-emia' · 'a-, an-' · 'dextr/o-' · '-al, -ic … (형용사 어미)'"""
+    names = [n.strip() for n in re.sub(r"\(.*?\)", "", english).split(",")]
+    return all(n.startswith("-") or n.endswith("-") for n in names)
+
+
+def link_parts(words):
+    """단어마다 parts = 먼저 알아야 하는 조각의 id 목록 (단어장에 조각으로 들어 있는 것만)"""
+    front, back, by_english = {}, {}, {w["english"]: w["id"] for w in words}
+    for w in words:
+        if not is_affix(w["english"]): continue
+        for name in re.sub(r"\(.*?\)", "", w["english"]).split(","):
+            name = name.strip().replace("/", "")
+            table, key = (back, name.strip("-")) if name.startswith("-") else (front, name.strip("-"))
+            table.setdefault(key, w["id"])
+            if table is front and key.endswith("o") and len(key) > 3: table.setdefault(key[:-1], w["id"])  # oligo- = olig/uria
+    front["par"], front["leuko"] = front["para"], front["leuk"]
+    for w in words:
+        w["parts"] = []
+        if is_affix(w["english"]): continue
+        found = [by_english[p] for p in MORE_PARTS.get(w["english"], [])]
+        if w["note"] and "+" in w["note"]:
+            pieces = [re.match(r"[a-z]*", p.strip()).group(0) for p in w["note"].split("+")]
+            chunks = [[p for p in pieces if len(p) > 1]]  # 연결모음 o 빼기
+        else:
+            chunks = [c.split("/") for c in re.sub(r"\(.*?\)", "", w["english"]).lower().split() if "/" in c]
+        for chunk in chunks:
+            for i, piece in enumerate(chunk):
+                if i < len(chunk) - 1 and piece in front: found.append(front[piece])
+                elif i > 0 and piece in back: found.append(back[piece])
+                elif piece == "om": found.append(back["oma"])  # my/om/ectomy
+                elif i > 0 and piece == "otomy": found.append(back["tomy"])
+            if chunk[-2:] == ["cyt", "osis"]: found[-1] = by_english[INCREASE]
+        w["parts"] = [p for p in dict.fromkeys(found) if p and p != w["id"]]
+
+
 def check(chapters, words, exams):
     problems = []
     rows = sum(len(t) for _, t, _ in chapters)
@@ -112,8 +172,9 @@ def write(path, header, rows):
 def main():
     chapters = parse()
     words, exams = build(chapters)
+    link_parts(words)
     problems = check(chapters, words, exams)
-    tier1, tier2, reserve = words[:TIER1], words[TIER1:TIER1 + TIER2], words[TIER1 + TIER2:]
+    tier1, tier2, reserve = split(words)
     print(f"장 {len(chapters)} · 용어 {sum(len(t) for _, t, _ in chapters)}줄 → 겹침 빼고 {len(words)}개 "
           f"(초원·서고 {len(tier1)} · 숲~동굴 {len(tier2)} · 예비 {len(reserve)}) · 확인문제 {len(exams)}")
     print("  초원·서고:", tier1[0]["english"], "…", tier1[-1]["english"], f"({tier1[-1]['group']})")
@@ -124,7 +185,7 @@ def main():
         print("(미리보기 — --apply로 씀)")
         return
     if problems: sys.exit("문제가 있어 쓰지 않음")
-    book = lambda ws: [[w["id"], w["english"], w["meaning"], "", "", "", "", "", w["note"]] for w in ws]
+    book = lambda ws: [[w["id"], w["english"], w["meaning"], "", "", "", "", "", w["note"], " ".join(w["parts"])] for w in ws]
     write(os.path.join(COURSES, "medical_tier1.csv"), BOOK_HEADER, book(tier1))
     write(os.path.join(COURSES, "medical_tier2.csv"), BOOK_HEADER, book(tier2))
     write(RESERVE, RESERVE_HEADER, [[w["id"], w["english"], w["meaning"], "", "", "", w["group"], w["note"]] for w in reserve])
