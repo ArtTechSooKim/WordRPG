@@ -60,9 +60,8 @@ namespace WordRPG.Game
             var candidates = Undiscovered(area, session.Vocabulary);
             if (candidates.Count == 0) return new DictionaryRead(DictionaryReadOutcome.AllDiscovered);
 
-            var ready = WordParts.Ready(candidates, area.Words.Words, session.Vocabulary); // 조각을 먼저 (#348)
-            if (ready.Count > 0) candidates = ready;
-            var word = candidates[rng.Next(candidates.Count)];
+            var word = WordParts.PickNew(candidates, area.Words.Words, session.Vocabulary, rng) // 조각 → 조합 (#349)
+                       ?? candidates[rng.Next(candidates.Count)];
             session.Vocabulary.Discover(word.Id, utcNow);
             session.World.MarkDictionaryRead(area.AreaId, DayKey(localNow));
             return new DictionaryRead(DictionaryReadOutcome.Discovered, word);

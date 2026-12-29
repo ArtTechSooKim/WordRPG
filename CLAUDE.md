@@ -87,8 +87,8 @@
      Active는 GameSession이 정함 (만들거나 불러오면 기본부터, `ChooseCourse`) — 테스트에서 바꾸면 TearDown에서 null로. 세이브 칸 course (빈 값 = 안 고름, 예전 세이브는 불러올 때 수능·내신).
      단어 = `Assets/Data/Words/Courses/{business|medical}_tier{1|2}.csv` (id 앞글자 biz_·med_, 기본 단어장과 같은 수 150·300 — WordCourseTests). 비즈니스 = Claude가 고르고 뜻을 씀 → 사용자 검수 (시판 단어장·학원 자료는 넣지 않음, GDD 11-2 — 사용자의 토익 목록은 어려운 정도만 참고, 단어를 옮기지 않음).
      **의학 = 의대생 '의학용어 암기장' 그대로** (#280 사용자, GDD 9-16 — 원본 `Docs/의학용어_원본.html` → `python Tools/medical_course.py --apply`, 장 순서·글자 그대로 — 뜻을 고치거나 검수로 바꾸지 말 것. 설명 = 단어 칸 `note`(도감·단어 카드). 쉬운 말·같은 뜻·품사 규칙은 의학엔 안 씀).
-     **조각을 먼저, 조합은 나중에** (#348 의사 검수 — 사용자 대신 전문의가 재검수): 'an/emia'는 'a-, an-'·'-emia'를 만난 뒤에만 새 단어로 나옴. 데이터 = 단어 CSV `parts` 열(조각 id, `medical_course.py`가 만듦 — 초반 단어가 쓰는 접두사 8개는 EARLY로 초원·서고 단어장에),
-     규칙 `WordParts`(전투 출제·호기심 물약·보스의 사전). 조각은 같은 단어장 안에 있어야 함(다른 단어장 조각은 막지 않음). 새 단어를 고르는 곳을 만들면 `WordParts.Ready`를 거칠 것.
+     **조각 → 그 조각이 든 단어** (#348·#349 의사 검수 — 사용자 대신 전문의가 재검수): 새 조각(endo-)을 알면 바로 다음 새 단어 = 그 조각이 든 단어(endo/cardium), 그 뒤엔 해금된 단어 사이에 새 조각이 1/3쯤 섞임. 조합은 조각을 **하나라도** 알아야 나옴(anuria = an- 또는 -uria). 데이터 = 단어 CSV `parts` 열(조각 id, `medical_course.py`가 만듦 — 초반 단어가 쓰는 접두사 8개는 EARLY로 초원·서고 단어장에),
+     규칙 `WordParts`(전투 출제·호기심 물약·보스의 사전). 새 단어를 고르는 곳을 만들면 `WordParts.PickNew`를 거칠 것.
      단어 문제 시간 = 단어장 `extraAnswerSeconds`(#289 사용자 — 의학 +5초: 전투 10 → 15 · 선제공격 6 → 11, 크리티컬 3초는 그대로) → `WordCourses.ExtraAnswerSeconds`를 `BattleConfig.AnswerTimeLimitSeconds`·`Preemptive.AnswerSeconds`가 더함.
      **확인문제** (#280·#281): 의대생이 장마다 만든 문제 221개 = `Assets/Data/Exams/medical_exam.csv` → `ExamBook`(임포터 `ExamCsvImporter`), 단어장 `WordCourse.exams`·`examAreas`(지역 areaId → 장 번호: 서고 2~4 · 숲 5~7 · 정글 8~10 · 동굴 11~13), `WordCourses.ExamFor(areaId)`.
      규칙 `ExamQuestion`(5지선다 ①~⑤·[보기] 목록을 화면용으로 읽기만) · `ExamQuiz`(보기 만들기). **내는 곳은 힐끔해골뿐** (#281 사용자 — 친구(의대생) 의견: 단어만 외우는 사람은 못 풂, 보스·몹·석판·반딧돌엔 넣지 말 것):

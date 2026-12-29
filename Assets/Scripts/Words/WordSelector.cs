@@ -6,7 +6,7 @@ namespace WordRPG.Words
     // 다음에 출제할 단어를 고른다. 우선순위:
     //  1. 오답 노트  2. 복습 시기가 된 단어  3. 새 단어 (학습 중인 단어가 너무 많지 않을 때)
     //  4. 이미 본 단어 중 숙련도가 낮은 것  5. 아무 단어
-    // 새 단어는 조각을 먼저 (#348 WordParts): 조각을 모르는 조합 단어는 다른 낼 단어가 하나도 없을 때만.
+    // 새 단어는 조각 → 그 조각이 든 단어로 이어짐 (#349 WordParts). 막 알게 된 조각의 단어는 복습보다 먼저, 학습 중인 단어가 꽉 차도 하나는 더
     // 각 단계에서 최근에 낸 단어는 건너뛰어 같은 단어가 연달아 나오지 않게 한다
     public class WordSelector
     {
@@ -42,15 +42,15 @@ namespace WordRPG.Words
                 else seen.Add(word);
             }
 
-            var ready = WordParts.Ready(fresh, words, progress);
-            WordEntry picked;
+            WordEntry picked = null;
             if (wrongNote.Count > 0) picked = PickRandom(wrongNote, rng);
+            else if (learningCount <= maxWordsInLearning && WordParts.FollowUp(fresh, words, progress, rng) is WordEntry next) picked = next;
             else if (due.Count > 0) picked = PickLowestLevel(due, progress, rng);
-            else if (ready.Count > 0 && learningCount < maxWordsInLearning) picked = PickRandom(ready, rng);
-            else if (seen.Count > 0) picked = PickLowestLevel(seen, progress, rng);
-            else if (ready.Count > 0) picked = PickRandom(ready, rng);
-            else if (fresh.Count > 0) picked = PickRandom(fresh, rng);
-            else picked = words[rng.Next(words.Count)]; // 단어 수가 최근 기록보다 적을 때
+            else if (learningCount < maxWordsInLearning) picked = WordParts.PickNew(fresh, words, progress, rng);
+
+            if (picked == null && seen.Count > 0) picked = PickLowestLevel(seen, progress, rng);
+            picked ??= WordParts.PickNew(fresh, words, progress, rng);
+            picked ??= words[rng.Next(words.Count)]; // 단어 수가 최근 기록보다 적을 때
 
             Remember(picked.Id);
             return picked;
@@ -66,8 +66,8 @@ namespace WordRPG.Words
                 if ((p == null || p.Level == MasteryLevel.New) && !recent.Contains(word.Id)) fresh.Add(word);
             }
             if (fresh.Count == 0) return null;
-            var ready = WordParts.Ready(fresh, words, progress);
-            var picked = PickRandom(ready.Count > 0 ? ready : fresh, rng);
+            var picked = WordParts.PickNew(fresh, words, progress, rng);
+            if (picked == null) return null;
             Remember(picked.Id);
             return picked;
         }

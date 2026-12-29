@@ -230,7 +230,7 @@ namespace WordRPG.Tests
             }
         }
 
-        // #348 의사 검수: 진짜 의학 단어장을 끝까지 풀어 보면 조합 단어는 늘 그 조각을 만난 뒤에 나오고, 못 만나는 단어는 없다
+        // #348·#349 의사 검수: 진짜 의학 단어장을 끝까지 풀어 보면 조합 단어는 늘 조각을 하나라도 안 뒤에 나오고, 못 만나는 단어는 없다
         [Test]
         public void MedicalPartsAlwaysComeBeforeTheWordsMadeOfThem()
         {
@@ -260,13 +260,43 @@ namespace WordRPG.Tests
                     {
                         var word = selector.SelectNext(book, progress, now, rng);
                         if (progress.GetLevel(word.Id) == MasteryLevel.New)
-                            foreach (var part in word.Parts)
-                                Assert.AreNotEqual(MasteryLevel.New, progress.GetLevel(part), $"{word.English}가 조각 {part}보다 먼저 나옴");
+                            Assert.IsTrue(WordParts.IsUnlocked(word, book, progress), $"{word.English}: 조각을 하나도 모르는데 나옴");
                         progress.RecordAnswer(word.Id, rng.Next(4) != 0, now, rules);
                         now = now.AddMinutes(1);
                     }
                     Assert.IsFalse(book.Any(w => progress.GetLevel(w.Id) == MasteryLevel.New), "끝까지 못 만나는 단어가 있음");
                 }
+            }
+        }
+
+        // #349: 초원에서 다 맞히며 나아가면 조각만 줄줄이 나오지 않는다 — 새 조각 바로 다음 새 단어는 그 조각이 든 단어
+        [Test]
+        public void MedicalPiecesAreFollowedByTheirWords()
+        {
+            var database = RealDatabase();
+            var book = database.FindCourse("medical").BookFor(database.BaseWordBooks().OrderBy(b => b.Tier).First()).OwnWords;
+            for (int seed = 1; seed <= 20; seed++)
+            {
+                var progress = new VocabularyProgress();
+                var rng = new System.Random(seed);
+                var selector = new WordSelector();
+                var now = Now;
+                var order = new List<WordEntry>();
+                for (int i = 0; i < 5000 && order.Count < 60; i++)
+                {
+                    var word = selector.SelectNext(book, progress, now, rng);
+                    if (progress.GetLevel(word.Id) == MasteryLevel.New) order.Add(word);
+                    progress.RecordAnswer(word.Id, true, now, new MasteryRules());
+                    now = now.AddSeconds(10);
+                }
+                Assert.AreEqual(60, order.Count);
+                for (int i = 0; i + 1 < order.Count; i++)
+                {
+                    var piece = order[i];
+                    bool hasNew = book.Any(w => w.Parts.Contains(piece.Id)) && !order.Take(i).Any(w => w.Parts.Contains(piece.Id));
+                    if (hasNew) CollectionAssert.Contains(order[i + 1].Parts.ToList(), piece.Id, $"{piece.English} 다음 = {order[i + 1].English}");
+                }
+                if (seed <= 3) TestContext.WriteLine($"SEQ{seed}: " + string.Join(" → ", order.Take(24).Select(w => $"{w.English} {w.Meaning}")));
             }
         }
 

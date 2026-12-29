@@ -21,7 +21,7 @@ namespace WordRPG.Words
         [SerializeField] private string storyHeading;
         [Tooltip("설명 (#280 의학 용어: 'oste(bone·뼈) + itis(inflammation·염증)' 같은 풀이). 도감·단어 카드에 보임")]
         [SerializeField] private string note;
-        [Tooltip("먼저 알아야 하는 조각 단어의 id (#348 의학 용어: an/emia ← a-, an- · -emia). 비면 언제든 나옴 — 규칙 WordParts")]
+        [Tooltip("이 단어를 이루는 조각 단어의 id (#348 의학 용어: an/emia ← a-, an- · -emia). 하나라도 알아야 나옴, 비면 언제든 — 규칙 WordParts")]
         [SerializeField] private List<string> parts = new List<string>();
 
         public string Id => id;
