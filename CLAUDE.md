@@ -192,7 +192,7 @@
      (#342 사용자가 고름: 사람 얼굴 같은 건 흉측 → **무섭기보다 멋있게** — 후보 A 투구 무사의 넓은 얼굴 + 후보 B의 입(톱니 집게·작은 턱판), 살짝 아래에서 올려다봄, 배 없이 얼굴·턱만(배 자리는 검게), 뿔은 위로 서서 끝이 보는 쪽으로 굽음. 게임 에셋처럼 점이 굵게 가로 72점·13색 — 정교하게 다시 그리지 말 것).
      레일 추격 카메라 14칸(예전 11 — 지네가 화면 밖이었음). 소리 Heartbeat·CentipedeHiss·CentipedeBite. 크기를 정해 내는 소리 = `Sound.PlaySoft` (`Sound.Play`의 둘째 값은 음높이). 숫자를 바꾸면 EditMode ChaseProwlTests.
      **떨어짐·괴성** (#352 사용자 '떨어지는 걸 안 보여줘서 죽은 줄 모름 · 잡혔을 때 괴물 소리가 안 남'): 갈림길을 놓치면 `FallIntoPit` = 레일 끝을 미끄러져 넘음 → 허공에서 '으아아아아!!' → 돌며 작고 어둡게(`RidingCart.Tumble`, 되돌리기 `StandUp`) → 아래에서 '쿵'.
-     잡히면 음악이 뚝(`Sound.Hush`) → 0.4초 정적 → 얼굴이 덮치는 **그 순간** `Sfx.CentipedeScreech`(`CentipedeFace.Bite`) → 턱 '콱'. 잡힐 때 으르렁(CentipedeGrowl)은 뺌 — 얼굴보다 먼저 나서 놀람이 사라졌음
+     잡히면 음악이 뚝(`Sound.Hush`) → 0.4초 정적 → 얼굴이 덮치는 **그 순간** `Sfx.CentipedeScreech`(`CentipedeFace.Bite`) → 턱 '콱'. 잡힐 때 으르렁(CentipedeGrowl)은 뺌 — 얼굴보다 먼저 나서 놀람이 사라졌음. 달리는 광차의 자리는 `CartBottom(cart)` — `cart.transform.position`은 늘 맵 원점이라 쓰지 말 것
      피·잔인한 그림은 넣지 말 것 (어린 사용자도 있음 — 심사 때 나이 등급 '공포' 문항 확인)
      **등장을 감추기** (#346 사용자 '지네가 처음부터 보이니까 별로 안 무서워 — 처음에는 가리고 등장씬 뒤에 도망'): 화면 `FieldScreen.BossEntrance`, 규칙 `Field/BossRoom`(방 = 문·바위를 넘지 않고 닿는 곳 · 안쪽 횃불 · 뚫고 나올 벽 · 발톱 자국 벽) · `Game/Mine.cs` `BossReveal`.
      보스 방엔 지네가 없고 갉아 먹다 만 낱말석 더미(Field/gnawed_ore, BossEncounter fieldSize 3×2)뿐 — 들어서면 안쪽 횃불 하나가 켜짐·가끔 돌가루. 보스 이름은 처음 나타날 때까지 '???'(이름표·지도·목표 — **보스 이름을 화면에 쓸 땐 `BossReveal.NameOf`**, 만나기 전에 읽는 글에 '지네'를 쓰지 말 것 — MineDataTests).
