@@ -277,18 +277,19 @@ namespace WordRPG.UI
             enemiesAway = false;
         }
 
-        // 기술(과 대상)이 정해짐: 주인공의 공격 기술이면 강도를 고르고(설정에서 정해 뒀으면 그 강도로 #147), 아니면 바로 문제로
+        // 기술(과 대상)이 정해짐: 주인공의 공격 기술이면 강도를 고르고(설정에서 정해 뒀으면 그 강도로 #147), 아니면 바로 문제로.
+        // 첫 전투들(강도 고르기가 열리기 전)에는 묻지만 않을 뿐, 설정에서 정한 강도는 처음부터 지킨다 (#350)
         private void Commit(SkillData skill, BattleUnit target)
         {
-            if (engine.CurrentActor.IsPlayerSide && BattleEngine.CanChooseIntensity(skill) && battleConfig.MaxIntensity > 1 && IntensityUnlocked)
+            if (engine.CurrentActor.IsPlayerSide && BattleEngine.CanChooseIntensity(skill) && battleConfig.MaxIntensity > 1)
             {
                 int fixedIntensity = settings != null ? Mathf.Min(settings.BattleIntensity, battleConfig.MaxIntensity) : 0;
-                if (fixedIntensity == 0)
+                if (fixedIntensity == 0 && IntensityUnlocked)
                 {
                     ShowIntensityMenu(skill, target);
                     return;
                 }
-                pickedIntensity = fixedIntensity;
+                pickedIntensity = Mathf.Max(1, fixedIntensity);
             }
             pickedTarget = target;
             pickedSkill = skill;

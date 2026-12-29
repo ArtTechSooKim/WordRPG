@@ -773,6 +773,51 @@ namespace WordRPG.Tests
             Object.Destroy(go);
         }
 
+        // #350: 처음 하는 사람(강도 고르기가 열리기 전, 전투 2번 전)도 설정에서 ×2를 골랐으면 그대로 — 예전엔 조용히 무시돼 단어 하나로 때렸음
+        [UnityTest]
+        public IEnumerator FixedIntensityWorksFromTheVeryFirstBattle()
+        {
+            var strike = TestData.Skill("strike", SkillKind.Damage, SkillTarget.SingleEnemy, 40).Set("displayName", "찌르기");
+            var hero = Hero(new MonsterStats(500, 30, 10), strike);
+            var tank = TestData.Species("tank", new MonsterStats(9999, 1, 50), new MonsterStats(0, 0, 0), strike);
+            var go = new GameObject("FirstBattleIntensityTest");
+            var screen = go.AddComponent<BattleScreen>();
+            var session = GameSession.NewGame(hero, 1);
+            Assert.AreEqual(0, session.Record.BattlesFought);
+            screen.SetGuide(GuideHints.Create(go.transform)); // 안내가 켜진 필드처럼
+            screen.Configure(Table(tank), Words(), session, animScale: 0.01f, gameSettings: new GameSettings { BattleIntensity = 4 });
+            yield return null;
+            yield return null;
+
+            ActiveButton(screen.transform, "SkillButton_0").onClick.Invoke();
+            int enemyHp = screen.Engine.Enemies[0].Hp;
+            for (int answered = 1; answered <= 4; answered++)
+            {
+                for (int frame = 0; frame < 600 && ActiveButton(screen.transform, "Choice_0") == null; frame++)
+                {
+                    ActiveButton(screen.transform, "CardConfirmButton")?.onClick.Invoke();
+                    yield return null;
+                }
+                Assert.AreEqual(4, screen.Engine.Intensity, "설정한 ×2 = 단어 4개");
+                Assert.AreEqual(enemyHp, screen.Engine.Enemies[0].Hp, $"단어 {answered - 1}개로는 때리지 않음");
+                var question = screen.Engine.CurrentQuestion;
+                ActiveButton(screen.transform, $"Choice_{question.CorrectIndex}").onClick.Invoke();
+                for (int frame = 0; frame < 600 && screen.Engine.CurrentQuestion == question; frame++) yield return null;
+                for (int frame = 0; frame < 600 && answered < 4 && !ReadyForNext(screen, question); frame++) yield return null;
+            }
+            Assert.Less(screen.Engine.Enemies[0].Hp, enemyHp, "4개를 다 맞히면 때림");
+            Object.Destroy(go);
+        }
+
+        // 다음 단어의 카드나 문제가 화면에 떴는지 (앞 문제의 보기 버튼을 다시 누르지 않게)
+        private static bool ReadyForNext(BattleScreen screen, QuizQuestion last)
+        {
+            var next = screen.Engine.CurrentQuestion;
+            if (next == null || next == last) return false;
+            if (ActiveButton(screen.transform, "CardConfirmButton") != null) return true;
+            return AllText(screen.transform.Find("BattleCanvas/SafeArea/Bottom/QuizPanel")).Contains(next.Prompt) && ActiveButton(screen.transform, "Choice_0") != null;
+        }
+
         [UnityTest]
         public IEnumerator ChargedAttackAsksTwoWordsAndShowsProgress()
         {
