@@ -316,7 +316,6 @@ namespace WordRPG.UI
         {
             transitioning = true;
             ChasesCaught++;
-            Sound.Play(Sfx.CentipedeGrowl);
             StartCoroutine(ShakeCamera(0.5f, 0.2f));
             ShowToast($"{area.Boss.Species.DisplayName}에게 잡혔다!", 2f);
             yield return Bitten(player.position); // 얼굴이 덮치고 턱이 콱 (#341)

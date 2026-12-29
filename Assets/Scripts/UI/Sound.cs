@@ -53,11 +53,12 @@ namespace WordRPG.UI
         CartStop,         // 광차가 막이에 부딪혀 멈춤 '덜컹 쿵'
         LadderStep,       // 사다리 한 칸 '톡'
         CentipedeSkitter, // 지네 다리 '사사삭' — 바짝 따라붙었을 때
-        CentipedeGrowl,   // #330: 짧은 으르렁 — 틀렸을 때·잡혔을 때·땅속으로 (큰 포효 '쿠오..!!!' CentipedeRoar는 깨어남·페이즈가 바뀔 때만)
+        CentipedeGrowl,   // #330: 짧은 으르렁 — 틀렸을 때·땅속으로 (큰 포효 '쿠오..!!!' CentipedeRoar는 깨어남·페이즈가 바뀔 때만)
         // #341 사용자 '진짜 공포스럽게' (make_skill_sfx.py)
         Heartbeat,        // 심장박동 '쿵-쿵' — 지네가 가까울수록 빠르고 크게 (ChaseDread)
         CentipedeHiss,    // 벽을 타고 오르며 '쉬이익—칵칵'
-        CentipedeBite     // 잡힘 — 얼굴이 덮치며 턱이 '콱!'
+        CentipedeBite,    // 잡힘 — 얼굴이 덮치며 턱이 '콱!'
+        CentipedeScreech  // 잡힘 — 얼굴이 덮치는 순간 '크아아악!' (#352 사용자: 놀래키는 소리)
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.
@@ -244,6 +245,16 @@ namespace WordRPG.UI
             music.Pause();
             fadingIn = false;
             resumeAt = Time.unscaledTime + clip.length;
+        }
+
+        // 음악을 뚝 끊었다가 seconds초 뒤 서서히 다시 (#352): 잡히거나 떨어지는 순간의 정적 — 바로 뒤 괴성이 묻히지 않고 더 놀람.
+        // 그 사이에 다른 곡을 틀면(PlayMusic) 그 곡이 바로 나옴
+        public static void Hush(float seconds)
+        {
+            if (!Application.isPlaying || !Ensure() || music.clip == null) return;
+            music.Pause();
+            fadingIn = false;
+            resumeAt = Mathf.Max(resumeAt, Time.unscaledTime + seconds);
         }
 
         // 'Sound' 오브젝트가 매 프레임 부른다: 징글이 끝났으면 음악을 다시 틀고 서서히 키운다

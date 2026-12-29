@@ -472,11 +472,12 @@ namespace WordRPG.UI
             Destroy(gameObject);
         }
 
-        // 잡힘: 확 덮침 → 턱이 콱 → 검은 화면 (부른 쪽이 어두워지는 막을 덮은 뒤 치움)
+        // 잡힘: '크아아악!' 확 덮침 → 턱이 콱 → 검은 화면 (부른 쪽이 어두워지는 막을 덮은 뒤 치움)
         public IEnumerator Bite(float scale)
         {
             dark.color = Black; // 벌린 입 속도 새까맣게
             face.color = eyes.color = Color.white;
+            Sound.Play(Sfx.CentipedeScreech); // 얼굴과 같은 순간에 (#352 — 예전엔 턱이 닫히는 작은 소리뿐)
             float lunge = 0.16f * scale;
             for (float t = 0f; t < lunge; t += Time.unscaledDeltaTime)
             {
@@ -486,7 +487,7 @@ namespace WordRPG.UI
             }
             Sound.Play(Sfx.CentipedeBite);
             Haptics.Vibrate();
-            float hold = 0.3f * scale;
+            float hold = 0.5f * scale; // 괴성이 가장 큰 동안(0.6초) 얼굴이 보이게 (#352, 예전 0.3)
             for (float t = 0f; t < hold; t += Time.unscaledDeltaTime)
             {
                 Pose(BiteSize, Jitter(t / scale, 34f * (1f - t / hold)));

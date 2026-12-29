@@ -495,17 +495,7 @@ namespace WordRPG.UI
                 case DeepCatch.Fell:
                     what = "레일이 끊겨 떨어졌다!";
                     hint = "위 레일은 끊겨 있어 — [선로 바꾸기]를 꼭 눌러!";
-                    Sound.Play(Sfx.Fail);
-                    Sound.Play(Sfx.FallWhoosh);
-                    float drop = 0.4f * animationScale;
-                    var from = at;
-                    for (float t = 0f; t < drop; t += Time.unscaledDeltaTime)
-                    {
-                        float k = t / drop;
-                        cart.transform.localScale = Vector3.one * (1f - 0.7f * k);
-                        PlaceTunnelCart(cart, from + new Vector3(0.8f * k, -0.6f * k, 0f) - new Vector3(0f, 0.5f, 0f));
-                        yield return null;
-                    }
+                    yield return FallIntoPit(cart);
                     break;
                 case DeepCatch.Ambushed:
                     what = $"땅속에서 {UiKit.WithJosa(name, "이", "가")} 덮쳤다!";
@@ -526,19 +516,79 @@ namespace WordRPG.UI
                     if (centipede != null) centipede.MoveTo(at);
                     break;
             }
-            Sound.Play(Sfx.CentipedeGrowl);
-            StartCoroutine(ShakeCamera(0.5f, 0.2f));
+            if (run.Catch != DeepCatch.Fell) StartCoroutine(ShakeCamera(0.5f, 0.2f));
             ShowToast(what, 2f);
-            if (run.Catch == DeepCatch.Fell) yield return WaitUnscaled(0.9f);
+            if (run.Catch == DeepCatch.Fell) yield return WaitUnscaled(1f); // 텅 빈 낭떠러지를 보며 — 떨어졌다는 걸 알 틈
             else yield return Bitten(at); // 얼굴이 덮치고 턱이 콱 (#341)
             var fade = GateCutscene.Create(transform);
             yield return fade.Fade(0f, 1f, 0.35f * animationScale);
             EndBite();
-            cart.transform.localScale = Vector3.one;
+            StandUpCart(cart);
             yield return fade.Fade(1f, 0f, 0.35f * animationScale);
             Destroy(fade.gameObject);
             transitioning = true;
             ShowToast("이 구간 처음부터 다시!" + (hint.Length > 0 ? $"\n{hint}" : ""), 3f);
+        }
+
+        // 끊긴 레일에서 떨어짐 (#352 사용자: 떨어지는 게 안 보여서 죽은 줄 모름 — 예전엔 0.4초 동안 작아지기만):
+        // 레일 끝을 넘어 미끄러짐 → 허공에서 덜컥 멈춰 '으아아아!' → 빙글 돌며 까만 바닥으로 점점 작게 → 아래에서 '쿵' + 먼지
+        private IEnumerator FallIntoPit(GameObject cart)
+        {
+            var edge = TunnelPoint(DeepTunnel.BrokenFrom - 0.5f, DeepTunnel.UpperRow);
+            var air = TunnelPoint(DeepTunnel.BrokenFrom + 2.5f, DeepTunnel.UpperRow);  // 동료 광차까지 낭떠러지 위
+            var bottom = TunnelPoint(DeepTunnel.BrokenFrom + 3f, DeepTunnel.UpperRow - 0.6f);
+            var ride = cart.GetComponent<RidingCart>();
+            Sound.Hush(4f * animationScale);
+            Sound.Play(Sfx.CartStop); // 바퀴가 레일 끝을 벗어남 '덜컹'
+            StartCoroutine(ShakeCamera(0.25f, 0.12f));
+            StartCoroutine(FieldFx.Play(transform, edge + new Vector3(0.3f, -0.4f, 0f), Fx.Spark, 0.9f, animationScale, 13, tint: new Color(1f, 0.8f, 0.45f)));
+            float slip = 0.35f * animationScale;
+            for (float t = 0f; t < slip; t += Time.unscaledDeltaTime)
+            {
+                float k = t / slip;
+                PlaceTunnelCart(cart, Vector3.Lerp(edge, air, 1f - (1f - k) * (1f - k)));
+                yield return null;
+            }
+
+            bubble.Say(FallCry, 0.9f);
+            LastMineLine = FallCry;
+            float hang = 0.5f * animationScale;
+            for (float t = 0f; t < hang; t += Time.unscaledDeltaTime)
+            {
+                PlaceTunnelCart(cart, air + new Vector3(Mathf.Sin(t / animationScale * 70f) * 0.05f, 0f, 0f));
+                yield return null;
+            }
+
+            PitFalls++;
+            Sound.Play(Sfx.FallWhoosh);
+            Haptics.Vibrate();
+            float drop = 0.95f * animationScale;
+            for (float t = 0f; t < drop; t += Time.unscaledDeltaTime)
+            {
+                float k = t / drop, fall = k * k; // 점점 빨리
+                var at = Vector3.Lerp(air, bottom, fall);
+                PlaceTunnelCart(cart, at);
+                if (ride != null) ride.Tumble(at, at + Vector3.left * FieldFollower.Gap, Mathf.Lerp(1f, 0.1f, fall), -200f * fall, 0.85f * fall);
+                yield return null;
+            }
+            cart.SetActive(false); // 어둠 속으로 사라짐
+            bubble.Hide();
+            yield return WaitUnscaled(0.3f);
+            Sound.Play(Sfx.SkillHeavy); // 한참 아래에서 '쿵'
+            StartCoroutine(ShakeCamera(0.35f, 0.16f));
+            StartCoroutine(FieldFx.Play(transform, bottom, Fx.Dust, 1.4f, animationScale, 13, tint: new Color(0.6f, 0.55f, 0.52f)));
+        }
+
+        private const string FallCry = "으아아아아!!";
+        public int PitFalls { get; private set; } // 테스트용 — 낭떠러지로 떨어지는 모습을 보여 준 수
+
+        // 떨어지며 돌아가고 어두워진 광차를 원래대로 (다시 하기)
+        private static void StandUpCart(GameObject cart)
+        {
+            cart.SetActive(true);
+            cart.transform.localScale = Vector3.one;
+            var ride = cart.GetComponent<RidingCart>();
+            if (ride != null) ride.StandUp();
         }
 
         // 다시 하기: 광차는 그 페이즈 시작 자리, 지네는 그 뒤 레일 위에 곧게

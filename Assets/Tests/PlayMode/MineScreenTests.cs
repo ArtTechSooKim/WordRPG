@@ -619,10 +619,24 @@ namespace WordRPG.Tests
             yield return FaceStick(field, Direction.Up);
             yield return PressConfirm(field);
             yield return ChaseThrough(field, () => field.DeepCatches == 0, true, pressSwitch: false, maxSeconds: 40f);
+            // 떨어지는 모습이 보임 (#352 사용자: 화면만 바뀌어 죽은 줄 모름) — 비명 → 작아지고 돌며 어두워짐 → 쿵
+            var sounds = new System.Collections.Generic.List<Sfx>();
+            Sound.Recorder = (s, _) => sounds.Add(s);
+            var cart = field.GetComponentInChildren<RidingCart>();
+            yield return WaitFor(() => field.PitFalls == 1 && cart.transform.localScale.x < 0.8f, 5f);
+            Assert.Less(cart.transform.localScale.x, 0.8f, "멀어지며 작아짐");
+            Assert.AreNotEqual(0f, cart.transform.localEulerAngles.z, "빙글 돎");
+            Assert.AreEqual("으아아아아!!", field.LastMineLine);
             Assert.AreEqual(1, field.DeepCatches);
             Assert.AreEqual(DeepCatch.Fell, field.LastDeepCatch, "위 레일은 끊겨 있음 — 꼭 갈아타야 함 (사용자)");
             Assert.AreEqual(0, field.ChasesCaught, "보스 방으로 돌아가지 않음");
             yield return WaitFor(() => field.DeepRuns == 2, 5f);
+            Sound.Recorder = null;
+            CollectionAssert.IsSubsetOf(new[] { Sfx.FallWhoosh, Sfx.SkillHeavy }, sounds);
+            CollectionAssert.DoesNotContain(sounds, Sfx.CentipedeScreech, "떨어진 것 — 잡힌 게 아님");
+            Assert.IsTrue(cart.gameObject.activeSelf);
+            Assert.AreEqual(1f, cart.transform.localScale.x, 1e-4f, "광차는 다시 원래대로");
+            Assert.AreEqual(0f, cart.transform.localEulerAngles.z, 1e-3f);
             Assert.AreEqual(2, field.CurrentDeep.Phase, "그 페이즈 처음부터 (사용자)");
             Assert.AreEqual(DeepTunnel.LandX, field.CurrentDeep.X, 0.5f);
             StringAssert.Contains("선로 바꾸기", field.ToastMessage, "도움말");
@@ -647,6 +661,8 @@ namespace WordRPG.Tests
             yield return PressConfirm(field);
             StringAssert.Contains("이 광차로 도망쳐야겠어", field.LastMineLine);
             Assert.AreEqual(0, field.CartRides, "보스를 이기기 전엔 그냥 못 탐");
+            var sounds = new System.Collections.Generic.List<Sfx>();
+            Sound.Recorder = (s, _) => sounds.Add(s);
 
             yield return new WaitForSecondsRealtime(0.6f);
             yield return FaceStick(field, Direction.Up);
@@ -654,6 +670,10 @@ namespace WordRPG.Tests
             yield return WaitFor(() => field.CurrentChase != null, 3f);
             yield return AnswerWhile(field, () => field.CurrentChase != null, false);
             yield return WaitFor(() => !field.IsChasing, 5f);
+            Sound.Recorder = null;
+            int screech = sounds.IndexOf(Sfx.CentipedeScreech);
+            Assert.GreaterOrEqual(screech, 0, "얼굴이 덮치는 순간 괴성 (#352 사용자)");
+            Assert.Greater(sounds.IndexOf(Sfx.CentipedeBite), screech, "그다음 턱이 콱");
             Assert.AreEqual(1, field.ChasesCaught, "다 틀리면 잡힘");
             Assert.AreEqual(0, field.ChasesEscaped);
             Assert.IsFalse(session.World.IsBossDefeated(area.BossId));

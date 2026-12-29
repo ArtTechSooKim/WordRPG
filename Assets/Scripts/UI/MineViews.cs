@@ -200,9 +200,33 @@ namespace WordRPG.UI
             lead.Group.sortingOrder = tailInFront ? Order : FrontOrder;
         }
 
+        // 낭떠러지로 떨어짐 (#352): 작아지고(멀어짐) 두 대가 같이 돌며 어두워짐
+        public void Tumble(Vector3 leadCenter, Vector3 tailCenter, float scale, float angle, float dark)
+        {
+            StandUp();
+            transform.localScale = Vector3.one * scale;
+            Place(leadCenter, leadCenter + (tailCenter - leadCenter) * scale);
+            transform.RotateAround(leadCenter, Vector3.forward, angle);
+            Tint(Color.Lerp(Color.white, Color.black, dark));
+        }
+
+        public void StandUp()
+        {
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.identity;
+            transform.localScale = Vector3.one;
+            Tint(Color.white);
+        }
+
+        private void Tint(Color color)
+        {
+            foreach (var car in new[] { lead, tail })
+                if (car != null) car.Back.color = car.Rider.color = car.Front.color = color;
+        }
+
         private static void PlaceCar(Car car, Vector3 center)
         {
-            var bottom = center + new Vector3(0f, -0.5f, 0f);
+            var bottom = center + new Vector3(0f, -0.5f * car.Root.lossyScale.y, 0f);
             car.Root.position = bottom;
             car.Rider.transform.position = bottom + new Vector3(0f, (RimFromBottom - SeatSink) / 16f * car.Root.lossyScale.y, 0f);
         }

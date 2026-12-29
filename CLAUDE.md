@@ -191,6 +191,8 @@
      처음 나타날 때 얼굴이 덮치며 포효(`CentipedeFace.Rise` — 순서는 아래 #346) · 잡힐 때 = 얼굴이 확 + 턱 '콱'(`Bite`). 얼굴 그림 = `python Tools/make_centipede_face.py`
      (#342 사용자가 고름: 사람 얼굴 같은 건 흉측 → **무섭기보다 멋있게** — 후보 A 투구 무사의 넓은 얼굴 + 후보 B의 입(톱니 집게·작은 턱판), 살짝 아래에서 올려다봄, 배 없이 얼굴·턱만(배 자리는 검게), 뿔은 위로 서서 끝이 보는 쪽으로 굽음. 게임 에셋처럼 점이 굵게 가로 72점·13색 — 정교하게 다시 그리지 말 것).
      레일 추격 카메라 14칸(예전 11 — 지네가 화면 밖이었음). 소리 Heartbeat·CentipedeHiss·CentipedeBite. 크기를 정해 내는 소리 = `Sound.PlaySoft` (`Sound.Play`의 둘째 값은 음높이). 숫자를 바꾸면 EditMode ChaseProwlTests.
+     **떨어짐·괴성** (#352 사용자 '떨어지는 걸 안 보여줘서 죽은 줄 모름 · 잡혔을 때 괴물 소리가 안 남'): 갈림길을 놓치면 `FallIntoPit` = 레일 끝을 미끄러져 넘음 → 허공에서 '으아아아아!!' → 돌며 작고 어둡게(`RidingCart.Tumble`, 되돌리기 `StandUp`) → 아래에서 '쿵'.
+     잡히면 음악이 뚝(`Sound.Hush`) → 0.4초 정적 → 얼굴이 덮치는 **그 순간** `Sfx.CentipedeScreech`(`CentipedeFace.Bite`) → 턱 '콱'. 잡힐 때 으르렁(CentipedeGrowl)은 뺌 — 얼굴보다 먼저 나서 놀람이 사라졌음
      피·잔인한 그림은 넣지 말 것 (어린 사용자도 있음 — 심사 때 나이 등급 '공포' 문항 확인)
      **등장을 감추기** (#346 사용자 '지네가 처음부터 보이니까 별로 안 무서워 — 처음에는 가리고 등장씬 뒤에 도망'): 화면 `FieldScreen.BossEntrance`, 규칙 `Field/BossRoom`(방 = 문·바위를 넘지 않고 닿는 곳 · 안쪽 횃불 · 뚫고 나올 벽 · 발톱 자국 벽) · `Game/Mine.cs` `BossReveal`.
      보스 방엔 지네가 없고 갉아 먹다 만 낱말석 더미(Field/gnawed_ore, BossEncounter fieldSize 3×2)뿐 — 들어서면 안쪽 횃불 하나가 켜짐·가끔 돌가루. 보스 이름은 처음 나타날 때까지 '???'(이름표·지도·목표 — **보스 이름을 화면에 쓸 땐 `BossReveal.NameOf`**, 만나기 전에 읽는 글에 '지네'를 쓰지 말 것 — MineDataTests).
@@ -201,7 +203,7 @@
      화면 `FieldScreen.Mine` PlayBossOmen(마디 지네 `ChaseCentipede` — 벽 속은 흙더미 없이 숨김 `ShowsMound`, 빛 밖은 빨간 눈만, 다리 '사각사각' → '…방금 뭐가 지나갔지?!'). 광산 = 경사 레일 아래 역에서 내리는 칸 (51,26) → 아래 굴을 지나 보스 방 쪽 벽으로.
      맵 = mine_map.py 9b, 글·길 = SampleDataBuilder `MineRecords`·`MineOmenTrigger`·`MineOmenPath` (`SetMineOmens` — 기록이 비어 있을 때만). 글은 Claude 초안 (사용자가 고칠 수 있음)
      몬스터 = 깊은 동굴 몬스터 색 바꾼 센 판 Lv26~29 (`python Tools/make_mine_monsters.py`): 돌림노래박쥐 round_bat · 곡괭이뼈다귀 pick_skeleton · 덮어쓰기거미 overwrite_spider · 웅덩이 녹물도롱뇽 rust_newt.
-     맵 원본 = `python Tools/mine_map.py` → Builds/maps/MineMap.txt → SampleDataBuilder `MineMap`, 그림 = `python Tools/make_mine_art.py`(승강기·레일역·레일·낭떠러지·바위 더미·횃불·승강기 연출 그림), 소리 Sfx SkillBlast·BlastFizzle·CartRumble·LiftCreak·TorchIgnite·CentipedeRoar·FuseHiss·WordmiteBang·CartRoll·CaveIn·RailSwitch·FallWhoosh·CartStop·LadderStep·CentipedeSkitter·CentipedeGrowl (make_skill_sfx.py — 사용자가 들어 보고 고를 것, `SYNTH` = ffmpeg 합성 잡음 층 #327)
+     맵 원본 = `python Tools/mine_map.py` → Builds/maps/MineMap.txt → SampleDataBuilder `MineMap`, 그림 = `python Tools/make_mine_art.py`(승강기·레일역·레일·낭떠러지·바위 더미·횃불·승강기 연출 그림), 소리 Sfx SkillBlast·BlastFizzle·CartRumble·LiftCreak·TorchIgnite·CentipedeRoar·FuseHiss·WordmiteBang·CartRoll·CaveIn·RailSwitch·FallWhoosh·CartStop·LadderStep·CentipedeSkitter·CentipedeGrowl·CentipedeScreech (make_skill_sfx.py — 사용자가 들어 보고 고를 것, `SYNTH` = ffmpeg 합성 잡음 층 #327)
    - 통로는 두 칸 너비 (사용자 요청 #67): 새 맵은 `python Tools/widen_maps.py --only {상수} [--apply]`로 한 칸 통로를 넓힘 (상수·에셋 같이)
 6. **네이밍**: PascalCase 클래스/메서드/프로퍼티, camelCase 필드. SO 필드는 `[SerializeField] private` + 읽기 전용 프로퍼티. 클래스명은 영문, 화면 표시명은 한국어 필드(`displayName = "펜촉이"`). 주석은 한국어
 7. **Git LFS 사용 중**: 이미지·오디오·영상(mp4, #129)·폰트·네이티브 플러그인. 새 바이너리 타입 추가 시 `.gitattributes` 확인 (새로 클론하면 `git lfs install` 먼저)

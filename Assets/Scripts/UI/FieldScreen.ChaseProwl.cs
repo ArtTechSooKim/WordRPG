@@ -173,6 +173,9 @@ namespace WordRPG.UI
 
         private IEnumerator Bitten(Vector3 at)
         {
+            Sound.Hush(2.2f * animationScale); // 음악이 뚝 — 정적 → 얼굴과 함께 '크아아악!' (#352)
+            Sound.StopLoop();
+            Sound.StopRolling();
             if (dread != null) dread.Set(ChaseProwl.NearestSeen);
             if (centipede != null)
             {

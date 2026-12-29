@@ -40,6 +40,7 @@ GLASS_TONE = "highshelf=f=5000:g=-4,lowpass=f=11000"  # 유리 깨짐 (#242 사�
 ROAR = os.path.join(ROOT, "Builds", "music_pilot", "roar")
 CAVE_ECHO = "aecho=0.8:0.6:70|160:0.35|0.18"            # 동굴 울림 (짧은 반사 둘)
 CAVE_ECHO_LONG = "aecho=0.8:0.7:90|210|380:0.4|0.25|0.12"  # 큰 동굴 울림 (셋)
+ATTACK = "silenceremove=start_periods=1:start_threshold=-24dB,"  # 앞의 조용한 부분을 잘라 첫 순간부터 크게 (#352)
 
 # 합성 층 (#327 도화선 '치이이익'): 폴더 칸에 SYNTH를 쓰면 파일 칸 = ffmpeg lavfi 소리 (잡음·낮은 쿵) — 녹음에 없는 소리만
 SYNTH = "lavfi"
@@ -197,6 +198,14 @@ SOUNDS = {
     "centipedebite": ([(ROAR, "creature2/attack_01", 0, 0, "asetrate=44100*0.6,aresample=44100,highpass=f=120"),
                        (HIT, "Impact5", -2, 20, "lowpass=f=1600"),
                        (CC0, "bfh1_wood_hit_01", -4, 25, "asetrate=44100*0.7,aresample=44100,lowpass=f=2500")], 0, -4.0),
+    # 잡힘 점프스케어 '크아아악!' (#352 사용자: 잡혔을 때 괴물 소리가 안 나고 모양만 확대됨 → 놀래키는 소리). 예전엔 짧은 으르렁이 얼굴보다 0.4초 먼저 작게 났고,
+    # 얼굴이 덮치는 순간엔 아무 소리도 없었음. = CC0 포효(낮게) + CC0 비명(낮게 — 날카로운 쇳소리는 깎음) + 거친 괴물 소리 + 둔탁한 쿵.
+    # 앞의 조용한 부분을 잘라 첫 순간부터 크게, 리미터로 평균을 키움 — 얼굴이 덮치기 시작할 때 재생 (CentipedeFace.Bite)
+    "centipedescreech": ([(ROAR, "creature2/roar_04", 0, 0, ATTACK + "asetrate=44100*0.8,aresample=44100,highpass=f=110," + CAVE_ECHO),
+                          (ROAR, "creature1/scream_02", -5, 0, ATTACK + "asetrate=44100*0.62,aresample=44100,highpass=f=200,lowpass=f=3500," + CAVE_ECHO),
+                          (ROAR, "creature1/monster_06", -4, 40, ATTACK + "asetrate=44100*0.7,aresample=44100,highpass=f=130"),
+                          (HIT, "Impact5", -3, 0, "lowpass=f=1200")], 0, 5.0,
+                         {"tone": "highshelf=f=2500:g=-7,lowpass=f=5500,alimiter=limit=0.89:attack=1:release=50:level=0", "lift": False}),
 }
 
 
