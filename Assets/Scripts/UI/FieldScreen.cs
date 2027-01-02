@@ -567,6 +567,11 @@ namespace WordRPG.UI
                 introView.Skip(); // 입장 영상은 뒤로가기 = 건너뛰기 (#129)
                 return;
             }
+            if (blastView != null)
+            {
+                blastView.Skip(); // 지네의 최후 시네마틱도 (#357)
+                return;
+            }
             if (inBattle)
             {
                 battle.HandleBack();

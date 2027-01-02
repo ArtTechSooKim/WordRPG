@@ -504,6 +504,8 @@ namespace WordRPG.Tests
             Assert.AreEqual(0, field.DeepCatches);
             Assert.AreEqual(2, field.TrackSwitches, "갈림길 · 땅속 앞지르기에서 [선로 바꾸기]");
             Assert.AreEqual(1, field.BombsBlasted, "폭탄 3개");
+            Assert.AreEqual(1, field.BlastCinemas, "폭탄 셋을 다 붙이면 지네의 최후 시네마틱 (#357 사용자)");
+            Assert.AreEqual(0, field.GetComponentsInChildren<BlastCinematicView>(true).Length, "끝나면 치움");
             Assert.GreaterOrEqual(asked[0], 7, "2페이즈 문제 3 + 낙석 + 폭탄 3");
             foreach (var line in new[] { "휴.. 따돌린 것 같아", "쿠오..!!!", "무슨소리지?", "어떡해! 지네가 많이 화난 것 같아!", "이대로는 못 따돌리겠는데?",
                          "점점 가까워져!!", "폭탄을 여러개 써볼까?", "좋아 그럼 폭탄 3개를 한번에 불붙여서 터뜨려보자",
@@ -529,6 +531,46 @@ namespace WordRPG.Tests
             yield return WaitFor(() => session.World.IsBossDefeated(area.BossId), 5f);
             Assert.IsTrue(session.World.IsBossDefeated(area.BossId), "전투로 이긴 것과 같이 (WinBoss)");
             Object.Destroy(field.gameObject);
+            yield return null;
+        }
+
+        // #357: 시네마틱은 저절로 끝나고, [건너뛰기]를 누르면 바로 끝남. 소리도 남지 않음
+        [UnityTest]
+        public IEnumerator TheBlastCinematicPlaysThroughAndCanBeSkipped()
+        {
+            var sounds = new List<Sfx>();
+            Sound.Recorder = (effect, _) => sounds.Add(effect);
+            var host = new GameObject("Host");
+            var view = BlastCinematicView.Create(host.transform, null);
+            yield return view.Play(0.15f);
+            Assert.AreEqual(1f, view.Time01);
+            Assert.Greater(view.Frames, 5);
+            int blast = sounds.IndexOf(Sfx.TunnelBlast), screech = sounds.IndexOf(Sfx.CentipedeScreech);
+            Assert.GreaterOrEqual(blast, 0, "큰 폭발");
+            Assert.Greater(screech, blast, "그다음 지네의 비명");
+            Assert.IsNull(Sound.Looping);
+            Assert.IsNull(Sound.Rolling);
+            Object.Destroy(view.gameObject);
+
+            view = BlastCinematicView.Create(host.transform, null);
+            float start = Time.realtimeSinceStartup;
+            bool done = false;
+            IEnumerator Run()
+            {
+                yield return view.Play(1f);
+                done = true;
+            }
+            view.StartCoroutine(Run());
+            yield return null;
+            yield return null;
+            Assert.IsFalse(done);
+            FindButton(host.transform, "BlastSkipButton").onClick.Invoke();
+            yield return WaitFor(() => done, 3f);
+            Assert.IsTrue(done);
+            Assert.Less(Time.realtimeSinceStartup - start, 3f, "9초를 기다리지 않음");
+            Assert.IsNull(Sound.Looping, "도화선 소리도 멈춤");
+            Sound.Recorder = null;
+            Object.Destroy(host);
             yield return null;
         }
 

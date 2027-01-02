@@ -58,7 +58,8 @@ namespace WordRPG.UI
         Heartbeat,        // 심장박동 '쿵-쿵' — 지네가 가까울수록 빠르고 크게 (ChaseDread)
         CentipedeHiss,    // 벽을 타고 오르며 '쉬이익—칵칵'
         CentipedeBite,    // 잡힘 — 얼굴이 덮치며 턱이 '콱!'
-        CentipedeScreech  // 잡힘 — 얼굴이 덮치는 순간 '크아아악!' (#352 사용자: 놀래키는 소리)
+        CentipedeScreech, // 잡힘 — 얼굴이 덮치는 순간 '크아아악!' (#352 사용자: 놀래키는 소리)
+        TunnelBlast       // 지네의 최후 시네마틱 — 폭탄 셋이 잇달아 터지며 갱도가 통째로 무너짐 (#357, 약 4초)
     }
 
     // 지역 환경음 (#193): BGM 밑에 깔리는 소리. 어느 지역이 어느 소리인지는 테마 표 ThemeLooks.
@@ -177,7 +178,7 @@ namespace WordRPG.UI
 
         // 음악을 잠깐 절반으로 줄이는 소리 (#330 사용자: '쿠구구구'가 안 들림 — 보스곡에 묻힘. 폰 스피커 대역에서 음악보다 3dB 작았음)
         public static bool DucksMusic(Sfx effect) =>
-            effect == Sfx.CaveIn || effect == Sfx.CentipedeRoar || effect == Sfx.CentipedeGrowl;
+            effect == Sfx.TunnelBlast || effect == Sfx.CaveIn || effect == Sfx.CentipedeRoar || effect == Sfx.CentipedeGrowl;
 
         // 멈출 때까지 반복하는 효과음 하나 (#327 도화선 '치이이익'). 다른 것을 틀면 바뀜
         public static Sfx? Looping { get; private set; }

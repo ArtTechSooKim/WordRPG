@@ -174,7 +174,7 @@ namespace WordRPG.UI
                 yield return DeepCaught(run, cart, boss);
             }
 
-            // 6) 폭탄 3개 → 펑! 펑! 펑! → 갱도가 무너져 지네가 묻힘 → 광차는 끝까지 굴러가 멈춤 (보상·사다리는 부른 쪽 — RailChase)
+            // 6) 폭탄 3개 → 시네마틱(#357 BlastCinematicView: 펑 셋 · 광차로 탈출 · 지네의 최후) → 광차는 끝까지 굴러가 멈춤 (보상·사다리는 부른 쪽 — RailChase)
             yield return DeepWin(run, cart, name);
             CurrentDeep = null;
         }
@@ -649,29 +649,29 @@ namespace WordRPG.UI
                 yield return null;
             }
             Sound.StopLoop();
-            // 펑! 펑! 펑!
-            for (int i = 0; i < thrown.Count; i++)
-            {
-                var at = thrown[i].transform.position;
-                Destroy(thrown[i]);
-                Sound.Play(Sfx.WordmiteBang);
-                StartCoroutine(FieldFx.Play(transform, at, Fx.Explosion, 2.6f, animationScale, 14, tint: new Color(1f, 0.85f, 0.65f)));
-                StartCoroutine(ShakeCamera(0.45f, 0.22f));
-                yield return WaitUnscaled(0.18f);
-            }
+            foreach (var go in thrown) Destroy(go);
+            bubble.Hide();
+            ShowBombRow(false);
+            if (dread != null) dread.Calm();
+
+            // 지네의 최후 시네마틱 (#357 사용자: '폭발을 뒤로하고 광차로 탈출하며 지네 죽는 거 보여주는') — 펑 셋 · 탈출 · 지네가 부서져 묻힘
+            var mateData = FollowingCompanion != null ? FollowingCompanion.Data : null;
+            blastView = BlastCinematicView.Create(transform, mateData);
+            BlastCinemas++;
+            yield return blastView.Play(animationScale);
             BombsBlasted++;
-            // 갱도가 무너짐 — 돌이 쏟아져 지네가 묻힘 '쿠구구구' (#328 사용자)
-            Sound.Play(Sfx.CentipedeRoar);
-            Sound.Play(Sfx.CaveIn);
-            StartCoroutine(ShakeCamera(1f, 0.26f));
-            for (int i = 0; i < 10; i++)
-                StartCoroutine(FieldFx.Play(transform, bossAt + new Vector3(Random.Range(-3.5f, 1.5f), Random.Range(-2.5f, 2.5f), 0f), Fx.Rock, 1.6f, animationScale, 14));
-            yield return WaitUnscaled(0.3f);
             BuryTunnel(bossAt);
             if (centipede != null) Destroy(centipede.gameObject);
             centipede = null;
-            if (dread != null) dread.Calm();
-            ShowBombRow(false);
+            PlaceTunnelCart(cart, TunnelPoint(run.X, run.RowAt(run.X)), TailPoint(run));
+            var curtain = GateCutscene.Create(transform); // 시네마틱은 검게 끝남 — 그대로 이어서 걷음
+            yield return curtain.Fade(1f, 1f, 0f);
+            Destroy(blastView.gameObject);
+            blastView = null;
+            Sound.Play(Sfx.CaveIn); // 뒤에서 아직 무너지는 소리
+            StartCoroutine(ShakeCamera(0.8f, 0.12f));
+            yield return curtain.Fade(1f, 0f, 0.35f * animationScale);
+            Destroy(curtain.gameObject);
             ShowToast($"쿠르릉… 무너진 돌에 {UiKit.WithJosa(name, "이", "가")} 묻혔다!", 2f);
             // 광차는 끝까지 굴러가 멈춤 '덜컹 쿵'
             float x = run.X, end2 = DeepTunnel.EndX - 0.5f, roll = 1.2f * animationScale;
@@ -690,6 +690,8 @@ namespace WordRPG.UI
             yield return WaitUnscaled(0.5f);
         }
 
+        private BlastCinematicView blastView;         // 나오는 동안만 (뒤로가기 = 건너뛰기)
+        public int BlastCinemas { get; private set; } // 테스트용 (#357)
         public int BombsBlasted { get; private set; }
         public int LadderClimbs { get; private set; } // 테스트용 — 이긴 뒤 사다리로 올라온 수 (#328)
 

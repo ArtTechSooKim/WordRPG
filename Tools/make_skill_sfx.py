@@ -206,6 +206,14 @@ SOUNDS = {
                           (ROAR, "creature1/monster_06", -4, 40, ATTACK + "asetrate=44100*0.7,aresample=44100,highpass=f=130"),
                           (HIT, "Impact5", -3, 0, "lowpass=f=1200")], 0, 5.0,
                          {"tone": "highshelf=f=2500:g=-7,lowpass=f=5500,alimiter=limit=0.89:attack=1:release=50:level=0", "lift": False}),
+    # 지네의 최후 시네마틱 (#357): 폭탄 셋이 0 · 0.2 · 0.42초에 잇달아 (BlastPainter.Bangs와 같음) → 낮게 늘인 큰 폭발 + CC0 굴 무너짐이 길게 이어짐 (약 4초)
+    "tunnelblast": ([(ELEMENT, "Explosion2", 0, 0), (ELEMENT, "Explosion4", -2, 200), (ELEMENT, "Explosion2", 0, 420, "asetrate=44100*0.8,aresample=44100"),
+                     (ELEMENT, "Explosion2", 1, 430, "asetrate=44100*0.45,aresample=44100," + CAVE_ECHO_LONG),
+                     (HIT, "Impact5", 0, 0, "lowpass=f=1200"), (HIT, "Impact5", 0, 420, "asetrate=44100*0.7,aresample=44100,lowpass=f=1200"),
+                     (SYNTH, "sine=f=58:duration=1.1", -3, 420, "afade=t=out:st=0.05:d=1.0,volume=1.5"),
+                     (ROAR, "caves/cave_in_starninjas", -3, 500, "atrim=0.25:3.6,asetpts=PTS-STARTPTS,afade=t=out:st=2.2:d=1.1"),
+                     (ROAR, "caves/rumble_cinameng", -4, 350, "atrim=1:4.6,asetpts=PTS-STARTPTS,highpass=f=70,afade=t=in:d=0.05,afade=t=out:st=2.0:d=1.5")], 0, 3.0,
+                    {"tone": "highshelf=f=2500:g=-7,lowpass=f=5500,alimiter=limit=0.89:attack=1:release=80:level=0", "lift": False}),
 }
 
 

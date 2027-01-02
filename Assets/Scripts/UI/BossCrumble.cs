@@ -182,7 +182,7 @@ namespace WordRPG.UI
         }
 
         // 가져온 그림은 코드로 읽을 수 없게 되어 있어(메모리 절약) 렌더 텍스처에 한 번 그려서 읽음. 그래픽카드가 없는 테스트에선 null
-        private static Color32[] ReadPixels(Sprite sprite, out int width, out int height)
+        internal static Color32[] ReadPixels(Sprite sprite, out int width, out int height)
         {
             width = height = 0;
             if (sprite == null || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) return null;
