@@ -3,6 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 using WordRPG.Battle;
+using WordRPG.Monsters;
 
 namespace WordRPG.UI
 {
@@ -169,9 +170,9 @@ namespace WordRPG.UI
         }
 
         // 카드의 그림을 부서지는 조각으로 바꿈 (#354 — 카드 틀은 Vanish로 따로 사라짐)
-        public BossCrumble Crumble()
+        public BossCrumble Crumble(BossGimmick gimmick)
         {
-            var crumble = BossCrumble.Create(Root, artSprite);
+            var crumble = BossCrumble.Create(Root, artSprite, gimmick);
             artSprite.enabled = false;
             return crumble;
         }

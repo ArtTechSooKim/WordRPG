@@ -18,16 +18,25 @@ namespace WordRPG.UI
         {
             playingEvents = events; // 기술 연출이 대상을 찾을 때 (#137)
             highlightedUse = null;
-            foreach (var e in events)
+            var crumbling = CrumblingBoss(events);
+            int lastFall = LastEnemyFall(events);
+            for (int i = 0; i < events.Count; i++)
             {
+                var e = events[i];
                 if (e.Type == BattleEventType.Damage && IsBossFinisher(events, e))
                 {
                     yield return BossFinisher(e);
                 }
                 else if (e.Type == BattleEventType.Defeated && IsBossDown(events, e))
                 {
-                    if (Crumbles(e.Target)) yield return CrumbleBoss(e); // 까먹대왕 (#354)
-                    else ShowBossDown(e);
+                    if (crumbling == null) ShowBossDown(e);
+                    else
+                    {
+                        // 부서지는 보스 (#354): 같이 쓰러지는 덩굴·꼬마두더지가 먼저 사라지고 보스가 마지막 (#355 — 보석이 맺힌 뒤에 다른 적이 쓰러지지 않게)
+                        if (e.Target != crumbling.Target) yield return Wait(ShowDefeated(e) * 0.5f);
+                        if (i < lastFall) continue;
+                        yield return CrumbleBoss(crumbling);
+                    }
                     yield return FadeShade(0f, 0.6f); // 보스는 느린 화면 그대로 천천히 쓰러진다
                     yield return Wait(0.4f);
                 }
@@ -291,7 +300,21 @@ namespace WordRPG.UI
             Vanish(e.Target, 1.2f); // 느린 화면이라 천천히
         }
 
-        // 도트 조각으로 부서지는 보스 (#354 사용자 — 까먹대왕만 시험). 승리로 끝날 때만
+        // 이번에 이겨서 도트 조각으로 부서질 보스의 쓰러짐 사건 (#354·#355 사용자). 없으면 null
+        private BattleEvent CrumblingBoss(IReadOnlyList<BattleEvent> events)
+        {
+            foreach (var e in events)
+                if (e.Type == BattleEventType.Defeated && IsBossDown(events, e) && Crumbles(e.Target)) return e;
+            return null;
+        }
+
+        private static int LastEnemyFall(IReadOnlyList<BattleEvent> events)
+        {
+            for (int i = events.Count - 1; i >= 0; i--)
+                if (events[i].Type == BattleEventType.Defeated && !events[i].Target.IsPlayerSide) return i;
+            return -1;
+        }
+
         private bool Crumbles(BattleUnit unit) =>
             unit.Monster != null && BossCrumble.Supports(unit.Monster.Species.Gimmick) && viewOf.ContainsKey(unit);
 
@@ -306,7 +329,8 @@ namespace WordRPG.UI
             var view = viewOf[e.Target];
             float pace = animationScale / (rematchBattle ? BossCrumble.RematchSpeed : 1f); // 연출 1초에 걸리는 실제 시간
             Sound.Play(Sfx.Faint, 0.7f);
-            var crumble = view.Crumble();
+            var gimmick = e.Target.Monster.Species.Gimmick;
+            var crumble = view.Crumble(gimmick);
             StartCoroutine(view.Vanish(BossCrumble.Harden * pace));
             Image gem = null;
             bool blown = false, gathered = false;
@@ -316,7 +340,7 @@ namespace WordRPG.UI
                 if (!blown && t >= BossCrumble.Harden)
                 {
                     blown = true;
-                    Sound.Play(Sfx.SkillGuardBook, 0.85f); // 책장이 흩날림
+                    Sound.Play(BossCrumble.SoundOf(gimmick), 0.85f); // 책장·나뭇잎·물방울… (보스마다)
                 }
                 if (!gathered && t >= BossCrumble.Gather)
                 {

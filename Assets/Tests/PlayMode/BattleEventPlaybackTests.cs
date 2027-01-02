@@ -275,15 +275,48 @@ namespace WordRPG.Tests
             Assert.IsNull(Child("BossCrumble"), "조각은 치워짐");
         }
 
-        // 아군이 지거나 아직 적이 남은 때의 쓰러짐은 부서지지 않음 · 다른 보스는 예전 그대로
+        // 아군이 지거나 아직 적이 남은 때의 쓰러짐은 부서지지 않음 · 갉아먹지네(추격)만 빼고 모든 보스가 부서짐 (#355)
         [UnityTest]
-        public IEnumerator OnlyTheWinningBlowOnTheForgetKingCrumbles()
+        public IEnumerator OnlyTheWinningBlowCrumblesAndOnlyTheChaseBossDoesNot()
         {
             yield return Begin("까먹대왕", boss: true, gimmick: BossGimmick.Forget);
             yield return Play(BattleEvent.Defeated(enemy));
             Assert.AreEqual(0, screen.BossesCrumbled);
             foreach (BossGimmick gimmick in System.Enum.GetValues(typeof(BossGimmick)))
-                Assert.AreEqual(gimmick == BossGimmick.Forget, BossCrumble.Supports(gimmick), gimmick.ToString());
+                Assert.AreEqual(gimmick != BossGimmick.None && gimmick != BossGimmick.Chase, BossCrumble.Supports(gimmick), gimmick.ToString());
+        }
+
+        // #355: 덩굴과 함께 쓰러뜨리면 덩굴이 먼저 시들고 본체가 마지막에 부서짐 — 본체만 때려 덩굴이 시드는 때도, 광역으로 쓸 때도
+        [UnityTest]
+        public IEnumerator TheVineBossCrumblesAfterItsVines([Values(false, true)] bool sweep)
+        {
+            var heroData = TestData.Hero(new MonsterStats(100, 10, 10)).Set("basicSkill", Strike);
+            var boss = TestData.Species("vine_boss", new MonsterStats(40, 5, 5), new MonsterStats(0, 0, 0), Bite).Set("displayName", "말줄임덩굴").Set("gimmick", BossGimmick.Overgrow);
+            var vine = TestData.Species("vine", new MonsterStats(20, 5, 5), new MonsterStats(0, 0, 0), Bite).Set("displayName", "덩굴");
+            words = ScriptableObject.CreateInstance<WordDatabase>();
+            words.ReplaceWords(TestData.SampleWords());
+            screen = new GameObject("BattleScreenUnderTest").AddComponent<BattleScreen>();
+            screen.Configure(null, words, GameSession.NewGame(heroData, 1), animScale: 0.01f, loop: false);
+            screen.BeginBattle(new List<MonsterInstance> { new MonsterInstance(boss, 1), new MonsterInstance(vine, 1), new MonsterInstance(vine, 1) },
+                words, _ => { }, boss: true);
+            yield return WaitFor(() => screen.Engine != null && screen.Engine.Phase == BattlePhase.ChoosingSkill);
+            hero = screen.Engine.Party[0];
+            var enemies = screen.Engine.Enemies;
+            var events = new List<BattleEvent> { BattleEvent.Damage(hero, enemies[0], Strike, 40, 0, false), BattleEvent.Defeated(enemies[0]) };
+            for (int i = 1; i <= 2; i++)
+            {
+                if (sweep) events.Add(BattleEvent.Damage(hero, enemies[i], Strike, 20, 0, false));
+                events.Add(BattleEvent.Defeated(enemies[i]));
+            }
+            events.Add(BattleEvent.Victory());
+            yield return Play(events.ToArray());
+
+            Assert.AreEqual(1, screen.BossesCrumbled);
+            Assert.AreEqual(1, screen.FinishersPlayed);
+            int crumble = cues.IndexOf("부서짐 말줄임덩굴");
+            Assert.Greater(crumble, cues.LastIndexOf("로그 덩굴 쓰러졌다!"), string.Join("\n", cues));
+            Assert.Greater(crumble, cues.FindLastIndex(c => c.StartsWith("결정타 ")));
+            Assert.AreEqual(1, cues.FindAll(c => c.StartsWith("어둡게 0 ")).Count, "화면은 보스가 부서진 뒤 한 번만 밝아짐");
         }
 
         private Transform Child(string name)
