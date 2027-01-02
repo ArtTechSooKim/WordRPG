@@ -12,6 +12,8 @@ namespace WordRPG.UI
     public class BossCrumble : MaskableGraphic
     {
         public const float Harden = 0.3f, LastRelease = 1.1f, Gather = 1.35f, Gem = 1.95f, End = 2.35f;
+        private const float Closer = 1.75f;   // 굳는 동안 이만큼 커짐 — 조각이 가루처럼 작아 보이지 않게
+        private const float ShapeSize = 1.35f; // 책장·글자의 점은 몸의 점보다 크게 (읽히도록)
         public const float RematchSpeed = 2f; // 다시 싸우기에선 짧게 — 자주 보니까
 
         private static readonly Color Pale = new Color(0.93f, 0.9f, 1f);
@@ -82,7 +84,7 @@ namespace WordRPG.UI
                 pieces.Add(new Piece
                 {
                     Home = new Vector2((x + 0.5f - width / 2f) * dot, (y + 0.5f - height / 2f) * dot),
-                    Drift = new Vector2(Next(-0.35f, 1.45f), Next(0.05f, 1.1f)),
+                    Drift = new Vector2(Next(-0.45f, 0.95f), Next(-0.05f, 0.7f)),
                     Color = new Color32(color.r, color.g, color.b, 255),
                     Release = Mathf.Lerp(Harden, LastRelease, Mathf.Clamp01(up * 0.88f + Next(0f, 0.12f))),
                     Phase = Next(0f, Mathf.PI * 2f),
@@ -116,6 +118,7 @@ namespace WordRPG.UI
         public void SetTime(float seconds)
         {
             time = seconds;
+            transform.localScale = Vector3.one * Mathf.Lerp(1f, Closer, Mathf.SmoothStep(0f, 1f, seconds / Harden));
             SetVerticesDirty();
         }
 
@@ -153,7 +156,7 @@ namespace WordRPG.UI
                 }
 
                 // 책장·글자: 점 여러 개짜리 그림이 팔랑팔랑 (가로 폭이 줄었다 늘었다)
-                float grow = Mathf.Clamp01(age / 0.15f) * Mathf.Lerp(1f, 0.4f, pull) * d;
+                float grow = Mathf.Clamp01(age / 0.15f) * Mathf.Lerp(1f, 0.4f, pull) * d * ShapeSize;
                 float flutter = Mathf.Lerp(0.3f, 1f, Mathf.Abs(Mathf.Cos(age * 4.5f + piece.Phase)));
                 bool page = piece.Shape == Page;
                 int rows = piece.Shape.Length, columns = piece.Shape[0].Length;

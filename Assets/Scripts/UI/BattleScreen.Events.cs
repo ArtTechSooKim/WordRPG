@@ -323,10 +323,10 @@ namespace WordRPG.UI
                     gathered = true;
                     Sound.Play(Sfx.EvolveLight);
                 }
-                if (t >= BossCrumble.Gem)
+                if (t >= BossCrumble.Gem - 0.08f) // 마지막 조각이 들어올 때 맺힘 — 빈 화면이 보이지 않게
                 {
                     if (gem == null) gem = MemoryGem(view, crumble);
-                    float k = Mathf.Clamp01((t - BossCrumble.Gem) / 0.2f);
+                    float k = Mathf.Clamp01((t - BossCrumble.Gem + 0.08f) / 0.2f);
                     gem.transform.localScale = Vector3.one * Mathf.Lerp(2f, 1f, k); // 톡 맺힘
                 }
                 yield return null;
