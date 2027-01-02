@@ -156,6 +156,18 @@ namespace WordRPG.Tests
                 FieldArt.ForDoor(FieldTheme.Meadow, FieldTheme.Forest, false), "초원 → 숲 출입구는 숲길 입구 그림");
         }
 
+        // 가방·상자·상점에 그림 없는 빈칸이 나오지 않게 (#356 사용자: 기술문서 곡괭이질이 비어 있었음)
+        [Test]
+        public void EveryItemAndRelicHasAPicture()
+        {
+            var database = UnityEditor.AssetDatabase.LoadAssetAtPath<WordRPG.Game.GameDatabase>("Assets/Data/GameDatabase.asset");
+            var missing = new System.Collections.Generic.List<string>();
+            foreach (var item in database.Items) if (UiKit.ItemIcon(item) == null) missing.Add("아이템 " + item.ItemId);
+            foreach (var relic in database.Relics) if (UiKit.RelicIcon(relic) == null) missing.Add("성유물 " + relic.RelicId);
+            Assert.Greater(database.Items.Count, 0);
+            CollectionAssert.IsEmpty(missing, "그림 없음 (Art/NinjaAdventure/Items·Relics/{id}.png)");
+        }
+
         // 주인공 모습마다 (#124): 걷기 시트(4방향 × 걷기·점프·자세 7행)와 고르는 화면의 얼굴
         [Test]
         public void EveryHeroLookHasAWalkSheetAndAFace()

@@ -111,6 +111,9 @@ ITEMS = {
     "cave_key": "Items/Treasure/SilverKey.png",            # 동굴 열쇠 — 푸른 수정빛으로 물들임
     "keepsake_cave": "Items/Resource/GemYellow.png",       # 반딧불 책갈피 (동굴 도감 완성 징표)
     "skilldoc_finish_sentence": "Items/Scroll/Scroll.png", # 기술문서: 문장 끝맺기 (말줄임덩굴)
+    # 1.5 깊은 동굴 (#310 때 빠져서 가방이 빈칸이었음 → #356)
+    "skilldoc_pickaxe": "Items/Tool/Pickaxe.png",          # 기술문서: 곡괭이질 — 팩 곡괭이 그대로 (단어마이트처럼 도구 그림)
+    "deep_cave_key": "Items/Treasure/SilverKey.png",       # 깊은 동굴 열쇠 — 낡은 쇠빛으로 물들임
     # 1.5 광산 (#324)
     "skilldoc_wordmite": "Items/Projectile/Dynamite.png",  # 기술문서: 단어마이트 — 팩 다이너마이트 그대로
     "mine_key": "Items/Treasure/GoldKey.png",              # 광산 열쇠 — 녹슨 구릿빛으로 물들임
@@ -122,6 +125,7 @@ ITEM_TINTS = {
     "cave_key": (0.78, 0.92, 1.12),
     "journal_diary": (0.85, 0.62, 0.7),
     "journal_survival": (0.72, 0.9, 0.48),
+    "deep_cave_key": (0.82, 0.74, 0.68),
     "mine_key": (1.05, 0.72, 0.5),
 }
 # 직접 손본 도트 아이템 (#96): 처음 넣은 매끈한 256px 아이콘(초원 재료 3개 + 초원 징표)이 다른 도트 아이템과 그림체가 달라
