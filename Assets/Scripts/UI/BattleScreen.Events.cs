@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 using WordRPG.Battle;
 using WordRPG.Monsters;
 
@@ -25,7 +26,8 @@ namespace WordRPG.UI
                 }
                 else if (e.Type == BattleEventType.Defeated && IsBossDown(events, e))
                 {
-                    ShowBossDown(e);
+                    if (Crumbles(e.Target)) yield return CrumbleBoss(e); // 까먹대왕 (#354)
+                    else ShowBossDown(e);
                     yield return FadeShade(0f, 0.6f); // 보스는 느린 화면 그대로 천천히 쓰러진다
                     yield return Wait(0.4f);
                 }
@@ -287,6 +289,63 @@ namespace WordRPG.UI
             Sound.Play(Sfx.Faint, 0.7f);
             PlayFx(e.Target, Fx.Smoke, 2.5f, 1.4f);
             Vanish(e.Target, 1.2f); // 느린 화면이라 천천히
+        }
+
+        // 도트 조각으로 부서지는 보스 (#354 사용자 — 까먹대왕만 시험). 승리로 끝날 때만
+        private bool Crumbles(BattleUnit unit) =>
+            unit.Monster != null && BossCrumble.Supports(unit.Monster.Species.Gimmick) && viewOf.ContainsKey(unit);
+
+        public int BossesCrumbled { get; private set; } // 테스트용
+
+        // 결정타의 어두운 화면 그대로: 굳음 → 부서져 흩날림 → 가운데로 모여 보라 보석. 다시 싸우기에선 두 배 빠르게
+        private IEnumerator CrumbleBoss(BattleEvent e)
+        {
+            Cue($"부서짐 {e.Target.DisplayName}");
+            Log($"{e.Target.DisplayName} 쓰러졌다!");
+            BossesCrumbled++;
+            var view = viewOf[e.Target];
+            float pace = animationScale / (rematchBattle ? BossCrumble.RematchSpeed : 1f); // 연출 1초에 걸리는 실제 시간
+            Sound.Play(Sfx.Faint, 0.7f);
+            var crumble = view.Crumble();
+            StartCoroutine(view.Vanish(BossCrumble.Harden * pace));
+            Image gem = null;
+            bool blown = false, gathered = false;
+            for (float t = 0f; t < BossCrumble.End; t += Time.unscaledDeltaTime / Mathf.Max(0.0001f, pace))
+            {
+                crumble.SetTime(t);
+                if (!blown && t >= BossCrumble.Harden)
+                {
+                    blown = true;
+                    Sound.Play(Sfx.SkillGuardBook, 0.85f); // 책장이 흩날림
+                }
+                if (!gathered && t >= BossCrumble.Gather)
+                {
+                    gathered = true;
+                    Sound.Play(Sfx.EvolveLight);
+                }
+                if (t >= BossCrumble.Gem)
+                {
+                    if (gem == null) gem = MemoryGem(view, crumble);
+                    float k = Mathf.Clamp01((t - BossCrumble.Gem) / 0.2f);
+                    gem.transform.localScale = Vector3.one * Mathf.Lerp(2f, 1f, k); // 톡 맺힘
+                }
+                yield return null;
+            }
+            if (gem == null) gem = MemoryGem(view, crumble);
+            gem.transform.localScale = Vector3.one;
+            Destroy(crumble.gameObject);
+        }
+
+        // 조각이 모인 자리의 보석 — 필드에 남는 '보스의 기억'과 같은 그림. 카드와 함께 치워짐
+        private Image MemoryGem(UnitView view, BossCrumble crumble)
+        {
+            if (settings != null && settings.Vibration) Haptics.Vibrate();
+            Sound.Play(Sfx.IntensityUp, 0.8f);
+            var gem = UiKit.IconImage("MemoryGem", view.Root, Resources.Load<Sprite>("Art/NinjaAdventure/Field/boss_gem"), 0.5f, 0.5f, 0.5f, 0.5f);
+            gem.rectTransform.sizeDelta = Vector2.one * 130f;
+            gem.transform.position = crumble.transform.position;
+            StartCoroutine(BattleFx.Play(gem.rectTransform, Fx.Sparkle, 260f, animationScale, null, default, 1f));
+            return gem;
         }
 
         // 라운드가 바뀌면 화면을 실제 값 그대로 (보호막 턴 #294 포함). 수련은 라운드 대신 '수련'

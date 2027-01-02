@@ -168,6 +168,14 @@ namespace WordRPG.UI
             Button.interactable = selectable && !Vanished;
         }
 
+        // 카드의 그림을 부서지는 조각으로 바꿈 (#354 — 카드 틀은 Vanish로 따로 사라짐)
+        public BossCrumble Crumble()
+        {
+            var crumble = BossCrumble.Create(Root, artSprite);
+            artSprite.enabled = false;
+            return crumble;
+        }
+
         // 쓰러진 적의 카드가 서서히 사라짐 (#320 사용자: HP 0인 꼬마두더지 카드가 그대로 남아 있었음). 자리는 비워 둠 — 다른 카드가 움직이지 않게
         public IEnumerator Vanish(float seconds)
         {

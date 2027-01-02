@@ -49,10 +49,10 @@ namespace WordRPG.Tests
 
         private static MasteryChange Mastery(MasteryLevel before, MasteryLevel after, bool correct) => new MasteryChange("w", before, after, correct);
 
-        private IEnumerator Begin(string enemyName = "슬라임", bool boss = false)
+        private IEnumerator Begin(string enemyName = "슬라임", bool boss = false, BossGimmick gimmick = BossGimmick.None)
         {
             var heroData = TestData.Hero(new MonsterStats(100, 10, 10)).Set("basicSkill", Strike);
-            var species = TestData.Species("enemy", new MonsterStats(40, 5, 5), new MonsterStats(0, 0, 0), Bite).Set("displayName", enemyName);
+            var species = TestData.Species("enemy", new MonsterStats(40, 5, 5), new MonsterStats(0, 0, 0), Bite).Set("displayName", enemyName).Set("gimmick", gimmick);
             words = ScriptableObject.CreateInstance<WordDatabase>();
             words.ReplaceWords(TestData.SampleWords());
             screen = new GameObject("BattleScreenUnderTest").AddComponent<BattleScreen>();
@@ -256,6 +256,41 @@ namespace WordRPG.Tests
                 "로그 까먹대왕 쓰러졌다!", "소리 Faint 0.7", "효과 Smoke 까먹대왕 느리게2.5 크기1.4", "어둡게 0 0.6", "기다림 0.4",
                 End());
             Assert.AreEqual(1, screen.FinishersPlayed);
+        }
+
+        // #354 사용자: 진짜 까먹대왕(기믹 Forget)은 연기 대신 도트 조각으로 부서져 보라 보석이 됨 — 어두운 화면은 보석이 맺힌 뒤에 걷힘
+        [UnityTest]
+        public IEnumerator TheForgetKingCrumblesIntoAMemoryGem()
+        {
+            yield return Begin("까먹대왕", boss: true, gimmick: BossGimmick.Forget);
+            yield return Play(
+                BattleEvent.Damage(hero, enemy, Strike, 40, 0, false),
+                BattleEvent.Defeated(enemy),
+                BattleEvent.Victory());
+            AssertInOrder("결정타 까먹대왕", "부서짐 까먹대왕", "로그 까먹대왕 쓰러졌다!", "소리 Faint 0.7", "소리 IntensityUp 0.8", "어둡게 0 0.6", "기다림 0.4", "HP 전체");
+            Assert.IsFalse(cues.Exists(c => c.StartsWith("효과 Smoke")), "연기는 없음");
+            Assert.AreEqual(1, screen.BossesCrumbled);
+            Assert.IsNotNull(Child("MemoryGem"), "보석이 남음");
+            yield return null;
+            Assert.IsNull(Child("BossCrumble"), "조각은 치워짐");
+        }
+
+        // 아군이 지거나 아직 적이 남은 때의 쓰러짐은 부서지지 않음 · 다른 보스는 예전 그대로
+        [UnityTest]
+        public IEnumerator OnlyTheWinningBlowOnTheForgetKingCrumbles()
+        {
+            yield return Begin("까먹대왕", boss: true, gimmick: BossGimmick.Forget);
+            yield return Play(BattleEvent.Defeated(enemy));
+            Assert.AreEqual(0, screen.BossesCrumbled);
+            foreach (BossGimmick gimmick in System.Enum.GetValues(typeof(BossGimmick)))
+                Assert.AreEqual(gimmick == BossGimmick.Forget, BossCrumble.Supports(gimmick), gimmick.ToString());
+        }
+
+        private Transform Child(string name)
+        {
+            foreach (var t in screen.GetComponentsInChildren<Transform>(true))
+                if (t.name == name) return t;
+            return null;
         }
 
         // #294 사용자: 말줄임덩굴 본체와 덩굴을 광역으로 한 번에 쓰러뜨리면 결정타가 세 번 나왔음 → 그 기술의 마지막 타격만 결정타
