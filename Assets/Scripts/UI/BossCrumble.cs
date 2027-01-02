@@ -15,7 +15,7 @@ namespace WordRPG.UI
         public const float Harden = 0.3f, LastRelease = 1.1f, Gather = 1.35f, Gem = 1.95f, End = 2.35f;
         private const float Closer = 1.75f;   // 굳는 동안 이만큼 커짐 — 조각이 가루처럼 작아 보이지 않게
         private const float ShapeDot = 0.027f; // 흩날리는 모양의 점 크기 (그림 크기 1 기준) — 그림이 몇 칸이든 글자가 같은 크기로 읽히게
-        private const int ShapeCount = 72;     // 흩날리는 모양의 수 (그림 크기와 상관없이 비슷하게)
+        private const int ShapeCount = 56;     // 흩날리는 모양의 수 (그림 크기와 상관없이 비슷하게)
         public const float RematchSpeed = 2f; // 다시 싸우기에선 짧게 — 자주 보니까
 
         private static readonly Color Memory = new Color(0.72f, 0.36f, 1f); // 보석 색

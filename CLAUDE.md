@@ -250,8 +250,9 @@
     - **지역 환경음** (#193, 1.3): 테마 표 `ThemeLooks` Ambience 칸(`Ambience` 열거형) → `Sound.SetAmbience`. FieldScreen이 매 프레임 `ThemeLooks.AmbienceNow`로 정함: 지역 BGM이 나올 때만(전투·영상엔 없음), 뗏목이면 `Ambience.Raft`. 음량 = 효과음 설정 × 0.6. 파일 = `Resources/Audio/Ambience/{소문자}.ogg` (CC0라 깃에 있음 — Licensed 폴더를 찾지 않음), 다듬기 = `python Tools/prepare_ambience.py`(표·서고 시계 자리 CLOCK_AT가 스크립트 안, 출처 = 음악계획). 초원은 없음 (사용자)
     - **유료 라이선스 소리(Envato Elements)**: `Resources/Audio/Licensed/{같은 이름}.wav`에 두면 팩 소리보다 먼저 쓰임. 이 폴더·받은 원본(`*-utc/`)·
       라이선스 증명서는 .gitignore — 공개 저장소에 올리면 재배포라 안 됨. 저장소엔 팩 소리가 대신 있음 (지금: newword, 작업메모 #66). 음악도 같은 방식 (#133)
-    - 보스가 부서지는 연출 (#354 사용자 '디스인티그레이션' — **까먹대왕만 시험**, 나머지는 사용자가 영상을 보고 정함): `BossCrumble`(그림의 점 하나하나 = 조각, 메시 한 장, 시간 표는 그 안의 상수) + `BattleScreen.Events` CrumbleBoss —
-      하얗게 굳으며 커짐 → 발끝부터 흩날림(일부는 책장·글자) → 보라색으로 모여 보석(필드에 남는 '보스의 기억'과 같은 그림). 다시 싸우기는 두 배 빠르게. 어느 보스인지 = `BossCrumble.Supports`(기믹). 지네는 추격이라 해당 없음
+    - 보스가 부서지는 연출 (#354·#355 사용자 '디스인티그레이션' — 갉아먹지네(추격)만 빼고 모든 보스): `BossCrumble`(그림의 점 하나하나 = 조각, 메시 한 장, 시간 표는 그 안의 상수) + `BattleScreen.Events` CrumbleBoss —
+      굳으며 커짐 → 발끝부터 흩날림 → 보라색으로 모여 보석(필드에 남는 '보스의 기억'과 같은 그림). 다시 싸우기는 두 배 빠르게. 사이사이 **영어 글자**(#355 사용자: 영단어니까 — 한글 말고) + 보스마다 다른 것 = 표 `Styles`(기믹마다 한 줄: 굳는 색·모양·바람/떨어짐·소리):
+      까먹대왕 책장 · 너구리 나뭇잎+뒤집힌 글자 · 두꺼비 물방울+빈칸 네모 · 덩굴 마른 잎+'…' · 두더지 흙덩이+반딧돌 빛. 새 보스는 여기에 한 줄 (없으면 예전 연기). 덩굴·꼬마두더지가 같이 쓰러지면 그쪽이 먼저 사라지고 보스가 마지막 (PlayEvents `CrumblingBoss`)
     - 전투: 효과 `BattleFx`(Fx 열거형 = Art/NinjaAdventure/Fx/{소문자}.png 정사각 프레임 시트), 배경은 지역 타일(`BattleScreen.SetBackdrop`).
       **기술마다 연출** (#137, 1.2): `SkillData.fx`(`SkillFx` — 에셋에 번호로 저장, 새 종류는 맨 뒤) → UI 표 `SkillLooks`(몸짓 Lunge/Cast · 효과 그림·색·크기 ·
       날아가는 그림 · 화면 번쩍 · 흔들림 · 특수 Letters/Highlight/Rings · 빛 색 · 회복 알갱이) → 그리기 `BattleScreen.SkillFx`(겹쳐 돌려서 기다리는 시간은 그대로).
