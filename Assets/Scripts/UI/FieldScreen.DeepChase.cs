@@ -652,6 +652,7 @@ namespace WordRPG.UI
             foreach (var go in thrown) Destroy(go);
             bubble.Hide();
             ShowBombRow(false);
+            ShowChaseBar(false); // 지네가 죽었으니 거리 막대도 (#357 — 사다리를 오를 때까지 남아 있었음)
             if (dread != null) dread.Calm();
 
             // 지네의 최후 시네마틱 (#357 사용자: '폭발을 뒤로하고 광차로 탈출하며 지네 죽는 거 보여주는') — 펑 셋 · 탈출 · 지네가 부서져 묻힘

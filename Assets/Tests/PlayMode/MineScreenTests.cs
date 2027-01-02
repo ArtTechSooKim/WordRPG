@@ -504,6 +504,7 @@ namespace WordRPG.Tests
             Assert.AreEqual(0, field.DeepCatches);
             Assert.AreEqual(2, field.TrackSwitches, "갈림길 · 땅속 앞지르기에서 [선로 바꾸기]");
             Assert.AreEqual(1, field.BombsBlasted, "폭탄 3개");
+            Assert.IsFalse(AllText(field).Contains("와의 거리"), "이긴 뒤엔 거리 막대가 없음");
             Assert.AreEqual(1, field.BlastCinemas, "폭탄 셋을 다 붙이면 지네의 최후 시네마틱 (#357 사용자)");
             Assert.AreEqual(0, field.GetComponentsInChildren<BlastCinematicView>(true).Length, "끝나면 치움");
             Assert.GreaterOrEqual(asked[0], 7, "2페이즈 문제 3 + 낙석 + 폭탄 3");
